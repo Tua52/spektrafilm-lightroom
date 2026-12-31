@@ -1,0 +1,151 @@
+import json
+import re
+
+import numpy as np
+import pytest
+
+from spektrafilm_lr_bridge import adobe_profile as ap
+from spektrafilm_lr_bridge import cli, color, params_map
+
+
+# ---------------------------------------------------------------- params
+
+def test_build_params_resolves_print_and_overrides():
+    params = params_map.build_params({
+        "film": "kodak_vision3_250d",
+        "overrides": {"enlarger.y_filter_shift": "3", "film_render.grain.active": "false",
+                      "scanner.unsharp_mask": [0.1, 0.2]},
+        "advanced": "camera.film_format_mm = 120; film_render.grain.n_sub_layers = 2\n# comment",
+    })
+    assert params.print.info.name.lower().startswith("kodak 2383") or "2383" in params.print.info.name
+    assert params.enlarger.y_filter_shift == 3.0
+    assert params.film_render.grain.active is False
+    assert params.scanner.unsharp_mask == (0.1, 0.2)
+    assert params.camera.film_format_mm == 120.0
+    assert params.film_render.grain.n_sub_layers == 2
+
+
+def test_slides_are_scanned():
+    assert params_map.build_params({"film": "fujifilm_velvia_100"}).io.scan_film is True
+    assert params_map.build_params({"film": "kodak_portra_400"}).io.scan_film is False
+
+
+@pytest.mark.parametrize("path,value", [
+    ("film.info", 1),
+    ("taps.inject", "x"),
+    ("camera.nope", 1),
+    ("camera", 1),
+    ("film_render.grain.n_sub_layers", 1.5),
+    ("film_render.grain.active", "maybe"),
+    ("scanner.unsharp_mask", [1, 2, 3]),
+])
+def test_invalid_overrides_are_rejected(path, value):
+    with pytest.raises(params_map.ParamError):
+        params_map.build_params({"overrides": {path: value}})
+
+
+def test_override_text_parsing():
+    parsed = params_map.parse_override_text('a.b = 1\nc = [1, 2]; d = "x" # note\ne = plain text')
+    assert parsed == {"a.b": 1, "c": [1, 2], "d": "x", "e": "plain text"}
+    with pytest.raises(params_map.ParamError):
+        params_map.parse_override_text("no equals sign")
+
+
+# ---------------------------------------------------------------- colour
+
+def test_gamma18_and_rgbtone_invert():
+    y = np.linspace(0, 1, 2001)
+    assert np.abs(color.gamma18_decode(color.gamma18_encode(y)) - y).max() < 1e-9
+    assert color.gamma18_encode(np.array([color._G18_X1]))[0] == pytest.approx(color._G18_Y1, rel=1e-6)
+    table = np.linspace(0, 1, 1025) ** 0.6  # stand-in monotonic curve
+    curve = color.ToneCurve(table)
+    rgb = np.random.default_rng(0).random((500, 3))
+    assert np.abs(curve.apply_rgb_tone(curve.apply_rgb_tone(rgb), inverse=True) - rgb).max() < 1e-9
+
+
+def test_parse_acr3_table():
+    values = ", ".join(f"{v:.5f}f" for v in np.linspace(0, 1, 1025))
+    src = ("real64 dng_tone_curve_acr3_default::Evaluate (real64 x) const\n{\n"
+           f"static const real32 kTable [] =\n{{\n{values}\n}};\n}}")
+    assert len(color.parse_acr3_table(src)) == 1025
+
+
+# ---------------------------------------------------------------- RGBTable codec
+
+def test_table_codec_roundtrip():
+    rng = np.random.default_rng(1)
+    samples = rng.integers(0, 65536, size=(9, 9, 9, 3), dtype=np.uint16)
+    raw = ap.table_stream(samples, 2, 2, 0, 0.0, 2.0)
+    text = ap.encode_blob(raw)
+    assert set(text) <= set(ap.ENCODE_TABLE)
+    back = ap.decode_table(ap.decode_blob(text))
+    assert (back["samples"] == samples).all()
+    assert (back["primaries"], back["gamma"], back["gamut"], back["max_amount"]) == (2, 2, 0, 2.0)
+
+
+def test_identity_table_has_zero_deltas():
+    raw = ap.table_stream(ap.identity_samples(32))
+    assert raw[16:16 + 32 ** 3 * 6] == bytes(32 ** 3 * 6)
+
+
+def test_identity_profile_xmp(tmp_path):
+    res = ap.build_profile({"identity": True, "name": "Id", "group": "G", "output_dir": str(tmp_path)})
+    text = (tmp_path / "Id.xmp").read_text(encoding="utf-8")
+    fp = re.search(r'crs:RGBTable="(\w+)"', text).group(1)
+    blob = re.search(rf'crs:Table_{fp}="([^"]+)"', text).group(1)
+    assert fp == res["fingerprint"] == ap.fingerprint(ap.decode_blob(blob))
+    assert 'crs:PresetType="Look"' in text and "<rdf:li xml:lang=\"x-default\">G</rdf:li>" in text
+
+
+# ---------------------------------------------------------------- simulation (slow-ish)
+
+@pytest.fixture(scope="module")
+def acr3_curve():
+    try:
+        return color.ToneCurve(color.load_acr3_table())
+    except Exception as exc:  # noqa: BLE001
+        pytest.skip(f"ACR3 table unavailable: {exc}")
+
+
+def test_bake_small_table_is_sane(acr3_curve):
+    samples, info = ap.bake_table({"film": "kodak_portra_400"}, divisions=9, curve=acr3_curve)
+    assert samples.shape == (9, 9, 9, 3)
+    neutral = samples[np.arange(9), np.arange(9), np.arange(9)].astype(float) / 65535
+    assert np.all(np.diff(neutral.mean(axis=1)) > 0), "tone response must be monotonic"
+    assert np.abs(neutral[4] - neutral[4].mean()).max() < 0.05, "mid gray should stay near neutral"
+    assert -3 < info["gain_ev"] < 3
+
+
+def test_render_job_and_cli(tmp_path):
+    from spektrafilm.utils.io import load_image_oiio, save_image_oiio
+
+    img = np.dstack([*np.meshgrid(np.linspace(0, 1, 48), np.linspace(0, 1, 32)), np.full((32, 48), 0.4)])
+    src = tmp_path / "in put.tif"
+    save_image_oiio(str(src), img, 16, color_space="ProPhoto RGB")
+    jobs = {
+        "progress_file": str(tmp_path / "p.json"), "result_file": str(tmp_path / "r.json"),
+        "cancel_file": str(tmp_path / "cancel"),
+        "jobs": [
+            {"id": "1", "input": str(src), "input_transform": "linear", "output": str(tmp_path / "o ut.tif"),
+             "output_color_space": "sRGB", "params": {"film": "kodak_gold_200",
+                                                      "overrides": {"camera.auto_exposure": False}}},
+            {"id": "2", "input": str(tmp_path / "missing.tif"), "output": str(tmp_path / "x.tif")},
+        ],
+    }
+    (tmp_path / "jobs.json").write_text(json.dumps(jobs), encoding="utf-8")
+    assert cli.main(["render", "--jobs", str(tmp_path / "jobs.json")]) == 2
+    result = json.loads((tmp_path / "r.json").read_text(encoding="utf-8"))
+    assert result["status"] == "partial"
+    assert [r["ok"] for r in result["results"]] == [True, False]
+    out = load_image_oiio(str(tmp_path / "o ut.tif"))
+    assert out.shape[:2] == (32, 48) and 0 < out.mean() < 1
+    assert json.loads((tmp_path / "p.json").read_text())["fraction"] == 1.0
+
+
+def test_render_cancel(tmp_path):
+    (tmp_path / "cancel").write_text("x")
+    jobs = {"cancel_file": str(tmp_path / "cancel"), "result_file": str(tmp_path / "r.json"),
+            "jobs": [{"input": "a.tif", "output": "b.tif"}]}
+    (tmp_path / "jobs.json").write_text(json.dumps(jobs))
+    assert cli.main(["render", "--jobs", str(tmp_path / "jobs.json")]) == 0
+    assert json.loads((tmp_path / "r.json").read_text())["status"] == "cancelled"

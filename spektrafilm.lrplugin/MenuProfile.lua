@@ -1,0 +1,1 @@
+require('ProfileTask').run()

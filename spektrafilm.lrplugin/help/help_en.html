@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>spektrafilm for Lightroom Classic: User guide</title><style>
+body { font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+       max-width: 860px; margin: 0 auto; padding: 24px 28px 60px; color: #222; background: #fafafa; }
+h1 { font-size: 26px; border-bottom: 2px solid #c8102e; padding-bottom: 6px; }
+h2 { font-size: 20px; margin-top: 34px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+h3 { font-size: 17px; margin-top: 24px; }
+table { border-collapse: collapse; margin: 12px 0; width: 100%; }
+th, td { border: 1px solid #ccc; padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: #eee; }
+code { background: #eee; padding: 1px 4px; border-radius: 3px; font-size: 90%; }
+a { color: #0a5fb4; }
+.nav { font-size: 13px; color: #666; margin-bottom: 18px; }
+@media (prefers-color-scheme: dark) {
+  body { background: #1e1e1e; color: #ddd; } th { background: #333; } code { background: #333; }
+  th, td { border-color: #555; } h2 { border-color: #444; } a { color: #6cb0ff; } }
+</style></head><body><div class="nav"><a href="help_hu.html">Magyar változat</a></div>
+<h1>spektrafilm for Lightroom Classic: User guide</h1>
+<p>A step-by-step guide that needs no technical background. The in-depth reference is
+the expert guide (Hungarian).</p>
+<p><a id="what"></a></p>
+<h2>What is it?</h2>
+<p><strong>spektrafilm</strong> is a physically based film simulator. Instead of applying a &quot;filter&quot;,
+it models what happens to light in a real analog process:</p>
+<ol>
+<li>light exposes a <strong>negative</strong> of a given stock (e.g. Kodak Portra 400);</li>
+<li>the negative is developed (the colour layers influence each other);</li>
+<li>a virtual <strong>enlarger</strong> prints the negative onto photographic paper;</li>
+<li>the print is scanned.</li>
+</ol>
+<p>Film <strong>grain</strong> and <strong>halation</strong> (the red glow around bright lights) are produced along the way.</p>
+<p>The plugin brings this into Lightroom Classic in two ways:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Render</strong></th>
+<th><strong>Creative profile</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What you get</td>
+<td>A new finished image (16-bit TIFF) next to the original</td>
+<td>A profile in Develop's <em>Profile Browser</em></td>
+</tr>
+<tr>
+<td>Grain, halation</td>
+<td>✅ yes</td>
+<td>❌ no</td>
+</tr>
+<tr>
+<td>Live preview</td>
+<td>❌ (you have to render)</td>
+<td>✅ instant</td>
+</tr>
+<tr>
+<td>Which photos</td>
+<td>Any</td>
+<td>RAW only</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Seconds to minutes per photo</td>
+<td>Instant (building a profile takes ~15 s)</td>
+</tr>
+</tbody>
+</table>
+<p>Tip: <strong>pick a film with the profiles</strong> (quick to click through), then <strong>render</strong> your
+favourite photos for the full effect.</p>
+<p><a id="setup"></a></p>
+<h2>1. Getting started: installation</h2>
+<ol>
+<li><strong>Add the plugin</strong>
+<ul>
+<li>Copy the <code>spektrafilm.lrplugin</code> folder to a permanent place (e.g. <code>Documents\Lightroom Plugins</code>).</li>
+<li>In Lightroom: <strong>File › Plug-in Manager… › Add</strong>, and choose the folder.</li>
+</ul>
+</li>
+<li><strong>Welcome window</strong>: it appears the first time you use a menu item.
+<ul>
+<li>You can choose the language here (English by default).</li>
+<li><strong>Run setup now</strong> starts the installation.</li>
+</ul>
+</li>
+<li><strong>Install the Python runtime</strong>: <strong>Library › Plug-in Extras › spektrafilm: Setup / check Python runtime</strong>.
+<ul>
+<li>Needed once. It downloads about 1 GB and takes a few minutes; an internet connection is required.</li>
+<li>It ends with the message &quot;spektrafilm is ready&quot;.</li>
+</ul>
+</li>
+<li><strong>The first render is slower</strong>: about a minute extra, because the numeric code is
+compiled once. Later renders are faster.</li>
+</ol>
+<p><a id="language"></a></p>
+<h2>Language and help</h2>
+<ul>
+<li>The plugin is available in <strong>English</strong> and <strong>Hungarian</strong>; English is the default.</li>
+<li>To switch language, use any of these:
+<ul>
+<li>the welcome window (switches immediately);</li>
+<li>the <strong>Language</strong> menu at the top of any plugin dialog (applies the next time a dialog opens);</li>
+<li><strong>File › Plug-in Manager › spektrafilm</strong>.</li>
+</ul>
+</li>
+<li>Menu item names always stay in English because of Lightroom's limitations.</li>
+<li><strong>Hover over any option</strong> to see a short explanation.</li>
+<li>The <strong>Help</strong> button opens this guide in your browser.</li>
+</ul>
+<p><a id="render"></a></p>
+<h2>2. Render: the full film simulation</h2>
+<ol>
+<li>Select one or more photos in Library or Develop.</li>
+<li><strong>Library › Plug-in Extras › spektrafilm: Render film simulation…</strong></li>
+<li>On the <strong>General</strong> tab:
+<ul>
+<li><strong>Film stock</strong>: choose a film. Entries marked <code>[slide]</code> are slide films.</li>
+<li><strong>Print paper</strong>: leave it on <em>Auto</em>, which uses the paper recommended for the film.</li>
+<li><strong>Input</strong>: leave it on <em>Lightroom render</em> so your Lightroom edits (crop,
+exposure, retouching) are kept.</li>
+<li><strong>Output size</strong>: choose <strong>25 %</strong> for a try-out; it is much faster.</li>
+</ul>
+</li>
+<li>Press <strong>Render</strong>. Progress is shown in the top-left bar, and the &quot;X&quot; cancels it.</li>
+<li>Done: the new image is saved next to the original as <code>&lt;original name&gt;_sf_&lt;film&gt;.tif</code>,
+stacked with it and selected.</li>
+</ol>
+<h3>If you don't like the result</h3>
+<ul>
+<li>Select the rendered image and choose <strong>spektrafilm: Re-render with changed settings…</strong>.
+The dialog opens with the previous settings and renders again from the original.</li>
+<li>Common adjustments:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>What do you want?</th>
+<th>Tab and option</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Brighter or darker image</td>
+<td><em>Exposure &amp; Print</em> › <strong>Print exposure</strong>; lower = brighter</td>
+</tr>
+<tr>
+<td>A different colour cast (yellower/bluer, more magenta/greener)</td>
+<td><em>Exposure &amp; Print</em> › <strong>Print Y / M filter shift</strong></td>
+</tr>
+<tr>
+<td>Softer or harder contrast</td>
+<td><em>Exposure &amp; Print</em> › <strong>Film gamma factor</strong>, or choose another paper</td>
+</tr>
+<tr>
+<td>Less or more grain</td>
+<td><em>Grain</em> › <strong>Grain</strong> on/off, <strong>Particle area</strong>; larger = coarser</td>
+</tr>
+<tr>
+<td>Stronger red glow around highlights</td>
+<td><em>Halation &amp; Glare</em> › <strong>Halation amount</strong></td>
+</tr>
+<tr>
+<td>35 mm vs. medium format look</td>
+<td><em>Exposure &amp; Print</em> › <strong>Film format (mm)</strong>; e.g. 120 = finer grain</td>
+</tr>
+<tr>
+<td>Dreamy &quot;mist&quot; filter look</td>
+<td><em>Optics &amp; Chemistry</em> › <strong>Camera diffusion filter</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Every slider has a <strong>Reset</strong> button next to it that restores the default.
+<strong>Reset all</strong> restores everything.</li>
+</ul>
+<h3>Presets</h3>
+<p>If you like a setting, type a name in the <strong>Presets</strong> row at the top and press <strong>Save</strong>.
+Later choose it from the list and press <strong>Load</strong>.</p>
+<p><a id="profile"></a></p>
+<h2>3. Creative profile: live preview in Develop</h2>
+<ol>
+<li><strong>Library › Plug-in Extras › spektrafilm: Build creative profile (live preview)…</strong></li>
+<li>Choose a film and paper, or tick <strong>Build one profile for every film stock</strong>, which
+builds profiles for all films in about 5 minutes.</li>
+<li>Press <strong>Build profile</strong>.</li>
+<li><strong>Restart Lightroom.</strong></li>
+<li>Open a <strong>RAW</strong> photo in Develop › <strong>Profile Browser</strong> (the four-squares icon next to
+the profile name) › <strong>spektrafilm</strong> group.</li>
+<li>Click a profile. Use the <strong>Amount</strong> slider to weaken or strengthen it.</li>
+</ol>
+<p>Good to know:</p>
+<ul>
+<li>The profile appears <strong>only on RAW</strong> (and DNG) photos, not on JPEGs.</li>
+<li>The profile has <strong>no grain or halation</strong>; render for those.</li>
+<li>Building a profile with an existing name overwrites it.</li>
+</ul>
+<p><a id="version"></a></p>
+<h2>4. spektrafilm version and updates</h2>
+<ul>
+<li>By default the plugin uses a <strong>tested</strong> spektrafilm version. It never changes by
+itself, so it does not break.</li>
+<li>To use the latest version that you downloaded yourself:
+<ol>
+<li><strong>File › Plug-in Manager › spektrafilm › &quot;Browse spektrafilm folder...&quot;</strong>;</li>
+<li>choose the folder that contains the <code>pyproject.toml</code> file;</li>
+<li>answer <strong>Reinstall now</strong>.</li>
+</ol>
+</li>
+<li>When you later update that folder (e.g. <code>git pull</code>), the new version works <strong>immediately</strong>.</li>
+<li>If something breaks, press <strong>&quot;Use tested version&quot;</strong>, or update the plugin.</li>
+</ul>
+<p><a id="troubleshooting"></a></p>
+<h2>5. If something does not work</h2>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;spektrafilm is not set up yet&quot;</td>
+<td>Run <em>Setup / check Python runtime</em>.</td>
+</tr>
+<tr>
+<td>Setup stops with an error</td>
+<td>Check your internet connection. In the Plug-in Manager, <strong>Open logs</strong> shows the log files.</td>
+</tr>
+<tr>
+<td>I can't find the profile</td>
+<td>Restart Lightroom and look for it on a <strong>RAW</strong> photo.</td>
+</tr>
+<tr>
+<td>Very slow</td>
+<td>Use 25 % or 50 % size. Full resolution can take minutes.</td>
+</tr>
+<tr>
+<td>Too bright or too dark</td>
+<td>Adjust <em>Print exposure</em>, or set <em>Auto exposure</em> to <strong>On</strong>.</td>
+</tr>
+<tr>
+<td>The image was not added to the catalog</td>
+<td>The folder of the original photo must be writable.</td>
+</tr>
+</tbody>
+</table>
+<p><a id="faq"></a></p>
+<h2>FAQ</h2>
+<ul>
+<li><strong>Does it change my original?</strong> No. A new TIFF is always created.</li>
+<li><strong>How big is the TIFF?</strong> Large: about 140 MB for a 24 MP photo. When final, export it to JPEG as usual.</li>
+<li><strong>Can I keep editing it?</strong> Yes, the TIFF can be edited in Develop like any photo.</li>
+<li><strong>Which film should I start with?</strong> Kodak Portra 400 for portraits, Kodak Ektar 100 or
+Fuji Velvia 100 for vivid landscapes, Kodak Vision3 500T for a cinematic mood.</li>
+</ul>
+</body></html>

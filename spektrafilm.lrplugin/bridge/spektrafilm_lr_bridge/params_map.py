@@ -1,0 +1,161 @@
+"""Map the plugin's JSON parameter spec onto spektrafilm ``RuntimePhotoParams``.
+
+Spec format (all keys optional)::
+
+    {
+      "film": "kodak_portra_400",
+      "print": "kodak_portra_endura",        # "" / null -> film's target print
+      "overrides": {"camera.exposure_compensation_ev": 0.5, ...}
+    }
+
+Overrides are dotted paths into ``RuntimePhotoParams``. Only existing leaf
+fields can be set; values are coerced to the type of the current default.
+"""
+from __future__ import annotations
+
+import dataclasses
+import importlib.util
+import json
+from pathlib import Path
+from typing import Any
+
+DEFAULT_FILM = "kodak_portra_400"
+DEFAULT_PRINT = "kodak_portra_endura"
+
+_FORBIDDEN_ROOTS = {"film", "print", "taps"}
+
+
+class ParamError(ValueError):
+    pass
+
+
+def _profiles_dir() -> Path:
+    spec = importlib.util.find_spec("spektrafilm")
+    if spec is None or not spec.submodule_search_locations:
+        raise ParamError("spektrafilm is not installed in this Python environment")
+    return Path(list(spec.submodule_search_locations)[0]) / "data" / "profiles"
+
+
+def list_profile_infos() -> list[dict[str, Any]]:
+    """Read profile metadata straight from the JSON files (no heavy imports)."""
+    out = []
+    for path in sorted(_profiles_dir().glob("*.json")):
+        with path.open("r", encoding="utf-8") as fh:
+            info = json.load(fh).get("info", {})
+        out.append({
+            "id": path.stem,
+            "name": info.get("name") or path.stem,
+            "type": info.get("type"),
+            "support": info.get("support"),
+            "stage": info.get("stage"),
+            "use": info.get("use"),
+            "channel_model": info.get("channel_model"),
+            "target_print": info.get("target_print"),
+        })
+    return out
+
+
+def split_profiles(infos: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    films = [p for p in infos if p["stage"] == "filming"]
+    prints = [p for p in infos if p["stage"] == "printing"]
+    return {"films": films, "prints": prints}
+
+
+def resolve_print(film_id: str, print_id: str | None, infos: list[dict[str, Any]] | None = None) -> str:
+    if print_id:
+        return print_id
+    infos = infos if infos is not None else list_profile_infos()
+    for p in infos:
+        if p["id"] == film_id and p.get("target_print"):
+            return p["target_print"]
+    return DEFAULT_PRINT
+
+
+def _coerce(current: Any, value: Any, path: str) -> Any:
+    if isinstance(current, bool):
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str) and value.lower() in {"true", "false", "1", "0", "yes", "no"}:
+            return value.lower() in {"true", "1", "yes"}
+        if isinstance(value, (int, float)) and value in (0, 1):
+            return bool(value)
+        raise ParamError(f"{path}: expected a boolean, got {value!r}")
+    if isinstance(current, int):
+        try:
+            as_float = float(value)
+        except (TypeError, ValueError):
+            raise ParamError(f"{path}: expected an integer, got {value!r}") from None
+        if not as_float.is_integer():
+            raise ParamError(f"{path}: expected an integer, got {value!r}")
+        return int(as_float)
+    if isinstance(current, float):
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            raise ParamError(f"{path}: expected a number, got {value!r}") from None
+    if isinstance(current, str) or current is None:
+        if value is None or isinstance(value, str):
+            return value
+        raise ParamError(f"{path}: expected a string, got {value!r}")
+    if isinstance(current, tuple):
+        if not isinstance(value, (list, tuple)) or len(value) != len(current):
+            raise ParamError(f"{path}: expected a list of {len(current)} values, got {value!r}")
+        return tuple(_coerce(c, v, f"{path}[{i}]") for i, (c, v) in enumerate(zip(current, value)))
+    raise ParamError(f"{path}: unsupported field type {type(current).__name__}")
+
+
+def set_param(params: Any, path: str, value: Any) -> None:
+    parts = path.split(".")
+    if not path or parts[0] in _FORBIDDEN_ROOTS:
+        raise ParamError(f"{path}: not an overridable parameter")
+    obj = params
+    for i, name in enumerate(parts):
+        if not dataclasses.is_dataclass(obj):
+            raise ParamError(f"{path}: '{'.'.join(parts[:i])}' is not a parameter group")
+        field_names = {f.name for f in dataclasses.fields(obj)}
+        if name not in field_names:
+            raise ParamError(f"{path}: unknown parameter '{name}'")
+        if i == len(parts) - 1:
+            current = getattr(obj, name)
+            if dataclasses.is_dataclass(current):
+                raise ParamError(f"{path}: is a group, set its fields individually")
+            setattr(obj, name, _coerce(current, value, path))
+        else:
+            obj = getattr(obj, name)
+
+
+def parse_override_text(text: str) -> dict[str, Any]:
+    """Parse the dialog's free-form "path = value" entries (one per line or separated by ';').
+
+    Values are JSON (numbers, true/false, [lists], "strings") or bare strings.
+    """
+    result: dict[str, Any] = {}
+    entries = [e for raw in (text or "").splitlines() for e in raw.split(";")]
+    for lineno, raw in enumerate(entries, start=1):
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if "=" not in line:
+            raise ParamError(f"entry {lineno}: expected 'path = value', got {raw.strip()!r}")
+        key, val = (s.strip() for s in line.split("=", 1))
+        try:
+            result[key] = json.loads(val)
+        except json.JSONDecodeError:
+            result[key] = val
+    return result
+
+
+def build_params(spec: dict[str, Any]):
+    """Build undigested ``RuntimePhotoParams`` from a plugin spec."""
+    from spektrafilm import init_params
+
+    film = spec.get("film") or DEFAULT_FILM
+    print_ = resolve_print(film, spec.get("print"))
+    params = init_params(film_profile=film, print_profile=print_)
+    params.io.scan_film = bool(params.film.is_positive)
+
+    overrides = dict(spec.get("overrides") or {})
+    overrides.update(parse_override_text(spec.get("advanced", "")))
+    for path, value in overrides.items():
+        set_param(params, path, value)
+    return params
