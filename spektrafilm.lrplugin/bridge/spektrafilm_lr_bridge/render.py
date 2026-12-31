@@ -24,6 +24,7 @@ jobs.json::
 """
 from __future__ import annotations
 
+import gc
 import time
 import traceback
 from pathlib import Path
@@ -31,7 +32,7 @@ from typing import Any
 
 import numpy as np
 
-from . import color, params_map
+from . import color, memory, params_map
 from .protocol import Progress, read_json, write_json_atomic
 
 OUTPUT_COLOR_SPACES = [
@@ -108,11 +109,16 @@ def save_output(img: np.ndarray, job: dict[str, Any], color_space: str) -> None:
         write_image_metadata(out, None, saving_color_space=color_space, saving_cctf_encoding=True)
 
 
+# Enlarger/scanner spectral steps through spektrafilm's own 3D LUTs: ~2x faster and about half
+# the memory of the per-pixel spectral path (mean difference 0.0005 on a 0..1 scale).
+RENDER_DEFAULTS = {"settings.use_enlarger_lut": True, "settings.use_scanner_lut": True}
+
+
 def render_job(job: dict[str, Any], curve_source: str | None = None) -> dict[str, Any]:
     from spektrafilm import simulate
 
     t0 = time.time()
-    params = params_map.build_params(job.get("params") or {})
+    params = params_map.build_params(job.get("params") or {}, RENDER_DEFAULTS)
     color_space = job.get("output_color_space", "ProPhoto RGB")
     params.io.input_color_space = "ProPhoto RGB"
     params.io.input_cctf_decoding = False
@@ -120,10 +126,22 @@ def render_job(job: dict[str, Any], curve_source: str | None = None) -> dict[str
     params.io.output_cctf_encoding = True
 
     img = load_input(job, curve_source)
+    height, width = img.shape[:2]
+    requested = float(params.io.upscale_factor or 1.0)
+    budget = memory.budget_gb()
+    factor = memory.fit_factor(width, height, requested, budget)
+    params.io.upscale_factor = factor
+
     out = np.clip(simulate(img, params), 0.0, 1.0)
+    del img
     save_output(out, job, color_space)
-    return {"output": str(job["output"]), "seconds": round(time.time() - t0, 2),
-            "width": int(out.shape[1]), "height": int(out.shape[0])}
+    result = {"output": str(job["output"]), "seconds": round(time.time() - t0, 2),
+              "width": int(out.shape[1]), "height": int(out.shape[0])}
+    if factor < requested:
+        result["downscaled"] = {"percent": int(round(factor * 100)),
+                                "requested_percent": int(round(requested * 100)),
+                                "available_gb": round(budget, 1)}
+    return result
 
 
 def run_jobs(jobs_file: str, curve_source: str | None = None) -> int:
@@ -147,6 +165,7 @@ def run_jobs(jobs_file: str, curve_source: str | None = None) -> int:
             entry.update(ok=False, error=f"{type(exc).__name__}: {exc}", trace=traceback.format_exc())
             status = "partial"
         results.append(entry)
+        gc.collect()
         if spec.get("result_file"):
             write_json_atomic(spec["result_file"], {"status": "running", "results": results})
 

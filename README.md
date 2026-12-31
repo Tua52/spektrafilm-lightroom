@@ -476,12 +476,26 @@ Compatibility:
 |---|---|
 | First run (numba JIT) | ~70 s once |
 | Python start + imports, per call | ~10 s |
-| Render, 0.67 MP | ~7–10 s |
-| Render, 24 MP | typically 1–3 min (depends on CPU and grain/halation settings) |
+| Render, 0.5 MP | ~3–5 s |
+| Render, 6 MP | ~30 s, peak RAM ~4.3 GB |
+| Render, 12 MP | ~60 s, peak RAM ~8.2 GB |
+| Render, 24 MP | ~2 min, peak RAM ~16 GB |
 | Profile bake (32³) | ~14 s / film; all 20 films ~5 min |
 
 Rendering is batched: one Python process handles all selected images, so the start-up
 cost is paid once. Use 50% or 25% size for quick tests.
+
+**Memory.** spektrafilm works in float64 on the whole image. The plugin renders with
+spektrafilm's enlarger/scanner LUTs (`settings.use_enlarger_lut`,
+`settings.use_scanner_lut` = true), which is about 2× faster and needs about half the RAM
+of the full spectral path; the difference is below 0.03 on a 0..1 scale (mean 0.0005).
+You can switch back with `settings.use_enlarger_lut = false` in the Advanced field.
+
+Before each image the bridge estimates the needed RAM (~0.62 GB per output megapixel)
+and compares it with 90% of the currently free memory. If it does not fit, the image is
+rendered at a smaller size and the final summary tells you the percentage used. Set the
+environment variable `SPEKTRAFILM_LR_MAX_MEMORY_GB` to override the budget. Without this
+guard macOS kills the process (exit code 137) and Windows reports `MemoryError`.
 
 ---
 
@@ -529,8 +543,9 @@ cost is paid once. Use 50% or 25% size for quick tests.
 - User folder names with non-ASCII characters with Lua `io.open` (Windows).
 - Multi-line `edit_field` behaviour on the Advanced tab; `;` also works as a separator
   as a fallback.
-- Memory use on very large images (spektrafilm works in float64; above 50 MP several
-  GB of RAM may be needed).
+- Memory: ~0.6 GB RAM per output megapixel. On 8–16 GB machines large images are
+  automatically rendered smaller (see Performance). The free-memory reading on macOS
+  (`vm_stat`) is not yet verified on real hardware.
 
 ---
 
@@ -541,6 +556,7 @@ cost is paid once. Use 50% or 25% size for quick tests.
 | "Python runtime is not set up" | Run *Setup / check Python runtime*. |
 | Setup hangs or fails | Plug-in Manager › spektrafilm › *Open log folder*, check `setup-*.log`. A proxy or firewall may block uv/PyPI/GitHub downloads. |
 | Render fails for an image | The final summary lists the error per image; details are in the `logs` folder. Exit code 2 means some images were done. |
+| `exit code 137` (macOS) or `MemoryError` | Out of memory. Update the plugin (it now downscales automatically), close other apps, or choose 50% size. |
 | `unknown parameter` error | A parameter name changed in your spektrafilm version. Use *Use tested version* or update the plugin. |
 | The profile is not visible | Restart LR. Look at a RAW photo, in the *spektrafilm* group of the Profile Browser. |
 | The profile looks "odd" | Build a *Diagnostic: identity* profile. If it does not look exactly like Adobe Standard, it is an encoding or installation bug (please report). |

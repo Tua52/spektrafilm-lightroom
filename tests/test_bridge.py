@@ -142,6 +142,43 @@ def test_render_job_and_cli(tmp_path):
     assert json.loads((tmp_path / "p.json").read_text())["fraction"] == 1.0
 
 
+def test_memory_fit_factor():
+    from spektrafilm_lr_bridge import memory
+
+    w, h = 6000, 4000  # 24 MP
+    assert memory.fit_factor(w, h, 1.0, None) == 1.0
+    assert memory.fit_factor(w, h, 0.5, 100.0) == 0.5
+    f = memory.fit_factor(w, h, 1.0, 8.0)
+    assert 0.1 <= f < 1.0 and memory.estimate_gb(w, h, f) <= 8.0
+    with pytest.raises(MemoryError):
+        memory.fit_factor(w, h, 1.0, 0.5)
+
+
+def test_render_uses_luts_but_user_can_override():
+    from spektrafilm_lr_bridge.render import RENDER_DEFAULTS
+
+    p = params_map.build_params({"film": "kodak_portra_400"}, RENDER_DEFAULTS)
+    assert p.settings.use_enlarger_lut and p.settings.use_scanner_lut
+    p = params_map.build_params({"film": "kodak_portra_400", "advanced": "settings.use_enlarger_lut = false"},
+                                RENDER_DEFAULTS)
+    assert not p.settings.use_enlarger_lut
+
+
+def test_render_downscales_when_memory_is_short(tmp_path, monkeypatch):
+    from spektrafilm.utils.io import load_image_oiio, save_image_oiio
+    from spektrafilm_lr_bridge import memory, render
+
+    img = np.full((32, 48, 3), 0.18)
+    save_image_oiio(str(tmp_path / "in.tif"), img, 16, color_space="ProPhoto RGB")
+    monkeypatch.setattr(memory, "budget_gb", lambda: 3.0)
+    monkeypatch.setattr(memory, "fit_factor", lambda w, h, f, b: 0.5)
+    res = render.render_job({"input": str(tmp_path / "in.tif"), "input_transform": "linear",
+                             "output": str(tmp_path / "out.tif"), "output_color_space": "sRGB",
+                             "params": {"film": "kodak_gold_200", "overrides": {"film_render.grain.active": False}}})
+    assert res["downscaled"] == {"percent": 50, "requested_percent": 100, "available_gb": 3.0}
+    assert load_image_oiio(str(tmp_path / "out.tif")).shape[:2] == (16, 24)
+
+
 def test_render_cancel(tmp_path):
     (tmp_path / "cancel").write_text("x")
     jobs = {"cancel_file": str(tmp_path / "cancel"), "result_file": str(tmp_path / "r.json"),

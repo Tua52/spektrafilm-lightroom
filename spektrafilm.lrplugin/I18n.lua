@@ -124,6 +124,10 @@ S.en = {
     ['r.simulating'] = 'Simulating film on %d photo(s)... (first run compiles kernels)',
     ['r.failed'] = 'spektrafilm render failed',
     ['r.exitCode'] = 'Exit code %s\n\n%s',
+    ['r.killed'] = 'The Python process was stopped by the operating system (exit code %s), most likely '
+        .. 'because it ran out of memory.\n\nTry a smaller Size (50%% or 25%%), render fewer photos at once, '
+        .. 'or close other applications.\n\n%s',
+    ['r.downscaled'] = '%s: rendered at %d%% size instead of %d%% to fit into the free memory (%.1f GB).',
     ['r.importing'] = 'Adding results to the catalog...',
     ['r.undo'] = 'spektrafilm: add rendered photos',
     ['r.addFailed'] = '%s: could not add to catalog (%s)',
@@ -461,6 +465,10 @@ S.hu = {
     ['r.simulating'] = 'Filmszimuláció %d fotón... (az első futás lefordítja a kerneleket)',
     ['r.failed'] = 'A spektrafilm renderelés nem sikerült',
     ['r.exitCode'] = 'Kilépési kód: %s\n\n%s',
+    ['r.killed'] = 'Az operációs rendszer leállította a Python folyamatot (kilépési kód: %s), valószínűleg '
+        .. 'mert elfogyott a memória.\n\nPróbálj kisebb méretet (50%% vagy 25%%), egyszerre kevesebb fotót, '
+        .. 'vagy zárj be más alkalmazásokat.\n\n%s',
+    ['r.downscaled'] = '%s: %d%%-os méretben készült %d%% helyett, hogy beférjen a szabad memóriába (%.1f GB).',
     ['r.importing'] = 'Eredmények hozzáadása a katalógushoz...',
     ['r.undo'] = 'spektrafilm: renderelt fotók hozzáadása',
     ['r.addFailed'] = '%s: nem sikerült a katalógushoz adni (%s)',

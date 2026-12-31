@@ -178,8 +178,11 @@ local function run(context, items, settings)
     progress:setCaption(T('r.simulating', #jobs))
     local code, log = Runtime.runBridgeWithProgress({ 'render', '--jobs', jobsPath }, files, progress, 'render.log')
     local result = Runtime.readJson(files.result)
+    -- 137 = 128 + SIGKILL (macOS/Linux out-of-memory kill); 9 / -9 depending on how the shell reports it.
+    local killed = code == 137 or code == 9 or code == -9
     if not result then
-        LrDialogs.message(T('r.failed'), T('r.exitCode', tostring(code), Runtime.tail(log)), 'critical')
+        local key = killed and 'r.killed' or 'r.exitCode'
+        LrDialogs.message(T('r.failed'), T(key, tostring(code), Runtime.tail(log)), 'critical')
         return
     end
 
@@ -189,9 +192,18 @@ local function run(context, items, settings)
     for _, it in ipairs(items) do if it.jobId then byId[it.jobId] = it end end
     local added, failures = {}, {}
     for _, r in ipairs(result.results or {}) do
+        local name = LrPathUtils.leafName(tostring(r.input))
         if not r.ok then
-            failures[#failures + 1] = LrPathUtils.leafName(tostring(r.input)) .. ': ' .. tostring(r.error)
+            failures[#failures + 1] = name .. ': ' .. tostring(r.error)
+        elseif type(r.downscaled) == 'table' then
+            local d = r.downscaled
+            failures[#failures + 1] = T('r.downscaled', name, tonumber(d.percent) or 0,
+                tonumber(d.requested_percent) or 100, tonumber(d.available_gb) or 0)
         end
+    end
+    -- The bridge died before finishing the batch (e.g. killed by the OS while rendering).
+    if result.status == 'running' then
+        failures[#failures + 1] = T(killed and 'r.killed' or 'r.exitCode', tostring(code), '')
     end
     local settingsJson = JSON.encode(settings)
     catalog:withWriteAccessDo(T('r.undo'), function()

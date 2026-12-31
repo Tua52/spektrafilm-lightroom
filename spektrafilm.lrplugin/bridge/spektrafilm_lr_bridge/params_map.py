@@ -145,8 +145,11 @@ def parse_override_text(text: str) -> dict[str, Any]:
     return result
 
 
-def build_params(spec: dict[str, Any]):
-    """Build undigested ``RuntimePhotoParams`` from a plugin spec."""
+def build_params(spec: dict[str, Any], base: dict[str, Any] | None = None):
+    """Build undigested ``RuntimePhotoParams`` from a plugin spec.
+
+    ``base`` holds bridge-side defaults that the user's overrides and Advanced text may change.
+    """
     from spektrafilm import init_params
 
     film = spec.get("film") or DEFAULT_FILM
@@ -154,7 +157,8 @@ def build_params(spec: dict[str, Any]):
     params = init_params(film_profile=film, print_profile=print_)
     params.io.scan_film = bool(params.film.is_positive)
 
-    overrides = dict(spec.get("overrides") or {})
+    overrides = dict(base or {})
+    overrides.update(spec.get("overrides") or {})
     overrides.update(parse_override_text(spec.get("advanced", "")))
     for path, value in overrides.items():
         set_param(params, path, value)

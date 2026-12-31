@@ -479,13 +479,28 @@ Kompatibilitás:
 |---|---|
 | Első futás (numba JIT) | ~70 s egyszer |
 | Python indulás + import, hívásonként | ~10 s |
-| Render, 0,67 MP | ~7–10 s |
-| Render, 24 MP | jellemzően 1–3 perc (a CPU-tól és a grain/halation beállításoktól függ) |
+| Render, 0,5 MP | ~3–5 s |
+| Render, 6 MP | ~30 s, csúcs RAM ~4,3 GB |
+| Render, 12 MP | ~60 s, csúcs RAM ~8,2 GB |
+| Render, 24 MP | ~2 perc, csúcs RAM ~16 GB |
 | Profil sütése (32³) | ~14 s / film; mind a 20 film ~5 perc |
 
 A renderelés kötegelt: egy Python-folyamat dolgozza fel az összes kijelölt képet, így
 az indulási költség csak egyszer jelentkezik. Gyors próbához használd az 50% vagy 25%
 méretet.
+
+**Memória.** A spektrafilm float64-ben, a teljes képen dolgozik. A plugin a spektrafilm
+nagyító/szkenner LUT-jaival renderel (`settings.use_enlarger_lut`,
+`settings.use_scanner_lut` = true), ami kb. 2× gyorsabb és fele annyi RAM-ot igényel,
+mint a teljes spektrális út; az eltérés 0..1 skálán 0,03 alatti (átlag 0,0005).
+Az Advanced mezőben a `settings.use_enlarger_lut = false` sorral visszaállítható.
+
+A bridge minden kép előtt megbecsüli a szükséges RAM-ot (~0,62 GB / kimeneti
+megapixel), és összeveti a pillanatnyilag szabad memória 90%-ával. Ha nem fér bele, a
+képet kisebb méretben rendereli, és a záró összefoglaló kiírja a használt százalékot.
+A keretet a `SPEKTRAFILM_LR_MAX_MEMORY_GB` környezeti változóval lehet felülírni. E
+védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig
+`MemoryError` jön.
 
 ---
 
@@ -534,8 +549,9 @@ méretet.
 - Nem ASCII karaktert tartalmazó felhasználói mappanév Lua `io.open`-nel (Windows).
 - Több soros `edit_field` viselkedése az Advanced fülön; tartalékként `;` elválasztó
   is működik.
-- Nagyon nagy képek memóriaigénye (a spektrafilm float64-ben dolgozik; 50 MP felett
-  több GB RAM kellhet).
+- Memória: kimeneti megapixelenként ~0,6 GB RAM. 8–16 GB-os gépeken a nagy képek
+  automatikusan kisebb méretben készülnek (lásd Teljesítmény). A szabad memória
+  macOS-es kiolvasása (`vm_stat`) valódi gépen még nincs ellenőrizve.
 
 ---
 
@@ -546,6 +562,7 @@ méretet.
 | „Python runtime is not set up” | Futtasd a *Setup / check Python runtime* menüpontot. |
 | A setup elakad vagy hibát ad | Plug-in Manager › spektrafilm › *Open log folder*, és nézd meg a `setup-*.log` fájlt. Proxy vagy tűzfal blokkolhatja az uv/PyPI/GitHub letöltést. |
 | A render hibát ad egy képre | A záró összefoglaló képenként kiírja a hibát; a részletek a `logs` mappában vannak. Az exit code 2 azt jelenti, hogy egyes képek elkészültek. |
+| `exit code 137` (macOS) vagy `MemoryError` | Elfogyott a memória. Frissítsd a plugint (már automatikusan kicsinyít), zárj be más programokat, vagy válaszd az 50% méretet. |
 | `unknown parameter` hiba | A te spektrafilm verziódban megváltozott egy paraméter neve. Használd a *Use tested version* gombot, vagy frissítsd a plugint. |
 | Nem látszik a profil | Indítsd újra az LR-t. RAW fotón nézd, a Profile Browser *spektrafilm* csoportjában. |
 | A profil „furcsa” | Készíts *Diagnostic: identity* profilt. Ha az nem pontosan Adobe Standard kinézetű, akkor kódolási vagy telepítési hibáról van szó (jelezd). |
