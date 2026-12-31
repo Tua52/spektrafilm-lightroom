@@ -25,6 +25,13 @@ local function safeName(s)
     return (tostring(s or ''):gsub('[^%w%-_]', '_'))
 end
 
+local function rawPathOf(photo)
+    if not photo or not RAW_FORMATS[photo:getRawMetadata('fileFormat')] then return nil end
+    local path = photo:getRawMetadata('path')
+    if LrFileUtils.exists(path) == 'file' then return path end
+    return nil
+end
+
 function RenderTask.ensureRuntime()
     if not Welcome.maybeShow() then return false end
     if Runtime.isReady() then return true end
@@ -82,17 +89,6 @@ local function outputPath(original, film, reserved)
         end
         n = n + 1
     end
-end
-
-local function jobParams(settings, useRaw)
-    local spec = Params.spec(settings, false)
-    local ov = JSON.object({})
-    for k, v in pairs(spec.overrides) do ov[k] = v end
-    local ae = settings.autoExposure or 'auto'
-    if ae == 'auto' then ov['camera.auto_exposure'] = useRaw else ov['camera.auto_exposure'] = (ae == 'on') end
-    if settings.scale and settings.scale < 1 then ov['io.upscale_factor'] = settings.scale end
-    spec.overrides = ov
-    return spec
 end
 
 --[[ items: list of { photo = LrPhoto (source to render), stackWith = LrPhoto|nil } ]]
@@ -156,7 +152,7 @@ local function run(context, items, settings)
                 output = it.output,
                 output_color_space = settings.outputColorSpace,
                 bit_depth = 16,
-                params = jobParams(settings, it.useRaw == true),
+                params = Params.jobSpec(settings, it.useRaw == true),
             }
             it.jobId = tostring(i)
         end
@@ -273,7 +269,8 @@ function RenderTask.render()
         for _, p in ipairs(photos) do
             if RAW_FORMATS[p:getRawMetadata('fileFormat')] then rawCount = rawCount + 1 end
         end
-        local settings = Dialogs.render(Params.load(), { count = #photos, rawCount = rawCount })
+        local settings = Dialogs.render(Params.load(), { count = #photos, rawCount = rawCount,
+            photo = photos[1], rawPath = rawPathOf(photos[1]) })
         if not settings then return end
         Params.save(settings)
         local items = {}
@@ -306,7 +303,8 @@ function RenderTask.rerender()
             LrDialogs.message('spektrafilm', T('r.selectRendered'), 'info')
             return
         end
-        local settings = Dialogs.render(initial or Params.load(), { count = #items, rerender = true })
+        local settings = Dialogs.render(initial or Params.load(), { count = #items, rerender = true,
+            photo = items[1].photo, rawPath = rawPathOf(items[1].photo) })
         if not settings then return end
         Params.save(settings)
         LrFunctionContext.callWithContext('spektrafilm re-render', function(context)

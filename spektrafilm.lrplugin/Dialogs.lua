@@ -8,6 +8,7 @@ local LrView = import 'LrView'
 local Help = require 'Help'
 local I18n = require 'I18n'
 local Params = require 'Params'
+local Preview = require 'Preview'
 local Runtime = require 'Runtime'
 
 local Dialogs = {}
@@ -124,7 +125,8 @@ local function profilesError(err)
     LrDialogs.message('spektrafilm', T('err.profiles', tostring(err)), 'critical')
 end
 
---[[ Render dialog. initial: settings table. info: { count, rawCount, rerender }.
+--[[ Render dialog. initial: settings table.
+     info: { count, rawCount, rerender, photo = LrPhoto for the preview, rawPath = its raw file or nil }.
      Returns settings or nil when cancelled. ]]
 function Dialogs.render(initial, info)
     return LrFunctionContext.callWithContext('spektrafilm render dialog', function(context)
@@ -196,13 +198,34 @@ function Dialogs.render(initial, info)
         local header = ''
         if info and info.count then header = T('render.header', info.count, info.rawCount or 0) end
 
-        local contents = f:column {
+        local rawPath = info and info.rawPath
+        local preview = Preview.attach(context, props, {
+            photo = info and info.photo,
+            request = function(p)
+                local s = Params.fromProps(p)
+                local useRaw = s.inputMode == 'raw' and rawPath ~= nil
+                local spec = Params.jobSpec(s, useRaw)
+                spec.overrides['io.upscale_factor'] = nil
+                return {
+                    mode = 'render', params = spec,
+                    input_mode = useRaw and 'raw' or 'tiff', input = useRaw and rawPath or nil,
+                    input_transform = s.inputTransform,
+                    raw = { white_balance = s.rawWhiteBalance, lens_correction = s.rawLensCorrection },
+                }
+            end,
+        })
+
+        local contents = f:row {
             bind_to_object = props,
             spacing = f:control_spacing(),
-            Help.headerRow(f, props, 'render'),
-            f:static_text { title = header },
-            presetControls(f, props),
-            f:tab_view(tabs),
+            f:column {
+                spacing = f:control_spacing(),
+                Help.headerRow(f, props, 'render'),
+                f:static_text { title = header },
+                presetControls(f, props),
+                f:tab_view(tabs),
+            },
+            preview:view(f),
         }
         local result = LrDialogs.presentModalDialog {
             title = info and info.rerender and T('render.titleRe') or T('render.title'),
@@ -216,8 +239,9 @@ function Dialogs.render(initial, info)
     end)
 end
 
---[[ Creative profile dialog. Returns settings + profile options, or nil. ]]
-function Dialogs.profile(initial)
+--[[ Creative profile dialog. photo: LrPhoto for the preview (optional).
+     Returns settings + profile options, or nil. ]]
+function Dialogs.profile(initial, photo)
     return LrFunctionContext.callWithContext('spektrafilm profile dialog', function(context)
         local films, prints, err = profileItems()
         if not films then
@@ -236,8 +260,14 @@ function Dialogs.profile(initial)
         props.identity = false
 
         local single = bind { key = 'allFilms', transform = function(v) return not v end }
-        local contents = f:column {
-            bind_to_object = props,
+        local preview = Preview.attach(context, props, {
+            photo = photo,
+            request = function(p)
+                return { mode = 'profile', params = Params.spec(Params.fromProps(p), true),
+                    match_mid_gray = p.matchMidGray, identity = p.identity }
+            end,
+        })
+        local settingsColumn = f:column {
             spacing = f:control_spacing(),
             Help.headerRow(f, props, 'profile'),
             f:static_text { title = T('prof.intro'), height_in_lines = 3 },
@@ -259,6 +289,13 @@ function Dialogs.profile(initial)
                 paramTab(f, 'optics', true) },
             f:row { blank(f),
                 f:checkbox { title = T('prof.identity'), value = bind('identity'), tooltip = T('prof.identity.tip') } },
+        }
+        local contents = f:row {
+            bind_to_object = props,
+            spacing = f:control_spacing(),
+            settingsColumn,
+            f:column { spacing = f:control_spacing(), f:static_text { title = T('pv.profileNote'), width = Preview.SIZE,
+                height_in_lines = 2 }, preview:view(f) },
         }
         local result = LrDialogs.presentModalDialog {
             title = T('prof.title'),

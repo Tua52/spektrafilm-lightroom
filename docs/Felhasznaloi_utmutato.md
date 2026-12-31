@@ -69,6 +69,10 @@ kedvenc képeidet **rendereld** a teljes hatásért.
    - **Bemenet** (*Input*): hagyd *Lightroom render*-en, így a Lightroomban végzett
      szerkesztéseid (vágás, expozíció, retus) megmaradnak.
    - **Kimeneti méret** (*Output size*): próbához válaszd a **25 %**-ot, mert sokkal gyorsabb.
+   - A jobb oldali **előnézet** minden változtatás után kb. fél másodperccel magától
+     frissül (az első tovább tart, amíg a motor elindul). Az **Eredeti** (*Show original*)
+     kapcsolóval összehasonlíthatsz. Az előnézet kicsi, ezért a szemcse finomabbnak
+     látszik, mint a teljes méretű eredményen.
 4. Nyomd meg a **Renderelés** (*Render*) gombot. A folyamat a bal felső sávban látszik, és az „X”-szel
    megszakítható.
 5. Kész: az új kép `<eredeti név>_sf_<film>.tif` néven az eredeti mellé kerül,
@@ -104,6 +108,8 @@ Ha egy beállítás tetszik, a fenti **Presetek** sorban írj be egy nevet, és 
 1. **Library › Plug-in Extras › spektrafilm: Build creative profile (live preview)…**
 2. Válassz filmet és papírt, vagy pipáld be a **Profil készítése minden filmhez**
    (*Build one profile for every film stock*) opciót. Ez az összes filmből készít profilt, kb. 5 perc alatt.
+   - Az ablak megnyitása előtt jelölj ki egy fotót: a jobb oldali **előnézet** a profil
+     színét és tónusát mutatja rajta (szemcse és halation nélkül, ahogy a valódi profil).
 3. Nyomd meg a **Profil készítése** (*Build profile*) gombot.
 4. **Indítsd újra a Lightroomot.**
 5. Nyiss meg egy **RAW** fotót a Develop modulban › **Profile Browser** (a profil

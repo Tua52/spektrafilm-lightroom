@@ -81,6 +81,12 @@ Both modes offer all 20 films and all 8 print media that spektrafilm knows (see 
 - **Parameter tabs:** Exposure, Grain, Halation, Optics (43 controls, spektrafilm
   defaults, "Reset" buttons), plus an *Advanced* field that accepts **any** of the ~133
   spektrafilm parameters as `path = value`.
+- **Preview in both dialogs:** a small (480 px) render of the first selected photo next to
+  the settings, updated automatically ~0.5 s after a change (*Live*), with a *Show
+  original* toggle and an *Update preview* button. Updates take about 0.5–2 s after the
+  engine has started (first start 10–60 s). The render preview shows the full simulation
+  including grain and halation; the profile preview shows what the baked profile does
+  (colour and tone only). RAW-mode previews are decoded at half size to keep memory low.
 - **Presets:** settings can be saved, loaded and deleted.
 - **Metadata:** rendered images get their own fields (`spektrafilm film`,
   `spektrafilm source`, hidden parameter JSON). You can filter by film in the Library
@@ -346,6 +352,7 @@ Lightroom Classic (Lua SDK)
   │                      Python 3.13 venv (uv)
   │                        sfbridge.py → spektrafilm_lr_bridge
   │                          ├─ render.py        input → simulate() → TIFF + metadata
+  │                          ├─ preview.py       dialog previews (preview-serve)
   │                          ├─ adobe_profile.py 3D LUT bake → RGBTable XMP
   │                          ├─ color.py         Adobe gamma 1.8 / ACR3 curve / inverse
   │                          ├─ params_map.py    UI values → RuntimePhotoParams
@@ -593,6 +600,7 @@ spektrafilm-lrplugin/
 ├─ spektrafilm.lrplugin/          ← load this folder into LR
 │  ├─ Info.lua, Menu*.lua         menus
 │  ├─ Dialogs.lua, Params.lua     UI and parameter definitions
+│  ├─ Preview.lua                 live preview panel (background bridge process)
 │  ├─ I18n.lua                    English/Hungarian strings, tooltips
 │  ├─ Help.lua, Welcome.lua       help button, language selector, welcome window
 │  ├─ RenderTask.lua, ProfileTask.lua

@@ -81,6 +81,13 @@ ismer (lásd a [katalógust](#film--és-papírkatalógus)).
 - **Paraméter-fülek:** Exposure, Grain, Halation, Optics (43 vezérlő, spektrafilm
   alapértékekkel, „Reset” gombokkal), plusz egy *Advanced* mező, ahol a spektrafilm
   **bármely** (~133) paramétere megadható `útvonal = érték` formában.
+- **Előnézet mindkét ablakban:** az első kijelölt fotó kis (480 px-es) renderje a
+  beállítások mellett. Változtatás után ~0,5 s-mal magától frissül (*Élő*), van
+  *Eredeti* kapcsoló és *Előnézet frissítése* gomb. A motor elindulása után egy frissítés
+  kb. 0,5–2 s (az első indulás 10–60 s). A render-előnézet a teljes szimulációt mutatja
+  szemcsével és halationnel, a profil-előnézet azt, amit a sütött profil csinál (csak
+  szín és tónus). RAW módban az előnézet fél méretben dekódol, hogy kevés memóriát
+  használjon.
 - **Presetek:** a beállítások elmenthetők, betölthetők, törölhetők.
 - **Metaadat:** a renderelt képeken saját mezők vannak (`spektrafilm film`,
   `spektrafilm source`, rejtett paraméter-JSON). A Library Filterben filmre lehet
@@ -347,6 +354,7 @@ Lightroom Classic (Lua SDK)
   │                      Python 3.13 venv (uv)
   │                        sfbridge.py → spektrafilm_lr_bridge
   │                          ├─ render.py        bemenet → simulate() → TIFF + metaadat
+  │                          ├─ preview.py       ablak-előnézetek (preview-serve)
   │                          ├─ adobe_profile.py 3D LUT sütés → RGBTable XMP
   │                          ├─ color.py         Adobe gamma 1.8 / ACR3 görbe / inverz
   │                          ├─ params_map.py    UI értékek → RuntimePhotoParams
@@ -601,6 +609,7 @@ spektrafilm-lrplugin/
 ├─ spektrafilm.lrplugin/          ← ezt kell LR-be betölteni
 │  ├─ Info.lua, Menu*.lua         menük
 │  ├─ Dialogs.lua, Params.lua     UI és paraméterdefiníciók
+│  ├─ Preview.lua                 élő előnézet panel (háttérben futó bridge folyamat)
 │  ├─ I18n.lua                    angol/magyar szövegek, tooltipek
 │  ├─ Help.lua, Welcome.lua       súgó gomb, nyelvválasztó, üdvözlőablak
 │  ├─ RenderTask.lua, ProfileTask.lua

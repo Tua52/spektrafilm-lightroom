@@ -142,33 +142,35 @@ def _simulate_flat(values: np.ndarray, params) -> np.ndarray:
     return np.asarray(out, dtype=np.float64).reshape(-1, 3)[:count].reshape(np.shape(values))
 
 
-def bake_table(spec: dict[str, Any], divisions: int = 32, curve: color.ToneCurve | None = None,
-               match_mid_gray: bool = True, progress=None) -> tuple[np.ndarray, dict[str, Any]]:
-    """Return ([n,n,n,3] uint16 samples, info) for a ProPhoto / gamma-1.8 RGBTable."""
-    if curve is None:
-        curve = color.ToneCurve(color.load_acr3_table())
-    params = _lut_params(spec)
-
-    # Neutral exposure ramp: find paper white and (optionally) the input gain
-    # that renders scene 18.4 % gray at L*50 like Adobe's own rendering.
+def calibrate(params, match_mid_gray: bool = True) -> tuple[float, float, float]:
+    """Neutral exposure ramp: paper white scale and (optionally) the input gain (EV) that
+    renders scene 18.4 % gray at L*50 like Adobe's own rendering. Returns (scale, gain_ev, white_y)."""
     evs = np.linspace(-10.0, 12.0, 1024)
     ramp = np.repeat((0.184 * 2.0 ** evs)[:, None], 3, axis=1)
-    if progress:
-        progress(0.05, "Measuring paper white")
-    ramp_out = _simulate_flat(ramp, params)
-    ramp_y = ramp_out @ PROPHOTO_Y
+    ramp_y = _simulate_flat(ramp, params) @ PROPHOTO_Y
     white_idx = int(np.argmax(ramp_y))
     white_y = float(ramp_y[white_idx])
     if white_y <= 0:
         raise RuntimeError("simulation produced a black ramp; check the parameters")
     white_scale = 1.0 / white_y
-
     gain_ev = 0.0
     if match_mid_gray:
         y = np.maximum.accumulate(ramp_y[:white_idx + 1] * white_scale)
         target = color.MID_GRAY_Y
         if y[0] < target < y[-1]:
             gain_ev = float(np.interp(target, y, evs[:white_idx + 1]))
+    return white_scale, gain_ev, white_y
+
+
+def bake_table(spec: dict[str, Any], divisions: int = 32, curve: color.ToneCurve | None = None,
+               match_mid_gray: bool = True, progress=None) -> tuple[np.ndarray, dict[str, Any]]:
+    """Return ([n,n,n,3] uint16 samples, info) for a ProPhoto / gamma-1.8 RGBTable."""
+    if curve is None:
+        curve = color.ToneCurve(color.load_acr3_table())
+    params = _lut_params(spec)
+    if progress:
+        progress(0.05, "Measuring paper white")
+    white_scale, gain_ev, white_y = calibrate(params, match_mid_gray)
 
     nop = nop_values(divisions) / 65535.0
     r, g, b = np.meshgrid(nop, nop, nop, indexing="ij")

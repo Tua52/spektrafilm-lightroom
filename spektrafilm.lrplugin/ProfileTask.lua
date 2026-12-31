@@ -1,5 +1,6 @@
 --[[ Build Adobe creative profiles (live Develop preview) from spektrafilm looks. ]]
 
+local LrApplication = import 'LrApplication'
 local LrDialogs = import 'LrDialogs'
 local LrFileUtils = import 'LrFileUtils'
 local LrFunctionContext = import 'LrFunctionContext'
@@ -36,7 +37,8 @@ function ProfileTask.run()
     LrTasks.startAsyncTask(function()
         if not RenderTask.ensureRuntime() then return end
         local initial = Params.load('lastProfileSettings')
-        local settings = Dialogs.profile(initial)
+        local catalog = LrApplication.activeCatalog()
+        local settings = Dialogs.profile(initial, catalog:getTargetPhoto())
         if not settings then return end
         Params.save(settings, 'lastProfileSettings')
 

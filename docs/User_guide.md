@@ -67,6 +67,9 @@ favourite photos for the full effect.
    - **Input**: leave it on *Lightroom render* so your Lightroom edits (crop,
      exposure, retouching) are kept.
    - **Output size**: choose **25 %** for a try-out; it is much faster.
+   - The **preview** on the right updates by itself about half a second after each change
+     (the first one takes longer while the engine starts). Tick **Show original** to
+     compare. The preview is small, so grain looks finer than in the full-size result.
 4. Press **Render**. Progress is shown in the top-left bar, and the "X" cancels it.
 5. Done: the new image is saved next to the original as `<original name>_sf_<film>.tif`,
    stacked with it and selected.
@@ -101,6 +104,8 @@ Later choose it from the list and press **Load**.
 1. **Library › Plug-in Extras › spektrafilm: Build creative profile (live preview)…**
 2. Choose a film and paper, or tick **Build one profile for every film stock**, which
    builds profiles for all films in about 5 minutes.
+   - Select a photo before opening the dialog: the **preview** on the right shows the
+     profile's colour and tone applied to it (no grain or halation, as in the real profile).
 3. Press **Build profile**.
 4. **Restart Lightroom.**
 5. Open a **RAW** photo in Develop › **Profile Browser** (the four-squares icon next to

@@ -206,6 +206,18 @@ function Params.spec(settings, lutOnly)
     }
 end
 
+-- Spec for one render job: adds auto exposure (default: on for RAW input) and the output size.
+function Params.jobSpec(settings, useRaw)
+    local spec = Params.spec(settings, false)
+    local ov = JSON.object({})
+    for k, v in pairs(spec.overrides) do ov[k] = v end
+    local ae = settings.autoExposure or 'auto'
+    if ae == 'auto' then ov['camera.auto_exposure'] = useRaw else ov['camera.auto_exposure'] = (ae == 'on') end
+    if settings.scale and settings.scale < 1 then ov['io.upscale_factor'] = settings.scale end
+    spec.overrides = ov
+    return spec
+end
+
 -- Persistence ---------------------------------------------------------------------
 
 function Params.load(key)

@@ -179,6 +179,62 @@ def test_render_downscales_when_memory_is_short(tmp_path, monkeypatch):
     assert load_image_oiio(str(tmp_path / "out.tif")).shape[:2] == (16, 24)
 
 
+def test_preview_server_renders_latest_request(tmp_path):
+    import threading
+    import time
+
+    from spektrafilm.utils.io import load_image_oiio, save_image_oiio
+    from spektrafilm_lr_bridge import preview
+
+    thumb = tmp_path / "thumb.jpg"
+    img = np.dstack([*np.meshgrid(np.linspace(0, 1, 120), np.linspace(0, 1, 80)), np.full((80, 120), 0.4)])
+    save_image_oiio(str(thumb), img, 8, color_space="sRGB")
+    folder = tmp_path / "pv"
+    server = threading.Thread(target=preview.serve, args=(str(folder),), daemon=True)
+    server.start()
+
+    def ask(seq, **req):
+        (folder / f"request-{seq}.json").write_text(json.dumps({"seq": seq, "input": str(thumb), "size": 60, **req}))
+        deadline = time.time() + 120
+        while time.time() < deadline:
+            try:
+                st = json.loads((folder / "status.json").read_text())
+            except (OSError, ValueError):
+                st = {}
+            if st.get("state") == "done" and st.get("seq") == seq:
+                return st
+            time.sleep(0.1)
+        raise AssertionError("no preview")
+
+    folder.mkdir(exist_ok=True)
+    st = ask(1, mode="render", params={"film": "kodak_portra_400"})
+    assert st["ok"], st
+    assert load_image_oiio(st["output"]).shape[:2] == (40, 60)
+    st = ask(2, mode="profile", params={"film": "kodak_portra_400"}, match_mid_gray=True)
+    assert st["ok"], st
+    st = ask(3, mode="render", params={"film": "no_such_film"})
+    assert not st["ok"]
+    (folder / "stop").write_text("stop")
+    server.join(10)
+    assert not server.is_alive()
+
+
+def test_preview_raw_is_decoded_at_half_size(monkeypatch):
+    from spektrafilm.utils import raw_file_processor as rfp
+    from spektrafilm_lr_bridge import preview
+
+    seen = []
+
+    def fake_load(path, **kwargs):
+        seen.append(rfp._postprocess_params("as_shot", None, None)[0])
+        return np.zeros((8, 8, 3))
+
+    monkeypatch.setattr(rfp, "load_and_process_raw_file", fake_load)
+    assert preview._load_raw_small("x.dng", {}).dtype == np.float32
+    assert seen[0]["half_size"] is True
+    assert "half_size" not in rfp._postprocess_params("as_shot", None, None)[0]
+
+
 def test_render_cancel(tmp_path):
     (tmp_path / "cancel").write_text("x")
     jobs = {"cancel_file": str(tmp_path / "cancel"), "result_file": str(tmp_path / "r.json"),
