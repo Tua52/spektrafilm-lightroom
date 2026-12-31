@@ -496,7 +496,7 @@ mint a teljes spektrális út; az eltérés 0..1 skálán 0,03 alatti (átlag 0,
 Az Advanced mezőben a `settings.use_enlarger_lut = false` sorral visszaállítható.
 
 A bridge minden kép előtt megbecsüli a szükséges RAM-ot (~0,62 GB / kimeneti
-megapixel), és összeveti a pillanatnyilag szabad memória 90%-ával. Ha nem fér bele, a
+megapixel), és összeveti a pillanatnyilag szabad memória 70%-ával (a Lightroomnak is marad). Ha nem fér bele, a
 képet kisebb méretben rendereli, és a záró összefoglaló kiírja a használt százalékot.
 A keretet a `SPEKTRAFILM_LR_MAX_MEMORY_GB` környezeti változóval lehet felülírni. E
 védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig

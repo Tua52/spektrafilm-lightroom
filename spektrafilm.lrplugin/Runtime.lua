@@ -22,6 +22,8 @@ Runtime.SPEKTRAFILM_COMMIT = '3bb2c2d2801ff68b92019cf1dbcbb133d60832bc'
 Runtime.SPEKTRAFILM_URL = 'https://github.com/andreavolpato/spektrafilm/archive/'
     .. Runtime.SPEKTRAFILM_COMMIT .. '.zip'
 Runtime.PYTHON_VERSION = '3.13'
+-- Bump when the managed environment must be rebuilt (new Python / dependencies).
+Runtime.RUNTIME_REV = 2
 
 local isWin = WIN_ENV == true
 
@@ -293,10 +295,22 @@ function Runtime.setup(progress)
     prefs.uvPath = uv
 
     step(I18n.t('rt.venv', Runtime.PYTHON_VERSION), 0.15)
-    local code = Runtime.runArgv({ uv, 'venv', '--allow-existing', '--python', Runtime.PYTHON_VERSION,
-        Runtime.venvDir() }, join(Runtime.logDir(), 'setup-venv.log'))
+    -- Always use the newest uv-managed patch release instead of an older system/previous interpreter.
+    -- (3.14 is not usable yet: napari -> vispy has no prebuilt Windows wheels for it.)
+    local pyLog = join(Runtime.logDir(), 'setup-python.log')
+    if Runtime.runArgv({ uv, 'python', 'install', '--upgrade', Runtime.PYTHON_VERSION }, pyLog) ~= 0 then
+        Runtime.runArgv({ uv, 'python', 'install', Runtime.PYTHON_VERSION }, pyLog) -- older uv without --upgrade
+    end
+    local venvLog = join(Runtime.logDir(), 'setup-venv.log')
+    if LrFileUtils.exists(Runtime.venvDir()) then LrFileUtils.delete(Runtime.venvDir()) end
+    local code = Runtime.runArgv({ uv, 'venv', '--managed-python', '--python', Runtime.PYTHON_VERSION,
+        Runtime.venvDir() }, venvLog)
     if code ~= 0 then
-        return false, 'uv venv failed\n\n' .. Runtime.tail(join(Runtime.logDir(), 'setup-venv.log'))
+        code = Runtime.runArgv({ uv, 'venv', '--allow-existing', '--python', Runtime.PYTHON_VERSION,
+            Runtime.venvDir() }, venvLog)
+    end
+    if code ~= 0 then
+        return false, 'uv venv failed\n\n' .. Runtime.tail(venvLog)
     end
 
     step(I18n.t('rt.install'), 0.35)
@@ -319,6 +333,7 @@ function Runtime.setup(progress)
     prefs.pythonPath = nil
     local data, derr = Runtime.callBridge({ 'doctor', '--full' })
     if not data then return false, I18n.t('rt.selftestFailed', tostring(derr)) end
+    prefs.runtimeRev = Runtime.RUNTIME_REV
     step(I18n.t('rt.ready'), 1)
     local msg = I18n.t('rt.readyMsg', tostring(data.spektrafilm), tostring(data.python))
     if data.spektrafilm_path then msg = msg .. '\n' .. I18n.t('src.loadedFrom', data.spektrafilm_path) end
@@ -326,7 +341,14 @@ function Runtime.setup(progress)
 end
 
 function Runtime.isReady()
-    return LrFileUtils.exists(Runtime.pythonPath()) == 'file'
+    return LrFileUtils.exists(Runtime.pythonPath()) == 'file' and not Runtime.needsUpdate()
+end
+
+-- True if the managed environment was built by an older plugin version (e.g. older Python).
+function Runtime.needsUpdate()
+    local prefs = LrPrefs.prefsForPlugin()
+    if prefs.pythonPath and prefs.pythonPath ~= '' then return false end
+    return LrFileUtils.exists(Runtime.venvPython()) == 'file' and prefs.runtimeRev ~= Runtime.RUNTIME_REV
 end
 
 -- Cached profile list ----------------------------------------------------------

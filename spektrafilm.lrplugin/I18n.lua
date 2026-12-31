@@ -112,6 +112,9 @@ S.en = {
     ['setup.ask.msg'] = 'The plugin needs its own Python environment with spektrafilm (about 1 GB, downloaded once).\n'
         .. 'Set it up now? This can take several minutes.',
     ['setup.ask.ok'] = 'Set up',
+    ['setup.update.title'] = 'spektrafilm runtime update',
+    ['setup.update.msg'] = 'This plugin version needs a refreshed Python environment (newest Python 3.13, updated packages).\nIt is rebuilt from the download cache, usually in a few minutes.',
+    ['r.importFailed'] = 'Adding the rendered files to the catalog failed: %s\nThe TIFF files are next to the originals; you can import them manually.',
     ['setup.progress'] = 'spektrafilm setup',
     ['setup.failed'] = 'spektrafilm setup failed',
     ['setup.ready.title'] = 'spektrafilm is ready',
@@ -453,6 +456,9 @@ S.hu = {
     ['setup.ask.msg'] = 'A pluginnak saját Python környezet kell a spektrafilmmel (kb. 1 GB, egyszeri letöltés).\n'
         .. 'Telepítsem most? Ez néhány percig tarthat.',
     ['setup.ask.ok'] = 'Telepítés',
+    ['setup.update.title'] = 'spektrafilm runtime frissítés',
+    ['setup.update.msg'] = 'Ez a pluginverzió frissített Python környezetet igényel (legújabb Python 3.13, frissített csomagok).\nA letöltési gyorsítótárból épül újra, általában néhány perc alatt.',
+    ['r.importFailed'] = 'A renderelt fájlok katalógusba vétele nem sikerült: %s\nA TIFF fájlok az eredetik mellett vannak, kézzel is importálhatod őket.',
     ['setup.progress'] = 'spektrafilm telepítés',
     ['setup.failed'] = 'A spektrafilm telepítése nem sikerült',
     ['setup.ready.title'] = 'A spektrafilm használatra kész',

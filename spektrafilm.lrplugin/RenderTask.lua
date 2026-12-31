@@ -28,7 +28,9 @@ end
 function RenderTask.ensureRuntime()
     if not Welcome.maybeShow() then return false end
     if Runtime.isReady() then return true end
-    local answer = LrDialogs.confirm(T('setup.ask.title'), T('setup.ask.msg'), T('setup.ask.ok'), T('btn.cancel'))
+    local update = Runtime.needsUpdate()
+    local answer = LrDialogs.confirm(T(update and 'setup.update.title' or 'setup.ask.title'),
+        T(update and 'setup.update.msg' or 'setup.ask.msg'), T('setup.ask.ok'), T('btn.cancel'))
     if answer ~= 'ok' then return false end
     local ok, msg
     LrFunctionContext.callWithContext('spektrafilm setup', function(context)
@@ -206,24 +208,45 @@ local function run(context, items, settings)
         failures[#failures + 1] = T(killed and 'r.killed' or 'r.exitCode', tostring(code), '')
     end
     local settingsJson = JSON.encode(settings)
-    catalog:withWriteAccessDo(T('r.undo'), function()
+    -- Add the photos first, metadata in a second transaction: an error while writing plugin
+    -- metadata must not roll back (or silently skip) the import itself.
+    local toTag = {}
+    local function addAll()
         for _, r in ipairs(result.results or {}) do
             local it = byId[tostring(r.id)]
-            if r.ok and it and LrFileUtils.exists(r.output) then
-                local stack = settings.stack and (it.stackWith or it.photo) or nil
-                local ok, photo = pcall(catalog.addPhoto, catalog, r.output, stack, 'above')
-                if not ok or not photo then ok, photo = pcall(catalog.addPhoto, catalog, r.output) end
-                if ok and photo then
-                    photo:setPropertyForPlugin(_PLUGIN, 'sfFilm', tostring(settings.film))
-                    photo:setPropertyForPlugin(_PLUGIN, 'sfSource', it.photo:getRawMetadata('uuid'))
-                    photo:setPropertyForPlugin(_PLUGIN, 'sfParams', settingsJson)
-                    added[#added + 1] = photo
+            if r.ok and it then
+                if LrFileUtils.exists(r.output) ~= 'file' then
+                    failures[#failures + 1] = T('r.addFailed', LrPathUtils.leafName(tostring(r.output)), 'file not found')
                 else
-                    failures[#failures + 1] = T('r.addFailed', LrPathUtils.leafName(r.output), tostring(photo))
+                    local stack = settings.stack and (it.stackWith or it.photo) or nil
+                    local ok, photo = false, nil
+                    if stack then ok, photo = pcall(catalog.addPhoto, catalog, r.output, stack, 'above') end
+                    if not ok or not photo then ok, photo = pcall(catalog.addPhoto, catalog, r.output) end
+                    if ok and photo then
+                        added[#added + 1] = photo
+                        toTag[#toTag + 1] = { photo = photo, source = it.photo }
+                    else
+                        failures[#failures + 1] = T('r.addFailed', LrPathUtils.leafName(r.output), tostring(photo))
+                    end
                 end
             end
         end
-    end, { timeout = 60 })
+    end
+    local wok, status = LrTasks.pcall(catalog.withWriteAccessDo, catalog, T('r.undo'), addAll, { timeout = 300 })
+    if not wok or status == 'aborted' then
+        failures[#failures + 1] = T('r.importFailed', wok and 'catalog busy (timeout)' or tostring(status))
+    end
+    if #toTag > 0 then
+        LrTasks.pcall(catalog.withWriteAccessDo, catalog, T('r.undo'), function()
+            for _, t in ipairs(toTag) do
+                pcall(function()
+                    t.photo:setPropertyForPlugin(_PLUGIN, 'sfFilm', tostring(settings.film))
+                    t.photo:setPropertyForPlugin(_PLUGIN, 'sfSource', t.source:getRawMetadata('uuid'))
+                    t.photo:setPropertyForPlugin(_PLUGIN, 'sfParams', settingsJson)
+                end)
+            end
+        end, { timeout = 60 })
+    end
     progress:done()
 
     if #added > 0 then pcall(catalog.setSelectedPhotos, catalog, added[1], added) end
@@ -232,7 +255,7 @@ local function run(context, items, settings)
     for _, s in ipairs(skipped) do failures[#failures + 1] = s end
     if #failures > 0 then
         LrDialogs.message('spektrafilm', T('r.problems', msg, table.concat(failures, '\n'), log), 'warning')
-    elseif #added > 1 then
+    else
         LrDialogs.showBezel(msg)
     end
 end
@@ -256,6 +279,7 @@ function RenderTask.render()
         local items = {}
         for i, p in ipairs(photos) do items[i] = { photo = p } end
         LrFunctionContext.callWithContext('spektrafilm render', function(context)
+            LrDialogs.attachErrorDialogToFunctionContext(context)
             run(context, items, settings)
         end)
     end)
@@ -286,6 +310,7 @@ function RenderTask.rerender()
         if not settings then return end
         Params.save(settings)
         LrFunctionContext.callWithContext('spektrafilm re-render', function(context)
+            LrDialogs.attachErrorDialogToFunctionContext(context)
             run(context, items, settings)
         end)
     end)

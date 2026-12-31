@@ -492,7 +492,7 @@ of the full spectral path; the difference is below 0.03 on a 0..1 scale (mean 0.
 You can switch back with `settings.use_enlarger_lut = false` in the Advanced field.
 
 Before each image the bridge estimates the needed RAM (~0.62 GB per output megapixel)
-and compares it with 90% of the currently free memory. If it does not fit, the image is
+and compares it with 70% of the currently free memory (Lightroom keeps some for itself). If it does not fit, the image is
 rendered at a smaller size and the final summary tells you the percentage used. Set the
 environment variable `SPEKTRAFILM_LR_MAX_MEMORY_GB` to override the budget. Without this
 guard macOS kills the process (exit code 137) and Windows reports `MemoryError`.

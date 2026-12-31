@@ -18,6 +18,7 @@ PER_PROCESSED_MP_GB = 0.6  # simulation working set (LUT mode)
 PER_INPUT_MP_GB = 0.05     # the full-size float64 input kept alive during simulate()
 SAFETY = 1.1
 MIN_FACTOR = 0.1
+BUDGET_SHARE = 0.7
 ENV_LIMIT = "SPEKTRAFILM_LR_MAX_MEMORY_GB"
 
 
@@ -70,7 +71,8 @@ def budget_gb() -> float | None:
         except ValueError:
             pass
     avail = available_gb()
-    return None if avail is None else 0.9 * avail
+    # Lightroom keeps allocating while we render, so leave it a generous share.
+    return None if avail is None else BUDGET_SHARE * avail
 
 
 def estimate_gb(width: int, height: int, factor: float) -> float:
