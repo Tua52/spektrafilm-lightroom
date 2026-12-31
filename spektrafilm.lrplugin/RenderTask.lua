@@ -216,8 +216,8 @@ local function run(context, items, settings)
                 else
                     local stack = settings.stack and (it.stackWith or it.photo) or nil
                     local ok, photo = false, nil
-                    if stack then ok, photo = pcall(catalog.addPhoto, catalog, r.output, stack, 'above') end
-                    if not ok or not photo then ok, photo = pcall(catalog.addPhoto, catalog, r.output) end
+                    if stack then ok, photo = LrTasks.pcall(catalog.addPhoto, catalog, r.output, stack, 'above') end
+                    if not ok or not photo then ok, photo = LrTasks.pcall(catalog.addPhoto, catalog, r.output) end
                     if ok and photo then
                         added[#added + 1] = photo
                         toTag[#toTag + 1] = { photo = photo, source = it.photo }
@@ -235,7 +235,7 @@ local function run(context, items, settings)
     if #toTag > 0 then
         LrTasks.pcall(catalog.withWriteAccessDo, catalog, T('r.undo'), function()
             for _, t in ipairs(toTag) do
-                pcall(function()
+                LrTasks.pcall(function()
                     t.photo:setPropertyForPlugin(_PLUGIN, 'sfFilm', tostring(settings.film))
                     t.photo:setPropertyForPlugin(_PLUGIN, 'sfSource', t.source:getRawMetadata('uuid'))
                     t.photo:setPropertyForPlugin(_PLUGIN, 'sfParams', settingsJson)
@@ -245,7 +245,7 @@ local function run(context, items, settings)
     end
     progress:done()
 
-    if #added > 0 then pcall(catalog.setSelectedPhotos, catalog, added[1], added) end
+    if #added > 0 then LrTasks.pcall(catalog.setSelectedPhotos, catalog, added[1], added) end
     local msg = T('r.done', #added)
     if result.status == 'cancelled' then msg = msg .. '\n' .. T('r.cancelled') end
     for _, s in ipairs(skipped) do failures[#failures + 1] = s end

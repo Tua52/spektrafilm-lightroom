@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -234,3 +235,11 @@ def test_doctor_reports_spektrafilm_path(tmp_path):
     result = json.loads(out)
     assert result["err"] is None
     assert Path(result["data"]["spektrafilm_path"]).name == "spektrafilm"
+
+
+def test_catalog_calls_use_yield_safe_pcall():
+    """Plain pcall cannot yield in Lightroom ("yieldToScheduler called when yielding is not allowed")."""
+    bad = re.compile(r"(?<![.\w])pcall\((catalog|photo|t\.photo|function)")
+    hits = [f"{p.name}:{i}" for p in LUA_FILES
+            for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if bad.search(line)]
+    assert not hits, hits
