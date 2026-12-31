@@ -11,7 +11,8 @@ request::
     {
       "seq": 3,
       "mode": "render" | "profile",
-      "input": "thumb.jpg",               # sRGB JPEG from Lightroom (render: tiff mode, profile)
+      "input": "thumb.jpg",               # sRGB JPEG from Lightroom, or the original file when
+                                          # Lightroom gives no thumbnail (raw -> embedded JPEG)
       "input_mode": "tiff" | "raw",        # raw: "input" is the original raw file
       "input_transform": "adobe_inverse" | "linear" | "none",
       "raw": {...},
@@ -101,11 +102,57 @@ def _load_raw_small(path: str, raw: dict[str, Any]) -> np.ndarray:
     return np.asarray(img, dtype=np.float32)
 
 
+RAW_EXTENSIONS = {
+    ".3fr", ".arw", ".cr2", ".cr3", ".crw", ".dcr", ".dng", ".erf", ".fff", ".iiq", ".k25", ".kdc",
+    ".mef", ".mos", ".mrw", ".nef", ".nrw", ".orf", ".pef", ".raf", ".raw", ".rw2", ".rwl", ".sr2",
+    ".srf", ".srw", ".x3f",
+}
+_RAW_FLIP_ROT90 = {3: 2, 5: 1, 6: 3}  # libraw "flip" -> np.rot90 k
+
+
+def _load_display_small(path: str, size: int, scratch: Path) -> np.ndarray:
+    """Display-referred sRGB pixels (long edge <= size) from any supported file.
+
+    Raw files use the embedded camera JPEG (fast) or a half-size demosaic as fallback.
+    """
+    from spektrafilm.utils.io import load_image_oiio
+
+    if Path(path).suffix.lower() not in RAW_EXTENSIONS:
+        return box_downscale(load_image_oiio(path)[..., :3], size)
+    import rawpy
+
+    with rawpy.imread(path) as raw:
+        flip = int(getattr(raw.sizes, "flip", 0) or 0)
+        img = None
+        try:
+            thumb = raw.extract_thumb()
+            if thumb.format == rawpy.ThumbFormat.JPEG:
+                tmp = scratch / "embedded.jpg"
+                tmp.write_bytes(thumb.data)
+                try:
+                    img = load_image_oiio(str(tmp))[..., :3]
+                finally:
+                    tmp.unlink(missing_ok=True)
+            elif thumb.format == rawpy.ThumbFormat.BITMAP:
+                img = np.asarray(thumb.data, dtype=np.float32)[..., :3] / 255.0
+        except (rawpy.LibRawError, OSError, ValueError):
+            img = None
+        if img is None:
+            rgb = raw.postprocess(half_size=True, output_bps=16, use_camera_wb=True, no_auto_bright=False)
+            return box_downscale(rgb.astype(np.float32) / 65535.0, size)
+    img = box_downscale(img, size)
+    if flip in _RAW_FLIP_ROT90:
+        img = np.rot90(img, _RAW_FLIP_ROT90[flip])
+    return np.ascontiguousarray(img)
+
+
 class PreviewEngine:
     def __init__(self, curve_source: str | None = None):
         self._curve_source = curve_source
         self._curve = None
         self._inputs: dict[str, np.ndarray] = {}
+        self.scratch = Path(".")
+        self.source_display: np.ndarray | None = None  # set when a new source was loaded
         self._calibration: dict[str, tuple[float, float]] = {}
 
     @property
@@ -123,10 +170,11 @@ class PreviewEngine:
         if key not in self._inputs:
             if mode == "raw":
                 img = box_downscale(_load_raw_small(path, req.get("raw") or {}), size)
+                self.source_display = prophoto_linear_to_srgb(img)
             else:
-                from spektrafilm.utils.io import load_image_oiio
-
-                img = srgb_to_prophoto_rendered(box_downscale(load_image_oiio(path)[..., :3], size))
+                display = _load_display_small(path, size, self.scratch)
+                self.source_display = np.clip(display, 0.0, 1.0)
+                img = srgb_to_prophoto_rendered(display)
             self._inputs = {key: np.ascontiguousarray(img, dtype=np.float64)}
         return self._inputs[key]
 
@@ -200,6 +248,8 @@ def serve(folder: str, curve_source: str | None = None, idle_timeout: float = ID
     root.mkdir(parents=True, exist_ok=True)
     status_file = str(root / "status.json")
     engine = PreviewEngine(curve_source)
+    engine.scratch = root
+    before: str | None = None
     write_json_atomic(status_file, {"state": "ready", "seq": 0, "pid": os.getpid()})
     last = time.time()
     outputs: list[Path] = []
@@ -215,13 +265,20 @@ def serve(folder: str, curve_source: str | None = None, idle_timeout: float = ID
         write_json_atomic(status_file, {"state": "rendering", "seq": seq})
         try:
             img = engine.render(req)
+            if engine.source_display is not None:
+                src = root / f"source-{seq}.jpg"
+                save_image_oiio(str(src), engine.source_display, 8, color_space="sRGB", cctf_encoding=True)
+                engine.source_display = None
+                if before:
+                    Path(before).unlink(missing_ok=True)
+                before = str(src)
             out = root / f"preview-{seq}.jpg"
             save_image_oiio(str(out), img, 8, color_space="sRGB", cctf_encoding=True)
             outputs.append(out)
             for old in outputs[:-KEEP_OUTPUTS]:
                 old.unlink(missing_ok=True)
             outputs = outputs[-KEEP_OUTPUTS:]
-            write_json_atomic(status_file, {"state": "done", "seq": seq, "ok": True, "output": str(out),
+            write_json_atomic(status_file, {"state": "done", "seq": seq, "ok": True, "output": str(out), "before": before,
                                             "seconds": round(time.time() - last, 2)})
         except Exception as exc:  # noqa: BLE001 - shown in the dialog
             write_json_atomic(status_file, {"state": "done", "seq": seq, "ok": False,

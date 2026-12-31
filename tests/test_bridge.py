@@ -210,6 +210,7 @@ def test_preview_server_renders_latest_request(tmp_path):
     st = ask(1, mode="render", params={"film": "kodak_portra_400"})
     assert st["ok"], st
     assert load_image_oiio(st["output"]).shape[:2] == (40, 60)
+    assert load_image_oiio(st["before"]).shape[:2] == (40, 60)
     st = ask(2, mode="profile", params={"film": "kodak_portra_400"}, match_mid_gray=True)
     assert st["ok"], st
     st = ask(3, mode="render", params={"film": "no_such_film"})
@@ -242,3 +243,33 @@ def test_render_cancel(tmp_path):
     (tmp_path / "jobs.json").write_text(json.dumps(jobs))
     assert cli.main(["render", "--jobs", str(tmp_path / "jobs.json")]) == 0
     assert json.loads((tmp_path / "r.json").read_text())["status"] == "cancelled"
+
+
+def test_preview_raw_source_uses_embedded_jpeg(tmp_path, monkeypatch):
+    """Fallback when Lightroom gives no thumbnail: the original raw's camera JPEG, rotated."""
+    import types
+
+    import rawpy
+    from spektrafilm.utils.io import save_image_oiio
+    from spektrafilm_lr_bridge import preview
+
+    jpg = tmp_path / "cam.jpg"
+    save_image_oiio(str(jpg), np.full((40, 60, 3), 0.5), 8, color_space="sRGB")
+
+    class FakeRaw:
+        sizes = types.SimpleNamespace(flip=6)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def extract_thumb(self):
+            return types.SimpleNamespace(format=rawpy.ThumbFormat.JPEG, data=jpg.read_bytes())
+
+    monkeypatch.setattr(rawpy, "imread", lambda path: FakeRaw())
+    img = preview._load_display_small(str(tmp_path / "x.ARW"), 30, tmp_path)
+    assert img.shape == (30, 20, 3)
+    assert abs(float(img.mean()) - 0.5) < 0.02
+    assert not (tmp_path / "embedded.jpg").exists()

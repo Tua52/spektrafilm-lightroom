@@ -24,6 +24,8 @@ Preview.SIZE = 480
 local DEBOUNCE_S = 0.5
 local POLL_S = 0.2
 local MAX_RESTARTS = 2
+local THUMB_RETRY_S = 2
+local THUMB_FALLBACK_S = 4
 
 function Preview.placeholder()
     return Runtime.join(_PLUGIN.path, 'resources', 'preview_placeholder.png')
@@ -62,15 +64,29 @@ function Preview.attach(context, props, opts)
         end, 'spektrafilm preview cleanup')
     end)
 
-    if opts.photo then
+    -- Lightroom's thumbnail callback sometimes never fires (seen on macOS when no preview is
+    -- cached yet), so it is retried and, after a few seconds, the original file is used instead.
+    local function requestThumb()
+        state.thumbAsked = LrDate.currentTime()
         -- Keep the request object referenced, otherwise Lightroom may cancel it.
         state.thumbRequest = opts.photo:requestJpegThumbnail(Preview.SIZE, Preview.SIZE, function(data)
-            if state.closed or not data then return end
+            if state.closed or type(data) ~= 'string' or #data == 0 then return end
             state.thumbN = (state.thumbN or 0) + 1
             local path = Runtime.join(dir, 'before-' .. state.thumbN .. '.jpg')
             Runtime.writeFile(path, data)
             state.thumb = path
         end)
+    end
+
+    local function updateThumb()
+        if not opts.photo or state.thumb then return end
+        local now = LrDate.currentTime()
+        state.started = state.started or now
+        if not state.thumbAsked or now - state.thumbAsked >= THUMB_RETRY_S then requestThumb() end
+        if not state.fileInput and now - state.started >= THUMB_FALLBACK_S then
+            local path = opts.photo:getRawMetadata('path')
+            if path and LrFileUtils.exists(path) == 'file' then state.fileInput = path end
+        end
     end
 
     local function startServer()
@@ -96,13 +112,12 @@ function Preview.attach(context, props, opts)
 
     LrTasks.startAsyncTask(function()
         local lastSig, pendingSig, pendingSince, shownSeq, after = nil, nil, 0, 0, nil
-        while not state.closed do
-            LrTasks.sleep(POLL_S)
-            if state.closed then break end
-
+        local before
+        local function tick()
+            updateThumb()
             local ok, req = pcall(opts.request, props)
             if ok and type(req) == 'table' then
-                req.input = req.input or state.thumb
+                req.input = req.input or state.thumb or state.fileInput
                 req.size = Preview.SIZE
                 if req.input then
                     local sig = JSON.encode(req)
@@ -125,6 +140,7 @@ function Preview.attach(context, props, opts)
                     shownSeq = tonumber(st.seq)
                     if st.ok then
                         after = st.output
+                        before = st.before
                         props.pvStatus = T('pv.done', tonumber(st.seconds) or 0)
                     else
                         props.pvStatus = T('pv.error', firstLine(st.error))
@@ -136,8 +152,19 @@ function Preview.attach(context, props, opts)
                 props.pvStatus = T('pv.failed')
             end
 
-            local want = (props.pvOriginal and state.thumb) or after or state.thumb or Preview.placeholder()
+            local original = state.thumb or before
+            local want = (props.pvOriginal and original) or after or original or Preview.placeholder()
             if props.pvImage ~= want then props.pvImage = want end
+        end
+
+        while not state.closed do
+            LrTasks.sleep(POLL_S)
+            if state.closed then break end
+            local ok, err = LrTasks.pcall(tick)
+            if not ok then
+                props.pvStatus = T('pv.error', firstLine(err))
+                LrTasks.sleep(1)
+            end
         end
     end, 'spektrafilm preview')
 
