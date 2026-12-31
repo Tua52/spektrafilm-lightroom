@@ -28,11 +28,11 @@ import gc
 import time
 import traceback
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
-from . import color, memory, params_map
+from . import color, memory, params_map, tiled
 from .protocol import Progress, read_json, write_json_atomic
 
 OUTPUT_COLOR_SPACES = [
@@ -114,7 +114,10 @@ def save_output(img: np.ndarray, job: dict[str, Any], color_space: str) -> None:
 RENDER_DEFAULTS = {"settings.use_enlarger_lut": True, "settings.use_scanner_lut": True}
 
 
-def render_job(job: dict[str, Any], curve_source: str | None = None) -> dict[str, Any]:
+def render_job(job: dict[str, Any], curve_source: str | None = None,
+               progress: Callable[[float, str], None] | None = None) -> dict[str, Any]:
+    """Render one photo. If the full image does not fit into memory it is rendered in tiles
+    at full size (slower); only if tiling is unavailable is it downscaled."""
     from spektrafilm import simulate
 
     t0 = time.time()
@@ -129,11 +132,26 @@ def render_job(job: dict[str, Any], curve_source: str | None = None) -> dict[str
     height, width = img.shape[:2]
     requested = float(params.io.upscale_factor or 1.0)
     budget = memory.budget_gb()
-    factor = memory.fit_factor(width, height, requested, budget)
-    params.io.upscale_factor = factor
-
-    out = np.clip(simulate(img, params), 0.0, 1.0)
-    del img
+    factor = requested
+    tiles_info = None
+    if budget is None or memory.estimate_gb(width, height, requested) <= budget:
+        out = simulate(img, params)
+        del img
+    else:
+        holder = [img]
+        del img
+        try:
+            plan = tiled.plan(int(width * requested), int(height * requested), budget)
+            out = tiled.simulate_tiled(holder, params, budget, progress)
+            tiles_info = {"tile_px": plan["side"], "available_gb": round(budget, 1), "tight": not plan["fits"]}
+        except tiled.TilingUnavailable:
+            img = holder.pop() if holder else load_input(job, curve_source)
+            factor = memory.fit_factor(width, height, requested, budget)
+            params.io.upscale_factor = factor
+            out = simulate(img, params)
+            del img
+        del holder
+    out = np.clip(out, 0.0, 1.0, out=out)
     save_output(out, job, color_space)
     result = {"output": str(job["output"]), "seconds": round(time.time() - t0, 2),
               "width": int(out.shape[1]), "height": int(out.shape[0])}
@@ -141,6 +159,8 @@ def render_job(job: dict[str, Any], curve_source: str | None = None) -> dict[str
         result["downscaled"] = {"percent": int(round(factor * 100)),
                                 "requested_percent": int(round(requested * 100)),
                                 "available_gb": round(budget, 1)}
+    if tiles_info:
+        result["tiled"] = tiles_info
     return result
 
 
@@ -160,7 +180,15 @@ def run_jobs(jobs_file: str, curve_source: str | None = None) -> int:
         progress.update(i, f"Rendering {name} ({i + 1}/{len(jobs)})")
         entry: dict[str, Any] = {"index": i, "input": job.get("input"), "id": job.get("id")}
         try:
-            entry.update(render_job(job, curve_source), ok=True)
+            def tile_progress(fraction: float, text: str, i=i, name=name) -> None:
+                if progress.cancelled():
+                    raise Cancelled()
+                progress.update(i + fraction, f"Rendering {name} ({i + 1}/{len(jobs)}), {text}")
+
+            entry.update(render_job(job, curve_source, tile_progress), ok=True)
+        except Cancelled:
+            status = "cancelled"
+            break
         except Exception as exc:  # noqa: BLE001 - report per-photo failures
             entry.update(ok=False, error=f"{type(exc).__name__}: {exc}", trace=traceback.format_exc())
             status = "partial"

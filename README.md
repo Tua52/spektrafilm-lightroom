@@ -500,9 +500,16 @@ You can switch back with `settings.use_enlarger_lut = false` in the Advanced fie
 
 Before each image the bridge estimates the needed RAM (~0.62 GB per output megapixel)
 and compares it with 70% of the currently free memory (Lightroom keeps some for itself). If it does not fit, the image is
-rendered at a smaller size and the final summary tells you the percentage used. Set the
-environment variable `SPEKTRAFILM_LR_MAX_MEMORY_GB` to override the budget. Without this
-guard macOS kills the process (exit code 137) and Windows reports `MemoryError`.
+**rendered in tiles at full size**: every pipeline step runs over overlapping tiles whose
+margin covers that step's spatial reach (halation, DIR couplers, grain, diffusion filters,
+blur), and only two float32 copies of the whole image stay in memory. Auto exposure is still
+measured on the whole image. The result matches the normal render (difference below 1e-4
+with grain off; grain is re-seeded per tile so it never repeats). It is slower: a 24 MP
+image in a 3 GB budget took 199 s instead of ~120 s; with very little free memory it can take
+several minutes. Only if the installed spektrafilm version cannot be tiled is the image
+downscaled instead (the summary then tells you the percentage). Set the environment variable
+`SPEKTRAFILM_LR_MAX_MEMORY_GB` to override the budget. Without this guard macOS kills the
+process (exit code 137) and Windows reports `MemoryError`.
 
 ---
 
@@ -551,7 +558,7 @@ guard macOS kills the process (exit code 137) and Windows reports `MemoryError`.
 - Multi-line `edit_field` behaviour on the Advanced tab; `;` also works as a separator
   as a fallback.
 - Memory: ~0.6 GB RAM per output megapixel. On 8–16 GB machines large images are
-  automatically rendered smaller (see Performance). The free-memory reading on macOS
+  rendered in tiles at full size, which is slower (see Performance). The free-memory reading on macOS
   (`vm_stat`) is not yet verified on real hardware.
 
 ---
@@ -563,7 +570,7 @@ guard macOS kills the process (exit code 137) and Windows reports `MemoryError`.
 | "Python runtime is not set up" | Run *Setup / check Python runtime*. |
 | Setup hangs or fails | Plug-in Manager › spektrafilm › *Open log folder*, check `setup-*.log`. A proxy or firewall may block uv/PyPI/GitHub downloads. |
 | Render fails for an image | The final summary lists the error per image; details are in the `logs` folder. Exit code 2 means some images were done. |
-| `exit code 137` (macOS) or `MemoryError` | Out of memory. Update the plugin (it now downscales automatically), close other apps, or choose 50% size. |
+| `exit code 137` (macOS) or `MemoryError` | Out of memory. Update the plugin (it now renders in tiles automatically), close other apps, or choose 50% size. |
 | `unknown parameter` error | A parameter name changed in your spektrafilm version. Use *Use tested version* or update the plugin. |
 | The profile is not visible | Restart LR. Look at a RAW photo, in the *spektrafilm* group of the Profile Browser. |
 | The profile looks "odd" | Build a *Diagnostic: identity* profile. If it does not look exactly like Adobe Standard, it is an encoding or installation bug (please report). |

@@ -505,7 +505,15 @@ Az Advanced mezőben a `settings.use_enlarger_lut = false` sorral visszaállíth
 
 A bridge minden kép előtt megbecsüli a szükséges RAM-ot (~0,62 GB / kimeneti
 megapixel), és összeveti a pillanatnyilag szabad memória 70%-ával (a Lightroomnak is marad). Ha nem fér bele, a
-képet kisebb méretben rendereli, és a záró összefoglaló kiírja a használt százalékot.
+képet **teljes méretben, csempékre bontva** rendereli: a folyamat minden lépése átfedő
+csempéken fut, a csempék széle (margója) akkora, amekkora távolságra az adott lépés hat
+(haláció, DIR-csatolók, szemcse, diffúziós szűrő, elmosás), és a teljes képből csak két
+float32 példány marad a memóriában. Az automatikus expozíciót továbbra is az egész képen
+méri. Az eredmény megegyezik a normál renderrel (szemcse nélkül 1e-4 alatti eltérés; a
+szemcse csempénként új véletlenmagot kap, így nem ismétlődik). Lassabb: egy 24 MP-es kép
+3 GB-os keretben 199 s alatt készült ~120 s helyett, nagyon kevés szabad memóriánál több
+perc is lehet. Csak ha a telepített spektrafilm-verzió nem bontható csempékre, akkor
+kicsinyít (ilyenkor a záró összefoglaló kiírja a százalékot).
 A keretet a `SPEKTRAFILM_LR_MAX_MEMORY_GB` környezeti változóval lehet felülírni. E
 védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig
 `MemoryError` jön.
@@ -558,7 +566,7 @@ védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig
 - Több soros `edit_field` viselkedése az Advanced fülön; tartalékként `;` elválasztó
   is működik.
 - Memória: kimeneti megapixelenként ~0,6 GB RAM. 8–16 GB-os gépeken a nagy képek
-  automatikusan kisebb méretben készülnek (lásd Teljesítmény). A szabad memória
+  teljes méretben, csempékre bontva készülnek, ami lassabb (lásd Teljesítmény). A szabad memória
   macOS-es kiolvasása (`vm_stat`) valódi gépen még nincs ellenőrizve.
 
 ---
@@ -570,7 +578,7 @@ védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig
 | „Python runtime is not set up” | Futtasd a *Setup / check Python runtime* menüpontot. |
 | A setup elakad vagy hibát ad | Plug-in Manager › spektrafilm › *Open log folder*, és nézd meg a `setup-*.log` fájlt. Proxy vagy tűzfal blokkolhatja az uv/PyPI/GitHub letöltést. |
 | A render hibát ad egy képre | A záró összefoglaló képenként kiírja a hibát; a részletek a `logs` mappában vannak. Az exit code 2 azt jelenti, hogy egyes képek elkészültek. |
-| `exit code 137` (macOS) vagy `MemoryError` | Elfogyott a memória. Frissítsd a plugint (már automatikusan kicsinyít), zárj be más programokat, vagy válaszd az 50% méretet. |
+| `exit code 137` (macOS) vagy `MemoryError` | Elfogyott a memória. Frissítsd a plugint (már automatikusan csempékre bont), zárj be más programokat, vagy válaszd az 50% méretet. |
 | `unknown parameter` hiba | A te spektrafilm verziódban megváltozott egy paraméter neve. Használd a *Use tested version* gombot, vagy frissítsd a plugint. |
 | Nem látszik a profil | Indítsd újra az LR-t. RAW fotón nézd, a Profile Browser *spektrafilm* csoportjában. |
 | A profil „furcsa” | Készíts *Diagnostic: identity* profilt. Ha az nem pontosan Adobe Standard kinézetű, akkor kódolási vagy telepítési hibáról van szó (jelezd). |

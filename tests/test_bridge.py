@@ -164,19 +164,67 @@ def test_render_uses_luts_but_user_can_override():
     assert not p.settings.use_enlarger_lut
 
 
-def test_render_downscales_when_memory_is_short(tmp_path, monkeypatch):
+def test_render_tiles_at_full_size_when_memory_is_short(tmp_path, monkeypatch):
     from spektrafilm.utils.io import load_image_oiio, save_image_oiio
-    from spektrafilm_lr_bridge import memory, render
+    from spektrafilm_lr_bridge import memory, render, tiled
 
     img = np.full((32, 48, 3), 0.18)
     save_image_oiio(str(tmp_path / "in.tif"), img, 16, color_space="ProPhoto RGB")
-    monkeypatch.setattr(memory, "budget_gb", lambda: 3.0)
+    job = {"input": str(tmp_path / "in.tif"), "input_transform": "linear",
+           "output": str(tmp_path / "out.tif"), "output_color_space": "sRGB",
+           "params": {"film": "kodak_gold_200", "overrides": {"film_render.grain.active": False}}}
+    monkeypatch.setattr(memory, "budget_gb", lambda: 0.5)
+    seen = []
+    res = render.render_job(job, progress=lambda f, text: seen.append(f))
+    assert "downscaled" not in res and res["tiled"]["available_gb"] == 0.5
+    assert load_image_oiio(str(tmp_path / "out.tif")).shape[:2] == (32, 48)
+    assert seen and seen[-1] == 1.0
+
+    def unavailable(*args, **kwargs):
+        raise tiled.TilingUnavailable("old spektrafilm")
+
+    monkeypatch.setattr(tiled, "simulate_tiled", unavailable)
     monkeypatch.setattr(memory, "fit_factor", lambda w, h, f, b: 0.5)
-    res = render.render_job({"input": str(tmp_path / "in.tif"), "input_transform": "linear",
-                             "output": str(tmp_path / "out.tif"), "output_color_space": "sRGB",
-                             "params": {"film": "kodak_gold_200", "overrides": {"film_render.grain.active": False}}})
-    assert res["downscaled"] == {"percent": 50, "requested_percent": 100, "available_gb": 3.0}
+    res = render.render_job(job)
+    assert res["downscaled"] == {"percent": 50, "requested_percent": 100, "available_gb": 0.5}
     assert load_image_oiio(str(tmp_path / "out.tif")).shape[:2] == (16, 24)
+
+
+def test_tiled_render_matches_full_render(monkeypatch):
+    """No seams: with the random parts (grain, glare) off, tiles reproduce the full render."""
+    from spektrafilm import simulate
+    from spektrafilm_lr_bridge import params_map, tiled
+    from spektrafilm_lr_bridge.render import RENDER_DEFAULTS
+
+    y, x = np.mgrid[0:300, 0:420] / 300
+    img = np.dstack([0.05 + 0.3 * x, 0.05 + 0.3 * y, 0.1 + 0.1 * np.sin(20 * x)])
+    img[140:150, 200:210] = 20.0  # highlight -> halation crosses tile borders
+
+    def params():
+        p = params_map.build_params({"film": "kodak_portra_400", "overrides": {
+            "film_render.grain.active": False, "print_render.glare.active": False}}, RENDER_DEFAULTS)
+        p.io.input_color_space = "ProPhoto RGB"
+        p.io.input_cctf_decoding = False
+        return p
+
+    ref = simulate(img.copy(), params())
+    monkeypatch.setattr(tiled, "MIN_CORE", 32)
+    monkeypatch.setattr(tiled, "node_side", lambda room, label: 160)
+    out = tiled.simulate_tiled([img.copy()], params(), 1.0)
+    assert out.shape == ref.shape
+    assert np.abs(out - ref).max() < 1e-4
+
+
+def test_tiled_grain_is_not_repeated_per_tile():
+    from spektrafilm_lr_bridge import tiled
+
+    with tiled._offset_random_seed(0):
+        np.random.seed(1)
+        a = np.random.random(8)
+    with tiled._offset_random_seed(7919):
+        np.random.seed(1)
+        b = np.random.random(8)
+    assert not np.allclose(a, b)
 
 
 def test_preview_server_renders_latest_request(tmp_path):

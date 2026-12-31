@@ -1,4 +1,4 @@
-"""RAM estimation so large renders are downscaled instead of being killed by the OS.
+"""RAM estimation so large renders are tiled (see tiled.py) instead of being killed by the OS.
 
 spektrafilm works in float64 on the whole image; with the enlarger/scanner LUTs enabled the
 measured peak is about 0.6 GB per processed megapixel (6 MP: 4.3 GB, 24 MP: 15.6 GB).
@@ -16,6 +16,7 @@ GB = 1024 ** 3
 BASE_GB = 0.8              # interpreter, numba, profiles
 PER_PROCESSED_MP_GB = 0.6  # simulation working set (LUT mode)
 PER_INPUT_MP_GB = 0.05     # the full-size float64 input kept alive during simulate()
+PER_TILED_IMAGE_MP_GB = 0.04  # tiled render: two full-size float32 buffers + slack
 SAFETY = 1.1
 MIN_FACTOR = 0.1
 BUDGET_SHARE = 0.7
