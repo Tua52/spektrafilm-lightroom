@@ -128,20 +128,6 @@ A plugin három forrásból tud telepíteni (`Runtime.spektrafilmSource()`):
   `doctor` kimenete (`spektrafilm_path`) mutatja, honnan töltődik be ténylegesen a
   csomag.
 
-### Offline bundle
-
-A `tools/build_offline_bundle.py` önálló bundle-t készít `macos-arm64` (core kerekek +
-MLX) vagy `windows-x64` (core kerekek + CUDA/CuPy) platformra: a teljes wheelhouse-t,
-egy önálló CPython 3.13.18-at, a pinelt uv 0.14.0 binárist és SHA256-okkal ellátott
-manifestet. Tedd a `spektrafilm.lrplugin/offline/<platform>/` mappába, vagy állítsd az
-`offlineBundle` preferenciát (Speciális beállítások › **Offline bundle mappája**) rá.
-A Setup ezután a bundle Pythonját a plugin futtatókörnyezeti mappájába másolja, és az
-uv-t `--offline`, `--no-index` és `--find-links <bundle>/wheels` módban futtatja; nem
-ér hálózatot. Az a bundle, amelynek engine commitja eltér a
-`Runtime.SPEKTRAFILM_COMMIT` értékétől, elutasításra kerül. Bundle nélkül a Setup a
-pinelt uv 0.14.0 kiadási archívumát tölti le, ellenőrzi a SHA256-át, majd a szokásos
-PyPI utat használja.
-
 **Kompatibilitás:** a plugin a spektrafilm következő felületeit használja:
 
 - `spektrafilm.init_params(film_profile=…, print_profile=…)`
@@ -564,9 +550,6 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
   profil-kódolás (oda-vissza kódolás, identitás-tábla, kis sütés).
 - `tests/test_engine_wheel.py`: a beépített engine wheel, build-stampje, manifestje és
   SHA256-ja, valamint a benne lévő GPU-backend fájlok.
-- `tests/test_offline_bundle.py`: platform-/lock-konfiguráció, a pinelt uv hash-ek
-  egyezése a `Runtime.lua` fájllal, lock-parszolás, valamint a `dist/` alatt helyben
-  buildelt bundle-ök ellenőrzése.
 - `tests/test_bw_pack.py`: a csomagolt FLX B&W profilcsomag (manifest, ellenőrzőösszegek,
   engedélyezett és kikapcsolt listázás, papírválasztás, valamint mind a 18 film véges,
   semleges renderje).

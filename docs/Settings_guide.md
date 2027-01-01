@@ -104,8 +104,7 @@ keeps the combined **Set up / repair film engine…** wording. It:
 2. installs a suitable Python release;
 3. deletes and recreates the managed `venv`;
 4. installs the bundled spektrafilm engine wheel and the bridge's locked core dependencies
-   (a local or custom source is installed with its own dependencies); with an offline
-   bundle configured, the Python, uv and wheels come from that bundle instead of the network;
+   (a local or custom source is installed with its own dependencies);
 5. clears the custom **Python executable** override;
 6. runs a warm-up and a full self-test.
 
@@ -225,19 +224,6 @@ The installation source passed to the Python package installer. Possible forms:
 For a local checkout, **Browse spektrafilm folder...** is safer because it validates
 the folder and writes the required `-e ` prefix. Editing this field directly does
 not automatically reinstall anything; close the manager and run Setup afterward.
-
-### Offline bundle folder
-
-Path to a bundle built by `tools/build_offline_bundle.py` (or downloaded from the CI
-artifacts). A bundle contains `manifest.json`, `wheels/`, `python/` and `uv/`. When this
-field is set, Setup installs the engine, Python dependencies and the optional GPU extra
-without network access, using the bundled Python and uv. The bundle for the loaded engine
-must match its commit; an outdated bundle is rejected with a message.
-
-Leave the field empty to auto-detect `<plugin>/offline/<platform>/` (for example
-`spektrafilm.lrplugin/offline/macos-arm64/` or `.../offline/windows-x64/`). The copy of
-Python is placed in the plugin's runtime folder, so removing the bundle later does not
-break the managed environment.
 
 ### Plugin Information
 

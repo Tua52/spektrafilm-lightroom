@@ -507,9 +507,8 @@ A spektrafilmen belül a LUT-hoz kikapcsoljuk a térbeli és sztochasztikus lép
 Követelmények:
 
 - Lightroom Classic (SDK 6+; fejlesztve SDK 10-hez). Windows 10/11 vagy macOS.
-- Internet az első setuphoz, kivéve ha offline bundle-t használsz (~200–300 MB letöltés:
-  core Python-függőségek, Python, uv és az opcionális GPU kiegészítés; az engine wheel
-  a pluginba van csomagolva).
+- Internet az első setuphoz (~200–300 MB letöltés: core Python-függőségek, Python, uv és
+  az opcionális GPU kiegészítés; az engine wheel a pluginba van csomagolva).
 - ~700 MB szabad hely.
 
 Lépések:
@@ -536,33 +535,6 @@ opcionális MLX vagy CUDA kiegészítést, ha van ilyen). Az
 upstream GUI- és LUT-készítő stackje (PySide6, napari, Pillow stb.) nem kerül fel.
 Az ACR3 tónusgörbe-tábla a híddal együtt érkezik, így a rendernél a setup után nincs
 szükség hálózati kapcsolatra.
-
-### Offline telepítés
-
-Az engine wheel már a pluginba van csomagolva, és a Setup hálózat nélkül is lefuthat.
-Készítsd el (vagy töltsd le a CI artifactok közül) a platformodhoz tartozó bundle-t:
-
-```powershell
-python tools/build_offline_bundle.py --platform macos-arm64 --output-dir dist/offline --archive
-# vagy: --platform windows-x64
-```
-
-A bundle tartalmazza a teljes wheelhouse-t a core lockhoz és a platform GPU
-kiegészítéséhez (`wheels/`), egy önálló Python 3.13-at (`python/`), a pinelt uv
-binárist (`uv/`) és a `manifest.json` fájlt. Támogatott platformok: **macOS arm64**
-(core + MLX) és **Windows x64** (core + CUDA/CuPy). Csomagold ki úgy, hogy a mappája
-`spektrafilm.lrplugin/offline/<platform>/` legyen (például
-`spektrafilm.lrplugin/offline/macos-arm64/`), vagy add meg azt a mappát a
-Plug-in Manager **Speciális beállítások › Offline bundle mappája** mezőjében. Utána
-futtasd a szokásos **Film-motor beállítása / javítása** műveletet. A Setup ellenőrzi a
-manifestet és az engine commitot, átmásolja a bundle Pythonját a futtatókörnyezet
-mappájába, `uv --offline` paranccsal létrehozza a venvet, és `--offline --no-index
---find-links` módban telepíti az engine-t, a core és a GPU kerekeket. A bundle mappa
-későbbi megváltoztatása nem töri el a környezetet.
-
-A generált bundle-ök nagyok (~200–300 MB platformonként), ezért a `dist/` alatt
-(git-ignored) vagy CI artifactként élnek, nem a repóban. Az NVIDIA GPU opcionális; nélküle
-a Windows bundle csak a core kerekeket telepíti, és a CPU-út marad aktív.
 
 **Eltávolítás:** Plug-in Manager › Remove, majd töröld a fenti `spektrafilm-lr`
 mappát és a CameraRaw Settings alatti profilcsoportot.
@@ -847,7 +819,6 @@ spektrafilm-lrplugin/
 ├─ tools/
 │  ├─ build_help.py               docs/*útmutató*.md → help/*.html
 │  ├─ build_engine_wheel.py       a beépített engine wheel + manifest újraépítése
-│  ├─ build_offline_bundle.py     offline wheelhouse + Python + uv bundle platformonként
 │  └─ make_samples.py             README mintarenderek
 └─ docs/                          útmutatók, mintaképek
 ```
@@ -858,7 +829,6 @@ uv pip install -r requirements-dev.txt   # -e ../spektrafilm a helyi klónhoz
 .venv\Scripts\python.exe -m pytest tests -q
 .venv\Scripts\python.exe tools\build_help.py   # bármelyik csomagolt útmutató szerkesztése után
 .venv\Scripts\python.exe tools\build_engine_wheel.py   # a beépített engine wheel + manifest újraépítése
-.venv\Scripts\python.exe tools\build_offline_bundle.py --platform all --output-dir dist/offline --archive
 ```
 
 A dokumentációs tesztek mind a hat útmutatóoldalt egy ideiglenes mappában generálják, és

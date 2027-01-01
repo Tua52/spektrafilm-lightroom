@@ -5,8 +5,7 @@ csak priorizált lista; a sorrend indikatív.
 
 ## Jövőbeli terv (magas prioritású, elhalasztva)
 
-Jelenleg nincs nyitott magas prioritású elem. A korábbi „reprodukálható, offline
-telepítés” mérföldkő a 0.4.0-ban elkészült (lásd lent).
+Jelenleg nincs nyitott magas prioritású elem.
 
 ## Közepes prioritás
 
@@ -65,15 +64,9 @@ telepítés” mérföldkő a 0.4.0-ban elkészült (lásd lent).
 - Windows NVIDIA CUDA 12 (kísérleti): NVIDIA GPU/driver felismerése (`nvidia-smi` és a
   CUDA driver API), a `cupy-cuda12x==13.6.0` + `fastrlock` telepítése külön, hashelt
   lockból, a fork CuPy backendjének kiválasztása és CPU-fallback.
-- Reprodukálható, offline telepítés: a pinelt uv 0.14.0 archívum letöltése SHA256
-  ellenőrzéssel; platformonkénti offline bundle (`tools/build_offline_bundle.py`,
-  `offline-bundle.yml` CI workflow) a teljes core + GPU wheelhouse-szal, standalone
-  Python 3.13.18-cal, uv binárissal és manifesttel (macOS arm64 + MLX; Windows x64 +
-  CUDA). A Setup felismeri a bundle-t (`offline/<platform>` vagy **Offline bundle
-  mappa**), és `--offline --no-index --find-links` módban telepít hálózat nélkül.
-  A generált bundle-ök `dist/offline/` alatt vannak (git-ignored) vagy CI artifactként.
+- A pinelt uv 0.14.0 archívum letöltése SHA256 ellenőrzéssel (a normál hálózatos Setup
+  útján; az offline bundle irányt elvetettük).
 
 Hátra van: a CUDA-út validálása valódi NVIDIA hardveren és Windowson, a Linux automatikus
-telepítése (kézzel telepített CuPy már most felismerhető), az offline bundle automatikus
-csatolása a GitHub release-hez (a CI artifact már készül), valamint az, hogy a GPU-s fork
+telepítése (kézzel telepített CuPy már most felismerhető), valamint az, hogy a GPU-s fork
 változásai fokozatosan visszakerüljenek az upstream repóba.

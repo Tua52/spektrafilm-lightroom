@@ -227,8 +227,7 @@ megnevezés szerepel. A következőket teszi:</p>
 <li>telepít egy megfelelő Python-kiadást;</li>
 <li>törli és újralétrehozza a kezelt <code>venv</code>-et;</li>
 <li>telepíti a pluginba csomagolt spektrafilm engine wheelt és a híd lockolt core függőségeit
-(a helyi vagy egyéni forrás a saját függőségeivel települ); beállított offline bundle
-esetén a Python, az uv és a kerekek onnan érkeznek, hálózat nélkül;</li>
+(a helyi vagy egyéni forrás a saját függőségeivel települ);</li>
 <li>törli az egyéni <strong>Python program</strong> felülírást;</li>
 <li>bemelegítést és teljes öntesztet futtat.</li>
 </ol>
@@ -344,17 +343,6 @@ vagy ürítsd ki, és futtasd újra a Telepítést.</p>
 <p>Helyi tárolóhoz a <strong>spektrafilm mappa tallózása...</strong> biztonságosabb, mert ellenőrzi a
 mappát, és előállítja a szükséges <code>-e </code> előtagot. A mező közvetlen szerkesztése nem
 telepít újra semmit magától; zárd be a kezelőt, és utána futtasd a Telepítést.</p>
-<h3 id="offline-bundle-mappája">Offline bundle mappája</h3>
-<p>A <code>tools/build_offline_bundle.py</code> által készített (vagy a CI artifactok közül letöltött)
-bundle mappája. A bundle tartalmaz <code>manifest.json</code>, <code>wheels/</code>, <code>python/</code> és <code>uv/</code>
-tartalmat. Ha ez a mező ki van töltve, a Setup hálózat nélkül telepíti a motort, a Python
-függőségeket és az opcionális GPU kiegészítést, a bundle Pythonját és uv-jét használva.
-A bundle-nek a betöltött engine commitjához kell illeszkednie; az elavult bundle-t a
-Setup hibaüzenettel elutasítja.</p>
-<p>Hagyd üresen az automatikus felismeréshez: <code>&lt;plugin&gt;/offline/&lt;platform&gt;/</code> (például
-<code>spektrafilm.lrplugin/offline/macos-arm64/</code> vagy <code>.../offline/windows-x64/</code>). A Python
-egy példánya a plugin futtatókörnyezeti mappájába kerül, így a bundle későbbi törlése nem
-töri el a kezelt környezetet.</p>
 <h3 id="plugin-információi">Plugin információi</h3>
 <p>Ez a szakasz a másodlagos adatokat és segédműveleteket gyűjti össze. Az eredetmegjelölés
 az upstream projektet, annak szerzőjét és licencét nevezi meg; az alatta látható verzió

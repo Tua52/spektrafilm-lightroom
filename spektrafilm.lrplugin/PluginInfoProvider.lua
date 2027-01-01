@@ -17,7 +17,7 @@ local Welcome = require 'Welcome'
 local T = I18n.t
 local bind = LrView.bind
 
-local PREF_KEYS = { 'pythonPath', 'uvPath', 'spektrafilmSource', 'offlineBundle' }
+local PREF_KEYS = { 'pythonPath', 'uvPath', 'spektrafilmSource' }
 local ZERO_WIDTH_SPACE = '\226\128\139'
 local PROGRESS_BAR_WIDTH = 24
 local setupInProgress = false
@@ -490,7 +490,6 @@ local function sectionsForTopOfDialog(f, props)
                 settingField(f, props, 'pm.python', 'pythonPath'),
                 settingField(f, props, 'pm.uv', 'uvPath'),
                 settingField(f, props, 'pm.source', 'spektrafilmSource'),
-                settingField(f, props, 'pm.offline', 'offlineBundle'),
             },
         },
         {

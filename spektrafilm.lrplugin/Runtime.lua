@@ -30,23 +30,20 @@ Runtime.PYTHON_VERSION = '3.13'
 -- Bump when the managed environment must be rebuilt for reasons other than the
 -- engine pin, the Python version or the selected source (those are part of
 -- runtimeStamp below).
-Runtime.RUNTIME_REV = 5
+Runtime.RUNTIME_REV = 6
 Runtime.CORE_LOCK_NAME = 'requirements-core.lock'
 Runtime.GPU_LOCK_NAME = 'requirements-gpu.lock'
 Runtime.CUDA_LOCK_NAME = 'requirements-cuda12.lock'
 -- Prebuilt engine wheel bundled with the plug-in. Setup installs it locally;
 -- the GitHub URL above is only provenance for the wheel build tool.
 Runtime.ENGINE_WHEEL = 'spektrafilm-0.3.4-py3-none-any.whl'
--- Pinned uv downloaded and SHA256-verified by installUv. Offline bundles ship
--- this same binary (see tools/build_offline_bundle.py).
+-- Pinned uv downloaded and SHA256-verified by installUv.
 Runtime.UV_VERSION = '0.14.0'
 Runtime.UV_SHA256 = {
     ['aarch64-apple-darwin'] = '9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1',
     ['x86_64-apple-darwin'] = '07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45',
     ['x86_64-pc-windows-msvc'] = '4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f',
 }
-Runtime.OFFLINE_FORMAT = 'spektrafilm-lr-offline-bundle'
-Runtime.OFFLINE_FORMAT_VERSION = 1
 -- Set by runArgv for every bridge call from the plug-in preference.
 Runtime.GPU_ENV = 'SPEKTRAFILM_LR_GPU'
 
@@ -130,11 +127,6 @@ function Runtime.arch()
     return detectedArch
 end
 
-function Runtime.platformId()
-    if isWin then return 'windows-x64' end
-    return 'macos-' .. Runtime.arch()
-end
-
 function Runtime.uvTarget()
     if isWin then return 'x86_64-pc-windows-msvc' end
     return Runtime.arch() == 'arm64' and 'aarch64-apple-darwin' or 'x86_64-apple-darwin'
@@ -154,77 +146,6 @@ function Runtime.uvRelease()
         dir = dir,
         exe = join(dir, isWin and 'uv.exe' or 'uv'),
     }
-end
-
---[[ Offline bundle lookup. An explicit sfOfflineBundle preference wins;
-     otherwise <plugin>/offline/<platform> or <runtime-data>/offline/<platform>
-     is used when it contains a manifest with the expected format. ]]
-function Runtime.offlineBundleDir()
-    local prefs = LrPrefs.prefsForPlugin()
-    local function manifestFor(dir)
-        local data = Runtime.readJson(join(dir, 'manifest.json'))
-        if type(data) == 'table' and data.format == Runtime.OFFLINE_FORMAT
-                and data.format_version == Runtime.OFFLINE_FORMAT_VERSION then
-            return data
-        end
-        return nil
-    end
-    if prefs.offlineBundle and prefs.offlineBundle ~= '' then
-        local dir = prefs.offlineBundle
-        local data = manifestFor(dir)
-        if not data then
-            return nil, nil, I18n.t('rt.offlineInvalid', tostring(dir))
-        end
-        return dir, data
-    end
-    local platformId = isWin and 'windows-x64' or 'macos-arm64'
-    for _, base in ipairs({ join(_PLUGIN.path, 'offline'), join(Runtime.dataDir(), 'offline') }) do
-        local dir = join(base, platformId)
-        local data = manifestFor(dir)
-        if data then return dir, data end
-    end
-    return nil
-end
-
-function Runtime.offlineUv(dir)
-    return join(join(dir, 'uv'), isWin and 'uv.exe' or 'uv')
-end
-
-function Runtime.offlinePython(dir, manifest)
-    local rel = manifest and manifest.python and manifest.python.executable
-    if type(rel) == 'string' and rel ~= '' then return join(dir, rel) end
-    return join(join(dir, 'python'), isWin and 'python.exe' or 'bin/python3')
-end
-
---[[ Copy the bundle's standalone Python into the plug-in's data folder and
-     return the copied interpreter. The venv then points at a stable location,
-     so deleting or moving the offline bundle later does not break it. ]]
-function Runtime.installOfflinePython(offline, manifest)
-    local version = Runtime.PYTHON_VERSION
-    if type(manifest) == 'table' and type(manifest.python) == 'table'
-            and manifest.python.version then
-        version = tostring(manifest.python.version)
-    end
-    local target = join(join(Runtime.dataDir(), 'python'), version)
-    local exe = join(target, isWin and 'python.exe' or 'bin/python3')
-    if LrFileUtils.exists(exe) == 'file' then return exe end
-    local source = join(offline, 'python')
-    if LrFileUtils.exists(source) ~= 'directory' then
-        return nil, 'offline python folder missing: ' .. source
-    end
-    LrFileUtils.createAllDirectories(join(Runtime.dataDir(), 'python'))
-    if LrFileUtils.exists(target) then LrFileUtils.delete(target) end
-    local log = join(Runtime.logDir(), 'setup-python-copy.log')
-    local code
-    if isWin then
-        code = Runtime.runArgv({ 'xcopy', source, target, '/E', '/I', '/Y', '/Q' }, log)
-    else
-        code = Runtime.runArgv({ '/bin/cp', '-R', source, target }, log)
-    end
-    if code ~= 0 or LrFileUtils.exists(exe) ~= 'file' then
-        return nil, Runtime.tail(log)
-    end
-    return exe
 end
 
 -- Non-cryptographic rolling fingerprint used only to rebuild the managed
@@ -592,43 +513,20 @@ function Runtime.setup(progress)
     if pinned and LrFileUtils.exists(Runtime.bundledEngineWheel()) ~= 'file' then
         return false, I18n.t('rt.engineWheelMissing')
     end
-    local offline, offlineManifest, offlineErr = nil, nil, nil
-    if pinned then
-        offline, offlineManifest, offlineErr = Runtime.offlineBundleDir()
-        if offlineErr then return false, offlineErr end
-        if offline then
-            local engine = offlineManifest and offlineManifest.engine
-            if type(engine) == 'table' and engine.commit and engine.commit ~= Runtime.SPEKTRAFILM_COMMIT then
-                return false, I18n.t('rt.offlineMismatch',
-                    tostring(engine.commit), tostring(Runtime.SPEKTRAFILM_COMMIT))
-            end
-            step(I18n.t('rt.offline'), 0.05)
-        end
-    end
-    local uv, err
-    if offline then
-        uv = Runtime.offlineUv(offline)
-        if LrFileUtils.exists(uv) ~= 'file' then
-            return false, I18n.t('rt.offlineInvalid', tostring(offline))
-        end
-    else
-        uv, err = Runtime.findUv()
-        if not uv then
-            step(I18n.t('rt.installUv'), 0.05)
-            uv, err = Runtime.installUv(log)
-            if not uv then return false, err end
-        end
+    local uv, err = Runtime.findUv()
+    if not uv then
+        step(I18n.t('rt.installUv'), 0.05)
+        uv, err = Runtime.installUv(log)
+        if not uv then return false, err end
     end
     prefs.uvPath = uv
 
     step(I18n.t('rt.venv', Runtime.PYTHON_VERSION), 0.15)
-    if not offline then
-        -- Always use the newest uv-managed patch release instead of an older system/previous interpreter.
-        -- (The pinned spektrafilm requires Python ~=3.13.)
-        local pyLog = join(Runtime.logDir(), 'setup-python.log')
-        if Runtime.runArgv({ uv, 'python', 'install', '--upgrade', Runtime.PYTHON_VERSION }, pyLog) ~= 0 then
-            Runtime.runArgv({ uv, 'python', 'install', Runtime.PYTHON_VERSION }, pyLog) -- older uv without --upgrade
-        end
+    -- Always use the newest uv-managed patch release instead of an older system/previous interpreter.
+    -- (The pinned spektrafilm requires Python ~=3.13.)
+    local pyLog = join(Runtime.logDir(), 'setup-python.log')
+    if Runtime.runArgv({ uv, 'python', 'install', '--upgrade', Runtime.PYTHON_VERSION }, pyLog) ~= 0 then
+        Runtime.runArgv({ uv, 'python', 'install', Runtime.PYTHON_VERSION }, pyLog) -- older uv without --upgrade
     end
 
     -- Build the new environment next to the current one. The working environment is
@@ -644,21 +542,11 @@ function Runtime.setup(progress)
     removeDir(backup)
 
     local venvLog = join(Runtime.logDir(), 'setup-venv.log')
-    local code
-    if offline then
-        local python, perr = Runtime.installOfflinePython(offline, offlineManifest)
-        if not python then
-            removeDir(staging)
-            return false, I18n.t('rt.offlineInvalid', tostring(offline) .. '\n' .. tostring(perr))
-        end
-        code = Runtime.runArgv({ uv, '--offline', 'venv', '--python', python, staging }, venvLog)
-    else
-        code = Runtime.runArgv({ uv, 'venv', '--managed-python', '--python', Runtime.PYTHON_VERSION,
+    local code = Runtime.runArgv({ uv, 'venv', '--managed-python', '--python', Runtime.PYTHON_VERSION,
+        staging }, venvLog)
+    if code ~= 0 then
+        code = Runtime.runArgv({ uv, 'venv', '--allow-existing', '--python', Runtime.PYTHON_VERSION,
             staging }, venvLog)
-        if code ~= 0 then
-            code = Runtime.runArgv({ uv, 'venv', '--allow-existing', '--python', Runtime.PYTHON_VERSION,
-                staging }, venvLog)
-        end
     end
     if code ~= 0 then
         removeDir(staging)
@@ -671,7 +559,6 @@ function Runtime.setup(progress)
     -- stack as regular dependencies even though the bridge never imports them.
     local pipLog = join(Runtime.logDir(), 'setup-pip.log')
     local pipArgs = { uv, 'pip', 'install', '--python', Runtime.venvPython(staging), '--upgrade' }
-    if offline then pipArgs[#pipArgs + 1] = '--offline' end
     if pinned then pipArgs[#pipArgs + 1] = '--no-deps' end
     local source = Runtime.spektrafilmSource()
     local editable = Runtime.localSourceDir(source)
@@ -695,15 +582,7 @@ function Runtime.setup(progress)
     if pinned then
         local depsLog = join(Runtime.logDir(), 'setup-deps.log')
         local depsArgs = { uv, 'pip', 'install', '--python', Runtime.venvPython(staging),
-            '--no-deps', '--require-hashes' }
-        if offline then
-            depsArgs[#depsArgs + 1] = '--offline'
-            depsArgs[#depsArgs + 1] = '--no-index'
-            depsArgs[#depsArgs + 1] = '--find-links'
-            depsArgs[#depsArgs + 1] = join(offline, 'wheels')
-        end
-        depsArgs[#depsArgs + 1] = '-r'
-        depsArgs[#depsArgs + 1] = lock
+            '--no-deps', '--require-hashes', '-r', lock }
         code = Runtime.runArgv(depsArgs, depsLog)
         if code ~= 0 then
             removeDir(staging)
@@ -723,15 +602,7 @@ function Runtime.setup(progress)
         if LrFileUtils.exists(gpuLock) == 'file' then
             local gpuLog = join(Runtime.logDir(), 'setup-gpu-' .. tostring(extra) .. '.log')
             local gpuArgs = { uv, 'pip', 'install', '--python', Runtime.venvPython(staging),
-                '--no-deps', '--require-hashes' }
-            if offline then
-                gpuArgs[#gpuArgs + 1] = '--offline'
-                gpuArgs[#gpuArgs + 1] = '--no-index'
-                gpuArgs[#gpuArgs + 1] = '--find-links'
-                gpuArgs[#gpuArgs + 1] = join(offline, 'wheels')
-            end
-            gpuArgs[#gpuArgs + 1] = '-r'
-            gpuArgs[#gpuArgs + 1] = gpuLock
+                '--no-deps', '--require-hashes', '-r', gpuLock }
             code = Runtime.runArgv(gpuArgs, gpuLog)
             if code ~= 0 then
                 gpuWarning = I18n.t('rt.gpuInstallFailed', Runtime.tail(gpuLog))

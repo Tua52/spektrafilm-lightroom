@@ -1222,7 +1222,7 @@ def test_runtime_stamp_tracks_engine_python_source_rev_and_legacy_rev(tmp_path):
             legacySame = legacySame, legacyAdopted = legacyAdopted, legacyOld = legacyOld })
     """)
     data = json.loads(out)
-    assert "5d14af4e3b16b1fe282126943f03ac1d74d81c19|3.13|5|" in data["stamp"]
+    assert "5d14af4e3b16b1fe282126943f03ac1d74d81c19|3.13|6|" in data["stamp"]
     assert data["same"] is False
     assert data["changedCommit"] is True
     assert data["changedPython"] is True
@@ -1307,97 +1307,6 @@ def test_setup_fails_cleanly_when_the_bundled_engine_wheel_is_missing(tmp_path):
     """))
     assert data["ok"] is False
     assert "bundled engine wheel" in data["err"]
-
-
-def test_setup_uses_the_offline_bundle_without_network(tmp_path):
-    bundle = tmp_path / "offline-bundle"
-    lua, _ = make_runtime(tmp_path)
-    data = json.loads(lua.execute("""
-        local J = require 'JSON'
-        local R = require 'Runtime'
-        local P = import('LrPrefs').prefsForPlugin()
-        local FU = import 'LrFileUtils'
-        local PU = import 'LrPathUtils'
-        local bundle = __BUNDLE__
-        local function touch(path)
-            local f = io.open(path, 'wb'); if f then f:write('x'); f:close() end
-        end
-        for _, dir in ipairs({ 'uv', 'wheels', 'python/bin' }) do
-            FU.createAllDirectories(R.join(bundle, dir))
-        end
-        touch(R.join(R.join(bundle, 'uv'), 'uv'))
-        touch(R.join(R.join(R.join(bundle, 'python'), 'bin'), 'python3'))
-        local mf = io.open(R.join(bundle, 'manifest.json'), 'wb')
-        mf:write(J.encode({ format = 'spektrafilm-lr-offline-bundle', format_version = 1,
-            engine = { commit = R.SPEKTRAFILM_COMMIT }, platform = 'macos-arm64',
-            python = { version = '3.13.18', executable = 'python/bin/python3' } }))
-        mf:close()
-        P.offlineBundle = bundle
-        local python = R.join(R.join(R.join(bundle, 'python'), 'bin'), 'python3')
-        R.installOfflinePython = function() return python end
-        local networkUv = false
-        R.findUv = function() networkUv = true; return nil end
-        R.installUv = function() networkUv = true; return nil, 'network uv used' end
-        R.callBridge = function()
-            return { spektrafilm = '0.3.4', python = '3.13.18',
-                gpu_supported = true, gpu_extra = 'mlx' }
-        end
-        local cmds = {}
-        R.runArgv = function(argv)
-            local copy = {}
-            for i, a in ipairs(argv) do copy[i] = a end
-            cmds[#cmds + 1] = copy
-            local isVenv = false
-            for _, a in ipairs(argv) do if a == 'venv' then isVenv = true end end
-            if isVenv then
-                local stage = argv[#argv]
-                local py = R.venvPython(stage)
-                FU.createAllDirectories(PU.parent(py))
-                local nf = io.open(py, 'wb'); nf:write('new'); nf:close()
-            end
-            return 0
-        end
-        local ok = R.setup(nil)
-        return J.encode({ ok = ok, cmds = cmds, networkUv = networkUv,
-            wheels = R.join(bundle, 'wheels'), lock = R.coreLockPath(),
-            gpuLock = R.gpuLockPath() })
-    """.replace("__BUNDLE__", json.dumps(str(bundle)))))
-    assert data["ok"] is True
-    assert data["networkUv"] is False
-    cmds = data["cmds"]
-    venv = next(cmd for cmd in cmds if "venv" in cmd[1:4])
-    assert "--offline" in venv and "--managed-python" not in venv
-    assert venv[venv.index("--python") + 1].endswith("python3")
-    pip_cmds = [cmd for cmd in cmds if "pip" in cmd and "install" in cmd]
-    assert len(pip_cmds) == 3
-    engine_cmd = pip_cmds[0]
-    assert "--offline" in engine_cmd and "--no-deps" in engine_cmd
-    assert "--find-links" not in engine_cmd
-    for cmd, lock in ((pip_cmds[1], data["lock"]), (pip_cmds[2], data["gpuLock"])):
-        assert "--offline" in cmd and "--no-index" in cmd
-        assert cmd[cmd.index("--find-links") + 1] == data["wheels"]
-        assert cmd[cmd.index("-r") + 1] == lock
-    assert not any(len(cmd) > 2 and cmd[1] == "python" and cmd[2] == "install" for cmd in cmds)
-
-
-def test_setup_rejects_an_outdated_offline_bundle(tmp_path):
-    bundle = tmp_path / "offline-bundle"
-    bundle.mkdir()
-    (bundle / "manifest.json").write_text(json.dumps({
-        "format": "spektrafilm-lr-offline-bundle", "format_version": 1,
-        "engine": {"commit": "0000000000000000000000000000000000000000"},
-    }), encoding="utf-8")
-    lua, _ = make_runtime(tmp_path)
-    data = json.loads(lua.execute("""
-        local J = require 'JSON'
-        local R = require 'Runtime'
-        local P = import('LrPrefs').prefsForPlugin()
-        P.offlineBundle = __BUNDLE__
-        local ok, err = R.setup(nil)
-        return J.encode({ ok = ok, err = err })
-    """.replace("__BUNDLE__", json.dumps(str(bundle)))))
-    assert data["ok"] is False
-    assert "engine commit" in data["err"]
 
 
 def test_install_uv_downloads_the_pinned_verifiable_release(tmp_path):
@@ -2389,7 +2298,7 @@ def test_plugin_info_uses_native_sections_with_a_compact_header(tmp_path):
     assert [item["title"] for item in welcome["items"]] == [
         "On (first run and after updates)", "Always on", "Off",
     ]
-    assert len(data["fields"]) == 4
+    assert len(data["fields"]) == 3
 
     statics = data["statics"]
     assert any(s["text"] == "spektrafilm for Lightroom v0.4.0"

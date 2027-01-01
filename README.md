@@ -500,9 +500,8 @@ auto exposure and the scanner corrections are disabled for the LUT.
 Requirements:
 
 - Lightroom Classic (SDK 6+; developed against SDK 10). Windows 10/11 or macOS.
-- Internet for the first setup unless you use an offline bundle (~200–300 MB download:
-  core Python dependencies, Python, uv, and the optional GPU extra; the engine wheel is
-  bundled with the plug-in).
+- Internet for the first setup (~200–300 MB download: core Python dependencies, Python,
+  uv, and the optional GPU extra; the engine wheel is bundled with the plug-in).
 - ~700 MB free disk space.
 
 Steps:
@@ -529,34 +528,6 @@ the optional MLX or CUDA extra when applicable).
 The upstream GUI and LUT-creator stack (PySide6, napari, Pillow, ...) is not installed.
 The ACR3 tone-curve table is bundled with the bridge, so rendering needs no network
 access after the setup.
-
-### Offline installation
-
-The engine wheel is already bundled, and Setup can also run without any network access.
-Build (or download from the CI artifacts of) the bundle for your platform:
-
-```powershell
-python tools/build_offline_bundle.py --platform macos-arm64 --output-dir dist/offline --archive
-# or: --platform windows-x64
-```
-
-A bundle contains the complete wheelhouse for the core lock plus the platform's GPU
-extra (`wheels/`), a standalone Python 3.13 (`python/`), the pinned uv binary (`uv/`)
-and `manifest.json`. Supported platforms are **macOS arm64** (core + MLX) and
-**Windows x64** (core + CUDA/CuPy). Extract the bundle so that its folder is
-`spektrafilm.lrplugin/offline/<platform>/` (for example
-`spektrafilm.lrplugin/offline/macos-arm64/`), or set that folder in the
-Plug-in Manager under **Advanced Configuration › Offline bundle folder**. Then run
-**Set up / repair film engine** as usual. Setup validates the manifest and engine
-commit, copies the bundled Python into its runtime folder, creates the venv with
-`uv --offline`, and installs the engine, core and GPU wheels with
-`--offline --no-index --find-links`. Changing the bundle folder later does not break
-the environment.
-
-The generated bundles are large (~200–300 MB per platform), so they are build artifacts
-under `dist/` (git-ignored) or CI uploads, not committed to the repository. An NVIDIA
-GPU is optional; without it the Windows bundle simply installs the core wheels and the
-CPU path stays active.
 
 **Uninstall:** Plug-in Manager › Remove, then delete the `spektrafilm-lr` folder above
 and the profile group under CameraRaw Settings.
@@ -836,7 +807,6 @@ spektrafilm-lrplugin/
 ├─ tools/
 │  ├─ build_help.py               docs/*guide*.md → help/*.html
 │  ├─ build_engine_wheel.py       rebuild the bundled engine wheel + manifest
-│  ├─ build_offline_bundle.py     offline wheelhouse + Python + uv bundle per platform
 │  └─ make_samples.py             README sample renders
 └─ docs/                          guides, sample images
 ```
@@ -847,7 +817,6 @@ uv pip install -r requirements-dev.txt   # -e ../spektrafilm for a local clone
 .venv\Scripts\python.exe -m pytest tests -q
 .venv\Scripts\python.exe tools\build_help.py   # after editing any bundled guide
 .venv\Scripts\python.exe tools\build_engine_wheel.py   # rebuild the bundled engine wheel + manifest
-.venv\Scripts\python.exe tools\build_offline_bundle.py --platform all --output-dir dist/offline --archive
 ```
 
 The documentation tests build all six guide pages in a temporary directory and check

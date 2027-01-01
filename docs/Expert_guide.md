@@ -128,19 +128,6 @@ The plugin can install spektrafilm from three sources (`Runtime.spektrafilmSourc
   message, and the `doctor` output (`spektrafilm_path`) show where the package is
   actually loaded from.
 
-### Offline bundle
-
-`tools/build_offline_bundle.py` builds a self-contained bundle for `macos-arm64`
-(core wheels + MLX) or `windows-x64` (core wheels + CUDA/CuPy): the complete wheelhouse,
-a standalone CPython 3.13.18, the pinned uv 0.14.0 binary and a manifest with SHA256
-digests. Put it at `spektrafilm.lrplugin/offline/<platform>/`, or point the
-`offlineBundle` preference (Advanced Configuration › **Offline bundle folder**) at it.
-Setup then copies the bundle Python into the plug-in runtime folder and runs uv with
-`--offline`, `--no-index` and `--find-links <bundle>/wheels`; it never contacts the
-network. A bundle whose engine commit differs from `Runtime.SPEKTRAFILM_COMMIT` is
-rejected. Without a bundle, Setup downloads the pinned uv 0.14.0 release archive,
-verifies its SHA256 and then uses the normal PyPI path.
-
 **Compatibility:** the plugin uses the following spektrafilm APIs:
 
 - `spektrafilm.init_params(film_profile=…, print_profile=…)`
@@ -566,8 +553,6 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
   profile encoding (round-trip encoding, identity table, small bake).
 - `tests/test_engine_wheel.py`: the bundled engine wheel, its build stamp, manifest and
   SHA256, plus the GPU backend files inside it.
-- `tests/test_offline_bundle.py`: platform/lock configuration, pinned uv hashes against
-  `Runtime.lua`, lock parsing, and verification of locally built bundles under `dist/`.
 - `tests/test_bw_pack.py`: the bundled FLX B&W pack (manifest, checksums, enabled and
   disabled listing, paper selection, and a finite/neutral render of all 18 films).
 - `tests/test_help_docs.py`: builds all six HTML guides and checks their language,

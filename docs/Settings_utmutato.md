@@ -110,8 +110,7 @@ megnevezés szerepel. A következőket teszi:
 2. telepít egy megfelelő Python-kiadást;
 3. törli és újralétrehozza a kezelt `venv`-et;
 4. telepíti a pluginba csomagolt spektrafilm engine wheelt és a híd lockolt core függőségeit
-   (a helyi vagy egyéni forrás a saját függőségeivel települ); beállított offline bundle
-   esetén a Python, az uv és a kerekek onnan érkeznek, hálózat nélkül;
+   (a helyi vagy egyéni forrás a saját függőségeivel települ);
 5. törli az egyéni **Python program** felülírást;
 6. bemelegítést és teljes öntesztet futtat.
 
@@ -239,20 +238,6 @@ A Python-csomagtelepítőnek átadott telepítési forrás. Lehetséges formák:
 Helyi tárolóhoz a **spektrafilm mappa tallózása...** biztonságosabb, mert ellenőrzi a
 mappát, és előállítja a szükséges `-e ` előtagot. A mező közvetlen szerkesztése nem
 telepít újra semmit magától; zárd be a kezelőt, és utána futtasd a Telepítést.
-
-### Offline bundle mappája
-
-A `tools/build_offline_bundle.py` által készített (vagy a CI artifactok közül letöltött)
-bundle mappája. A bundle tartalmaz `manifest.json`, `wheels/`, `python/` és `uv/`
-tartalmat. Ha ez a mező ki van töltve, a Setup hálózat nélkül telepíti a motort, a Python
-függőségeket és az opcionális GPU kiegészítést, a bundle Pythonját és uv-jét használva.
-A bundle-nek a betöltött engine commitjához kell illeszkednie; az elavult bundle-t a
-Setup hibaüzenettel elutasítja.
-
-Hagyd üresen az automatikus felismeréshez: `<plugin>/offline/<platform>/` (például
-`spektrafilm.lrplugin/offline/macos-arm64/` vagy `.../offline/windows-x64/`). A Python
-egy példánya a plugin futtatókörnyezeti mappájába kerül, így a bundle későbbi törlése nem
-töri el a kezelt környezetet.
 
 ### Plugin információi
 

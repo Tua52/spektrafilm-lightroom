@@ -319,18 +319,6 @@ kiválasztani. Az ellenőrzés <code>pyproject.toml</code> fájlt és egy <code>
 <code>doctor</code> kimenete (<code>spektrafilm_path</code>) mutatja, honnan töltődik be ténylegesen a
 csomag.</li>
 </ul>
-<h3 id="offline-bundle">Offline bundle</h3>
-<p>A <code>tools/build_offline_bundle.py</code> önálló bundle-t készít <code>macos-arm64</code> (core kerekek +
-MLX) vagy <code>windows-x64</code> (core kerekek + CUDA/CuPy) platformra: a teljes wheelhouse-t,
-egy önálló CPython 3.13.18-at, a pinelt uv 0.14.0 binárist és SHA256-okkal ellátott
-manifestet. Tedd a <code>spektrafilm.lrplugin/offline/&lt;platform&gt;/</code> mappába, vagy állítsd az
-<code>offlineBundle</code> preferenciát (Speciális beállítások › <strong>Offline bundle mappája</strong>) rá.
-A Setup ezután a bundle Pythonját a plugin futtatókörnyezeti mappájába másolja, és az
-uv-t <code>--offline</code>, <code>--no-index</code> és <code>--find-links &lt;bundle&gt;/wheels</code> módban futtatja; nem
-ér hálózatot. Az a bundle, amelynek engine commitja eltér a
-<code>Runtime.SPEKTRAFILM_COMMIT</code> értékétől, elutasításra kerül. Bundle nélkül a Setup a
-pinelt uv 0.14.0 kiadási archívumát tölti le, ellenőrzi a SHA256-át, majd a szokásos
-PyPI utat használja.</p>
 <p><strong>Kompatibilitás:</strong> a plugin a spektrafilm következő felületeit használja:</p>
 <ul>
 <li><code>spektrafilm.init_params(film_profile=…, print_profile=…)</code></li>
@@ -851,9 +839,6 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
 profil-kódolás (oda-vissza kódolás, identitás-tábla, kis sütés).</li>
 <li><code>tests/test_engine_wheel.py</code>: a beépített engine wheel, build-stampje, manifestje és
 SHA256-ja, valamint a benne lévő GPU-backend fájlok.</li>
-<li><code>tests/test_offline_bundle.py</code>: platform-/lock-konfiguráció, a pinelt uv hash-ek
-egyezése a <code>Runtime.lua</code> fájllal, lock-parszolás, valamint a <code>dist/</code> alatt helyben
-buildelt bundle-ök ellenőrzése.</li>
 <li><code>tests/test_bw_pack.py</code>: a csomagolt FLX B&amp;W profilcsomag (manifest, ellenőrzőösszegek,
 engedélyezett és kikapcsolt listázás, papírválasztás, valamint mind a 18 film véges,
 semleges renderje).</li>

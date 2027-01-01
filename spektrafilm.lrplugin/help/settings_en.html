@@ -221,8 +221,7 @@ keeps the combined <strong>Set up / repair film engine…</strong> wording. It:<
 <li>installs a suitable Python release;</li>
 <li>deletes and recreates the managed <code>venv</code>;</li>
 <li>installs the bundled spektrafilm engine wheel and the bridge's locked core dependencies
-(a local or custom source is installed with its own dependencies); with an offline
-bundle configured, the Python, uv and wheels come from that bundle instead of the network;</li>
+(a local or custom source is installed with its own dependencies);</li>
 <li>clears the custom <strong>Python executable</strong> override;</li>
 <li>runs a warm-up and a full self-test.</li>
 </ol>
@@ -330,16 +329,6 @@ If you replace or move <code>uv</code>, update this path or clear it and run Set
 <p>For a local checkout, <strong>Browse spektrafilm folder...</strong> is safer because it validates
 the folder and writes the required <code>-e </code> prefix. Editing this field directly does
 not automatically reinstall anything; close the manager and run Setup afterward.</p>
-<h3 id="offline-bundle-folder">Offline bundle folder</h3>
-<p>Path to a bundle built by <code>tools/build_offline_bundle.py</code> (or downloaded from the CI
-artifacts). A bundle contains <code>manifest.json</code>, <code>wheels/</code>, <code>python/</code> and <code>uv/</code>. When this
-field is set, Setup installs the engine, Python dependencies and the optional GPU extra
-without network access, using the bundled Python and uv. The bundle for the loaded engine
-must match its commit; an outdated bundle is rejected with a message.</p>
-<p>Leave the field empty to auto-detect <code>&lt;plugin&gt;/offline/&lt;platform&gt;/</code> (for example
-<code>spektrafilm.lrplugin/offline/macos-arm64/</code> or <code>.../offline/windows-x64/</code>). The copy of
-Python is placed in the plugin's runtime folder, so removing the bundle later does not
-break the managed environment.</p>
 <h3 id="plugin-information">Plugin Information</h3>
 <p>This section collects the secondary details and utility actions. The attribution line
 names the upstream project, its author, and its licence; the version below it is the

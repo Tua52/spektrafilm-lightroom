@@ -319,17 +319,6 @@ button. Validation expects a <code>pyproject.toml</code> file and an
 message, and the <code>doctor</code> output (<code>spektrafilm_path</code>) show where the package is
 actually loaded from.</li>
 </ul>
-<h3 id="offline-bundle">Offline bundle</h3>
-<p><code>tools/build_offline_bundle.py</code> builds a self-contained bundle for <code>macos-arm64</code>
-(core wheels + MLX) or <code>windows-x64</code> (core wheels + CUDA/CuPy): the complete wheelhouse,
-a standalone CPython 3.13.18, the pinned uv 0.14.0 binary and a manifest with SHA256
-digests. Put it at <code>spektrafilm.lrplugin/offline/&lt;platform&gt;/</code>, or point the
-<code>offlineBundle</code> preference (Advanced Configuration › <strong>Offline bundle folder</strong>) at it.
-Setup then copies the bundle Python into the plug-in runtime folder and runs uv with
-<code>--offline</code>, <code>--no-index</code> and <code>--find-links &lt;bundle&gt;/wheels</code>; it never contacts the
-network. A bundle whose engine commit differs from <code>Runtime.SPEKTRAFILM_COMMIT</code> is
-rejected. Without a bundle, Setup downloads the pinned uv 0.14.0 release archive,
-verifies its SHA256 and then uses the normal PyPI path.</p>
 <p><strong>Compatibility:</strong> the plugin uses the following spektrafilm APIs:</p>
 <ul>
 <li><code>spektrafilm.init_params(film_profile=…, print_profile=…)</code></li>
@@ -853,8 +842,6 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
 profile encoding (round-trip encoding, identity table, small bake).</li>
 <li><code>tests/test_engine_wheel.py</code>: the bundled engine wheel, its build stamp, manifest and
 SHA256, plus the GPU backend files inside it.</li>
-<li><code>tests/test_offline_bundle.py</code>: platform/lock configuration, pinned uv hashes against
-<code>Runtime.lua</code>, lock parsing, and verification of locally built bundles under <code>dist/</code>.</li>
 <li><code>tests/test_bw_pack.py</code>: the bundled FLX B&amp;W pack (manifest, checksums, enabled and
 disabled listing, paper selection, and a finite/neutral render of all 18 films).</li>
 <li><code>tests/test_help_docs.py</code>: builds all six HTML guides and checks their language,

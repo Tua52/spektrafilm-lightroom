@@ -33,18 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   experimental/less validated than MLX, and it was not benchmarked on NVIDIA hardware
   during this change.
 - The recipe now records which compute path was used (`engine_info.compute`).
-- **Full offline installation:** `tools/build_offline_bundle.py` builds a self-contained
-  bundle per platform (macOS arm64 with MLX, Windows x64 with CUDA) containing the
-  complete hashed wheelhouse for the core and GPU locks, a standalone CPython 3.13.18,
-  the pinned uv 0.14.0 binary and a manifest with SHA256 digests. Setup detects a bundle
-  in `spektrafilm.lrplugin/offline/<platform>/` or in the new **Offline bundle folder**
-  setting, copies the bundled Python into its runtime folder, creates the venv with
-  `uv --offline`, and installs the engine and all wheels with
-  `--offline --no-index --find-links` — no network access. The generated bundles are
-  large build artifacts under `dist/` or the new `Offline bundle` GitHub Actions workflow.
 - The normal network setup now downloads the pinned uv 0.14.0 release archive and verifies
   its SHA256 before extracting it, instead of running the unpinned uv install script.
-  `Runtime.RUNTIME_REV` is 5, so existing managed environments are rebuilt.
+  `Runtime.RUNTIME_REV` is 6, so existing managed environments are rebuilt.
 
 ### Changed
 
