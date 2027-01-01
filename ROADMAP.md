@@ -3,13 +3,14 @@
 Ez a fájl a tudatosan későbbre halasztott fejlesztéseket gyűjti. Nem kötelezettség,
 csak priorizált lista; a sorrend indikatív.
 
-## Nyitott kérdés (magas prioritású, még nem elfogadott)
+## Jövőbeli terv (magas prioritású, elhalasztva)
 
 - **Reprodukálható telepítés (a korábbi 6. magas prioritású pont).** Az uv installer
   verzió és checksum nélkül fut, az ACR3 görbe a DNG SDK `master` ágáról töltődik le,
   és a tranzitív függőségek nincsenek lockolva. Alternatíva: pinelt uv + ellenőrzött
-  letöltés, commitra pinelt ACR3 URL + hash, lockfile. Döntés előtt részletes
-  magyarázatot kapott a tulajdonos; ez a pont addig nyitott.
+  letöltés, commitra pinelt ACR3 URL + hash, lockfile. A tulajdonos a 0.2.0 kiadás
+  után úgy döntött, hogy ez jövőbeli terv marad; a függőségek kézi ellenőrzése most
+  nem cél.
 
 ## Közepes prioritás
 
