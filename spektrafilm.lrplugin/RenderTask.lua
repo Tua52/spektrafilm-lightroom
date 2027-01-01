@@ -473,8 +473,9 @@ local function run(context, items, settings, opts)
             if not ok or not photo then ok, photo = LrTasks.pcall(catalog.addPhoto, catalog, it.finalOutput) end
             if ok and photo then
                 added[#added + 1] = photo
+                local rr = resById[it.jobId]
                 toTag[#toTag + 1] = { photo = photo, source = it.photo, item = it,
-                    compute = r.compute }
+                    compute = rr and rr.compute or nil }
             else
                 failures[#failures + 1] = T('r.addFailed', LrPathUtils.leafName(it.finalOutput), tostring(photo))
                 addRetry(it)

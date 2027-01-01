@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Rendering a photo adds the finished TIFF to the catalog again. The 0.4.0
+  compute-backend bookkeeping referenced an out-of-scope Lua variable during
+  import, so the import failed with `attempt to index global 'r' (a nil value)`
+  even though the bridge had written the rendered file next to the original.
+  The recipe sidecar now records the backend of the job's own result.
+
 ## [0.4.0] - 2027-01-01
 
 ### Added

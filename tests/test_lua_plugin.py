@@ -1160,6 +1160,116 @@ def test_render_preflight_estimates_and_detects_free_space(tmp_path):
     assert data["unknown2"] == 1
 
 
+def test_render_import_records_the_job_compute_backend(tmp_path):
+    """Adding a rendered TIFF to the catalog must read the backend from its job result.
+
+    Regression: the import path referenced the loop-local ``r`` from an earlier
+    pass, so the import task died with "attempt to index global 'r' (a nil value)"
+    after the simulation had already finished, and no photo reached the catalog.
+    """
+    lua, prefs = make_runtime(tmp_path)
+    photos = tmp_path / "photos"
+    photos.mkdir()
+    original = photos / "IMG_0001.CR3"
+    original.write_bytes(b"fake raw")
+    prefs.lastSettings = json.dumps({
+        "values": {}, "film": "kodak_portra_400", "inputMode": "raw", "exportJpeg": False,
+    })
+
+    script = """
+        local J = require 'JSON'
+        local baseImport = import
+        local LrTasks = baseImport 'LrTasks'
+        LrTasks.pcall = pcall
+
+        local Runtime = require 'Runtime'
+        local Welcome = require 'Welcome'
+
+        local addedPhotos = {}
+        local function catalogPhoto()
+            local photo = { props = {}, keywords = {} }
+            function photo:setPropertyForPlugin(plugin, key, value) self.props[key] = value end
+            function photo:addKeyword(keyword) self.keywords[#self.keywords + 1] = keyword.name end
+            return photo
+        end
+
+        local source = {}
+        function source:getRawMetadata(key)
+            if key == 'fileFormat' then return 'RAW' end
+            if key == 'path' then return __ORIGINAL__ end
+            if key == 'uuid' then return 'uuid-source-1' end
+            return nil
+        end
+
+        local catalog = { getTargetPhotos = function() return { source } end }
+        function catalog:addPhoto(path)
+            local photo = catalogPhoto()
+            addedPhotos[#addedPhotos + 1] = photo
+            return photo
+        end
+        function catalog:withWriteAccessDo(name, fn, opts) fn(); return 'ok' end
+        function catalog:createKeyword(name) return { name = name } end
+        function catalog:setSelectedPhotos() end
+
+        local log = { messages = {}, bezels = 0 }
+        local dialogs = {
+            message = function(title, body, style) log.messages[#log.messages + 1] = tostring(body) end,
+            confirm = function() return 'cancel' end,
+            attachErrorDialogToFunctionContext = function() end,
+            showBezel = function(msg) log.bezels = log.bezels + 1 end,
+        }
+        local progress = { setCaption = function() end, setPortionComplete = function() end,
+            done = function() end, isCanceled = function() return false end }
+        local overrides = {
+            LrDialogs = dialogs,
+            LrApplication = { activeCatalog = function() return catalog end },
+            LrFunctionContext = { callWithContext = function(name, fn)
+                return fn({ addCleanupHandler = function() end }) end },
+            LrProgressScope = setmetatable({}, { __call = function() return progress end }),
+        }
+        import = function(name)
+            if overrides[name] ~= nil then return overrides[name] end
+            return baseImport(name)
+        end
+
+        Welcome.maybeShow = function() return true end
+        Runtime.isReady = function() return true end
+        Runtime.profiles = function()
+            return { films = { { id = 'kodak_portra_400', name = 'Kodak Portra 400' } }, prints = {} }
+        end
+        Runtime.runBridgeWithProgress = function(args, files)
+            local jobs = Runtime.readJson(args[3])
+            for _, job in ipairs(jobs.jobs) do Runtime.writeFile(job.output, 'fake tiff') end
+            Runtime.writeJson(files.result, {
+                status = 'done',
+                engine = { version = '0.3.4', commit = 'engine-commit', compute = { backend = 'cpu' } },
+                bridge = '0.4.0',
+                results = { { id = '1', ok = true, compute = 'cpu' } },
+            })
+            return 0, ''
+        end
+
+        require('RenderTask').renderLast()
+        return J.encode({ added = #addedPhotos,
+            props = addedPhotos[1] and addedPhotos[1].props or J.object({}),
+            keywords = addedPhotos[1] and addedPhotos[1].keywords or {},
+            messages = log.messages, bezels = log.bezels })
+    """.replace("__ORIGINAL__", json.dumps(str(original)))
+    data = json.loads(lua.execute(script))
+
+    assert data["added"] == 1
+    assert data["messages"] == [], data["messages"]
+    assert data["bezels"] == 1
+    assert data["props"]["sfFilm"] == "kodak_portra_400"
+    assert data["props"]["sfSource"] == "uuid-source-1"
+    assert data["keywords"] == ["Kodak Portra 400"]
+    output = photos / "IMG_0001_sf_kodak_portra_400.tif"
+    assert output.read_text(encoding="utf-8") == "fake tiff"
+    recipe = json.loads((photos / "IMG_0001_sf_kodak_portra_400.sfrecipe.json").read_text(encoding="utf-8"))
+    assert recipe["engine_info"]["compute"]["backend"] == "cpu"
+    assert recipe["engine_info"]["compute"]["available"] is False
+
+
 def test_plugin_bridge_and_readme_versions_match(tmp_path):
     from spektrafilm_lr_bridge import __version__ as bridge_version
 
