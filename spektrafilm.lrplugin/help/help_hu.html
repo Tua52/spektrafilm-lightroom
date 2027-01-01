@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>spektrafilm Lightroom Classichoz: Felhasználói útmutató</title><style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f1ed; --surface: #ffffff; --text: #202327; --muted: #606a73;
+  --line: #ded9d0; --line-soft: #ece8e1; --accent: #b30f2b;
+  --accent-soft: #fbe9ec; --link: #095fa8; --code-bg: #f3f1ec;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; color: var(--text); background: var(--bg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar-inner {
+  max-width: 1080px; margin: 0 auto; padding: 12px 24px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
+}
+.brand { color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em; }
+.brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs a, .lang {
+  color: var(--muted); text-decoration: none; font-size: 14px;
+  padding: 5px 10px; border-radius: 999px;
+}
+.tabs a:hover, .lang:hover { color: var(--text); background: var(--code-bg); }
+.tabs a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+.lang { margin-left: auto; border: 1px solid var(--line); font-weight: 600; }
+main { max-width: 960px; margin: 0 auto; padding: 28px 24px 64px; }
+.page {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 34px 42px 46px; box-shadow: 0 12px 34px rgba(28, 24, 18, .055);
+}
+h1 { margin: 0 0 22px; font-size: clamp(27px, 4vw, 36px); line-height: 1.18; letter-spacing: -.025em; }
+h2 {
+  margin: 40px 0 14px; padding-bottom: 7px; border-bottom: 1px solid var(--line-soft);
+  font-size: 23px; line-height: 1.3; letter-spacing: -.01em;
+}
+h3 { margin: 28px 0 10px; font-size: 18px; line-height: 1.35; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.7em; margin: 10px 0; }
+li { margin: 5px 0; }
+li > p { margin: 5px 0; }
+a { color: var(--link); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+code {
+  background: var(--code-bg); border-radius: 5px; padding: 1px 5px;
+  font: 90% ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+pre {
+  margin: 16px 0; padding: 16px 18px; overflow-x: auto; background: var(--code-bg);
+  border: 1px solid var(--line-soft); border-radius: 10px; line-height: 1.5;
+}
+pre code { padding: 0; background: transparent; font-size: 88%; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 4px solid var(--accent); color: var(--muted); }
+hr { margin: 34px 0; border: 0; border-top: 1px solid var(--line-soft); }
+table { width: 100%; margin: 16px 0; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft); }
+th { background: var(--code-bg); font-weight: 700; }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--code-bg) 48%, transparent); }
+img { max-width: 100%; height: auto; }
+h1, h2, h3 { scroll-margin-top: 20px; }
+@media (max-width: 640px) {
+  .topbar-inner { padding: 10px 16px; gap: 6px 12px; }
+  .brand span { display: none; }
+  .lang { margin-left: 0; }
+  main { padding: 16px 12px 40px; }
+  .page { padding: 24px 20px 34px; border-radius: 12px; }
+  table { display: block; overflow-x: auto; white-space: normal; }
+  th, td { min-width: 150px; }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --surface: #1d2024; --text: #e4e7ea; --muted: #a2adb7;
+    --line: #343a40; --line-soft: #2b3035; --accent: #ff778d;
+    --accent-soft: #3a252b; --link: #81bfff; --code-bg: #252a2f;
+  }
+  .page { box-shadow: 0 14px 40px rgba(0, 0, 0, .22); }
+}
+@media print {
+  body { background: white; color: black; }
+  .topbar { display: none; }
+  main { max-width: none; padding: 0; }
+  .page { border: 0; box-shadow: none; padding: 0; }
+  pre, table { break-inside: avoid; }
+}
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_hu.html">spektrafilm <span>Lightroom Classic dokumentáció</span></a><nav class="tabs" aria-label="Dokumentáció"><a href="help_hu.html" aria-current="page">Felhasználói útmutató</a><a href="settings_hu.html">Beállítások</a><a href="expert_hu.html">Expert útmutató</a></nav><a class="lang" href="help_en.html" lang="en" title="Váltás angolra">English</a></div></header>
+<main><article class="page">
+<h1 id="spektrafilm-lightroom-classichoz-felhasználói-útmutató">spektrafilm Lightroom Classichoz: Felhasználói útmutató</h1>
+<p><strong>Magyar</strong> · <a href="help_en.html">English</a></p>
+<p>Ez az útmutató lépésről lépésre végigvezet a plugin használatán, technikai előismeretek
+nélkül. A Plug-in Manager vezérlőit a <a href="settings_hu.html">beállítások útmutatója</a>
+magyarázza el; a részletes, szakmai leírás az <a href="expert_hu.html">Expert útmutatóban</a> van.</p>
+<p><a id="mi-ez"></a></p>
+<h2 id="mi-ez">Mi ez?</h2>
+<p>A <strong>spektrafilm</strong> egy fizikai alapú filmszimulátor. Nem „filteren” keresztül ad
+filmes hangulatot, hanem lemodellezi, mi történne a fénnyel egy valódi analóg
+folyamatban:</p>
+<ol>
+<li>a fény a <strong>negatívra</strong> esik (adott filmtípus, pl. Kodak Portra 400);</li>
+<li>a negatívot előhívják (a színcsatornák egymásra is hatnak);</li>
+<li>a negatívot egy virtuális <strong>nagyítóval</strong> fotópapírra másolják;</li>
+<li>a papírképet beszkennelik.</li>
+</ol>
+<p>Közben a filmekre jellemző <strong>szemcse</strong> és <strong>halation</strong> (a csúcsfények körüli piros
+derengés) is keletkezik.</p>
+<p>A plugin ezt hozza el Lightroom Classicba, kétféleképpen:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Renderelés</strong></th>
+<th><strong>Creative profile</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mit kapsz?</td>
+<td>Egy új, kész képet (16 bites TIFF; alapból az eredeti mellett)</td>
+<td>Egy profilt a Develop modul <em>Profile Browser</em>-ében</td>
+</tr>
+<tr>
+<td>Szemcse, halation</td>
+<td>✅ van</td>
+<td>❌ nincs</td>
+</tr>
+<tr>
+<td>Élő előnézet</td>
+<td>❌ (renderelni kell)</td>
+<td>✅ azonnal látszik</td>
+</tr>
+<tr>
+<td>Milyen fotón?</td>
+<td>Bármilyenen</td>
+<td>Csak RAW fotón</td>
+</tr>
+<tr>
+<td>Sebesség</td>
+<td>Másodpercek–percek képenként</td>
+<td>Azonnali (a profil elkészítése ~15 s)</td>
+</tr>
+</tbody>
+</table>
+<p>Tipp: <strong>profillal válassz filmet</strong> (gyorsan végig lehet kattintgatni), aztán a
+kedvenc képeidet <strong>rendereld</strong> a teljes hatásért.</p>
+<p><a id="setup"></a></p>
+<h2 id="1-első-lépések-telepítés">1. Első lépések: telepítés</h2>
+<ol>
+<li><strong>Plugin hozzáadása</strong>
+<ul>
+<li>Másold a <code>spektrafilm.lrplugin</code> mappát egy állandó helyre (pl. <code>Dokumentumok\Lightroom Plugins</code>).</li>
+<li>Lightroom: <strong>File › Plug-in Manager… › Add</strong>, és válaszd ki a mappát.</li>
+</ul>
+</li>
+<li><strong>Üdvözlő ablak</strong>: az első menühasználatkor megjelenik egy rövid bemutató.
+<ul>
+<li>Itt választhatsz nyelvet (alapból angol).</li>
+<li>A <strong>Run setup now / Telepítés most</strong> gombbal elindíthatod a telepítést.</li>
+</ul>
+</li>
+<li><strong>Python környezet telepítése</strong>: <strong>Library › Plug-in Extras › spektrafilm: Setup / check Python runtime</strong>.
+<ul>
+<li>Egyszer kell, kb. 1 GB-ot tölt le, és néhány percig tart. Internet kell hozzá.</li>
+<li>A végén „spektrafilm is ready” üzenet jelenik meg.</li>
+</ul>
+</li>
+<li><strong>Az első render lassabb</strong>: kb. 1 percet vesz igénybe, mert a program előkészíti
+(lefordítja) a számoló részeit. Utána gyorsabb.</li>
+</ol>
+<p><a id="nyelv"></a></p>
+<h2 id="nyelv-és-súgó">Nyelv és súgó</h2>
+<ul>
+<li>A plugin <strong>angol</strong> és <strong>magyar</strong> nyelven használható; alapból angol.</li>
+<li>Nyelvet válthatsz:
+<ul>
+<li>az üdvözlő ablakban (azonnal vált);</li>
+<li>bármelyik plugin-ablak tetején a <strong>Language / Nyelv</strong> menüben (a következő ablaknyitástól érvényes);</li>
+<li>a <strong>File › Plug-in Manager › spektrafilm</strong> részben.</li>
+</ul>
+</li>
+<li>A menüpontok nevei a Lightroom korlátai miatt mindig angolok maradnak.</li>
+<li><strong>Minden beállítás fölé húzva az egeret</strong> rövid magyarázat jelenik meg.</li>
+<li>A <strong>Help / Súgó</strong> gomb ezt az útmutatót nyitja meg a böngészőben.</li>
+<li>A Plug-in Managerben a <strong>?</strong> gomb a beállítások útmutatóját nyitja meg. Minden HTML
+útmutatónak van navigációs füle a felhasználói, a beállítások és az Expert útmutatóhoz.</li>
+</ul>
+<p><a id="render"></a></p>
+<h2 id="2-renderelés-a-teljes-filmszimuláció">2. Renderelés: a teljes filmszimuláció</h2>
+<ol>
+<li>Jelölj ki egy vagy több fotót a Library vagy a Develop modulban.</li>
+<li><strong>Library › Plug-in Extras › spektrafilm: Render film simulation…</strong></li>
+<li>Az <strong>Általános</strong> (<em>General</em>) fülön válaszd ki a filmet, a papírt és a bemenetet:
+<ul>
+<li><strong>Film</strong> (<em>Film stock</em>): válassz filmet. A <code>[dia]</code> / <code>[slide]</code> jelűek diafilmek.</li>
+<li><strong>Nagyítópapír</strong> (<em>Print paper</em>): hagyd <em>Auto</em>-n, ez a filmhez ajánlott papírt használja.</li>
+<li><strong>Bemenet</strong> (<em>Input</em>): hagyd <em>Lightroom render</em>-en, így a Lightroomban végzett
+szerkesztéseid (vágás, expozíció, retus) megmaradnak.
+A <strong>Kimenet</strong> (<em>Output</em>) fülön:</li>
+<li><strong>Kimeneti méret</strong> (<em>Output size</em>): próbához válaszd a <strong>25 %</strong>-ot, mert sokkal gyorsabb.</li>
+<li><strong>Kimeneti színtér</strong>, <strong>Stack</strong>, <strong>Kimeneti mappa</strong> (<em>Output folder</em>) és a
+<strong>JPEG másolat</strong> (<em>Also export a JPEG copy</em>) beállításai.</li>
+<li>A jobb oldali <strong>Eredeti</strong> (<em>Original</em>) és <strong>Eredmény</strong> (<em>Result</em>) előnézet minden
+változtatás után kb. fél másodperccel magától frissül (az első tovább tart, amíg a
+motor elindul). Nagy, egymással szinkronban lévő paneleken látszanak; az előnézet
+még mindig kicsi a teljes méretű renderhez képest, ezért Teljes képen a szemcse
+finomabbnak látszik. A <strong>Nagyítás</strong> (<em>Zoom</em>) eszköztáron <strong>Teljes kép</strong>, <strong>1:1</strong>,
+<strong>2×</strong>, <strong>3×</strong>, <strong>4×</strong>, valamint <strong>−/+</strong> léptetés érhető el. A kész előnézet
+körülvágása nem renderel újra; <strong>1:1</strong> esetén a 480 px-es előnézet valódi
+képpontjai látszanak. A nyilak mozgatnak, a <strong>Középre</strong> (<em>Center</em>) visszaigazít, a
+<strong>Navigáció szinkronizálása</strong> (<em>Sync navigation</em>) pedig együtt tartja a két panelt
+(kikapcsolva csak az Eredmény mozog).</li>
+</ul>
+</li>
+<li>Nyomd meg a <strong>Renderelés</strong> (<em>Render</em>) gombot. A folyamat a bal felső sávban látszik, és az „X”-szel
+megszakítható.</li>
+<li>Kész: az új kép <code>&lt;eredeti név&gt;_sf_&lt;film&gt;.tif</code> néven a kiválasztott kimeneti mappába
+(alapból az eredeti mellé) kerül, vele egy stackben, és ki is lesz jelölve.</li>
+</ol>
+<h3 id="kimeneti-mappa-jpeg-és-az-újrarenderelés">Kimeneti mappa, JPEG és az újrarenderelés</h3>
+<ul>
+<li><strong>Kimeneti mappa</strong> (<em>Output folder</em>): az eredeti mellé / almappa (alapértelmezés:
+<code>spektrafilm</code>) / saját mappa. A saját mappát a <strong>Tallózás…</strong> (<em>Browse...</em>) gombbal is
+kiválaszthatod.</li>
+<li><strong>JPEG másolat</strong> (<em>Also export a JPEG copy</em>): a render után a Lightroom egy teljes
+méretű, sRGB JPEG másolatot exportál a TIFF mellé. A TIFF marad a master.</li>
+<li><strong>A kijelölt render cseréje</strong> (<em>Replace the selected render</em>): újrarendereléskor alapból
+felülírja a kijelölt render TIFF-jét ugyanazzal a katalóguselemmel, így nem készülnek
+<code>-1</code>, <code>-2</code> másolatok. Kikapcsolva a régi megmarad, és új fájl készül. Csere csak akkor
+történik, ha a film és a kimeneti mappa nem változott.</li>
+<li>Minden render mellé kerül egy <code>&lt;név&gt;.sfrecipe.json</code> fájl is: ebben a beállítások, a
+forrás és a motor verziója vannak. Az újrarenderelés ebből is vissza tudja tölteni a
+kinézetet, ha a katalógus plugin-metaadatai elvesznének.</li>
+<li>A film és a papír neve kulcsszóként is bekerül a katalógusba a <code>spektrafilm</code> kulcsszó alá.</li>
+</ul>
+<h3 id="nagyobb-kötegek">Nagyobb kötegek</h3>
+<ul>
+<li>Ha egynél több fotót renderelsz, a plugin indítás előtt becslést mutat a várható
+kimeneti méretről, időről és a szabad lemezterületről. Innen még meggondolhatod magad.</li>
+<li>Ha egy fotó hibára fut, a többi folytatódik. A futás végén a plugin felajánlja az
+elmaradt fotók újrapróbálását; az elkészült képek megmaradnak.</li>
+<li>A <strong>spektrafilm: Render with last settings</strong> menüpont a kijelölést az utolsó
+beállításokkal rendereli, felugró ablak nélkül.</li>
+</ul>
+<h3 id="ha-nem-tetszik-az-eredmény">Ha nem tetszik az eredmény</h3>
+<ul>
+<li>Jelöld ki a renderelt képet, és válaszd a <strong>spektrafilm: Re-render with changed settings…</strong>
+menüpontot. Az ablak az előző beállításokkal nyílik, és az eredetiből számol újra.
+Alapból a kijelölt render cserélődik (lásd <em>A kijelölt render cseréje</em> fent).</li>
+<li>Gyakori módosítások:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Mit szeretnél?</th>
+<th>Melyik fül, melyik beállítás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Világosabb vagy sötétebb kép</td>
+<td><em>Expozíció és nagyítás</em> › <strong>Nagyítási expozíció</strong> (<em>Print exposure</em>); kisebb érték = világosabb</td>
+</tr>
+<tr>
+<td>Más színárnyalat (sárgább/kékebb, bíborabb/zöldebb)</td>
+<td><em>Expozíció és nagyítás</em> › <strong>Nagyító Y / M szűrő</strong> (<em>Print Y / M filter shift</em>)</td>
+</tr>
+<tr>
+<td>Lágyabb vagy keményebb kontraszt</td>
+<td><em>Expozíció és nagyítás</em> › <strong>Film gamma szorzó</strong> (<em>Film gamma factor</em>), vagy válassz más papírt</td>
+</tr>
+<tr>
+<td>Kevesebb vagy több szemcse</td>
+<td><em>Szemcse</em> › <strong>Szemcse</strong> (<em>Grain</em>) ki/be, <strong>Kristályméret</strong> (<em>Particle area</em>); nagyobb = durvább</td>
+</tr>
+<tr>
+<td>Erősebb piros derengés a fények körül</td>
+<td><em>Halation és szórt fény</em> › <strong>Halation erőssége</strong> (<em>Halation amount</em>)</td>
+</tr>
+<tr>
+<td>Kisfilmes vagy középformátumú hatás</td>
+<td><em>Expozíció és nagyítás</em> › <strong>Filmformátum (mm)</strong>; pl. 120 = finomabb szemcse</td>
+</tr>
+<tr>
+<td>„Mist” szűrős, álomszerű kép</td>
+<td><em>Optika és kémia</em> › <strong>Diffúziós szűrő (gép)</strong> (<em>Camera diffusion filter</em>)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Minden csúszka mellett van egy <strong>Alap</strong> (<em>Reset</em>) gomb, amely visszaállítja az alapértéket.
+A <strong>Minden alapra</strong> (<em>Reset all</em>) gomb mindent visszaállít.</li>
+</ul>
+<h3 id="presetek">Presetek</h3>
+<p>Ha egy beállítás tetszik, a fenti <strong>Presetek</strong> sorban írj be egy nevet, és nyomd meg a
+<strong>Mentés</strong> (<em>Save</em>) gombot. Később a listából választva a <strong>Betöltés</strong> (<em>Load</em>) gombbal visszatöltheted.</p>
+<p>Ha tetszik egy beállítás, nyomd meg a <strong>Mentés…</strong> (<strong>Save...</strong>) gombot, és írd be a nevét
+a megnyíló sorba. Később válaszd ki a <strong>Preset</strong> listából, majd nyomd meg a <strong>Betöltés…</strong>
+(<em>Load...</em>) gombot. A <strong>Presetek keresése...</strong> (<em>Search presets...</em>) mező gépelés közben
+szűri a listát; a <strong>Törlés…</strong> (<em>Delete...</em>) törli a kiválasztott presetet, a <strong>Minden
+alapra</strong> (<em>Reset All</em>) pedig visszaállítja az alapértékeket.</p>
+<p>Az <strong>Importálás…</strong> (<em>Import...</em>) és <strong>Exportálás…</strong> (<em>Export...</em>) gombokkal egy presetet
+megosztható <code>.json</code> fájlba menthetsz, illetve ilyen fájlból tölthetsz be. A fájl csak a
+kinézetet tartalmazza (film, papír, paraméterek); a kimeneti mappa és a JPEG-beállítás nem
+kerül bele. Ha már van azonos nevű preset, az importált <code>(2)</code>, <code>(3)</code> … utótagot kap.</p>
+<p><a id="profile"></a></p>
+<h2 id="3-creative-profile-élő-előnézet-a-develop-modulban">3. Creative profile: élő előnézet a Develop modulban</h2>
+<ol>
+<li><strong>Library › Plug-in Extras › spektrafilm: Build creative profile (live preview)…</strong></li>
+<li>Válassz filmet és papírt, vagy pipáld be a <strong>Profil készítése minden filmhez</strong>
+(<em>Build one profile for every film stock</em>) opciót. Ez az összes filmből készít profilt, kb. 5 perc alatt.
+<ul>
+<li>Az ablak megnyitása előtt jelölj ki egy fotót: a jobb oldali <strong>előnézet</strong> a profil
+színét és tónusát mutatja rajta (szemcse és halation nélkül, ahogy a valódi profil).</li>
+</ul>
+</li>
+<li>Nyomd meg a <strong>Profil készítése</strong> (<em>Build profile</em>) gombot.</li>
+<li><strong>Indítsd újra a Lightroomot.</strong></li>
+<li>Nyiss meg egy <strong>RAW</strong> fotót a Develop modulban › <strong>Profile Browser</strong> (a profil
+neve melletti négy kis négyzet ikon) › <strong>spektrafilm</strong> csoport.</li>
+<li>Kattints egy profilra. Az <strong>Amount</strong> csúszkával gyengítheted vagy erősítheted a hatását.</li>
+</ol>
+<p>Tudnivalók:</p>
+<ul>
+<li>A profil <strong>csak RAW</strong> (és DNG) fotón jelenik meg; JPEG-en nem.</li>
+<li>A profilban <strong>nincs szemcse és halation</strong>, ezekhez renderelni kell.</li>
+<li>Ha meglévő nevű profilt készítesz, az felülíródik.</li>
+</ul>
+<p><a id="verzio"></a></p>
+<h2 id="4-spektrafilm-verzió-és-frissítés">4. spektrafilm verzió és frissítés</h2>
+<ul>
+<li>Alapból a plugin egy <strong>tesztelt</strong> spektrafilm verziót használ. Ez magától nem
+változik, ezért nem is romlik el.</li>
+<li>A <strong>spektrafilm verzió</strong> szakasz mutatja a telepített verziót és azt a mappát, ahonnan
+a spektrafilm ténylegesen betöltődik. A <strong>Megjelenítés a Finderben</strong> (Windowson
+<strong>Megjelenítés az Intézőben</strong>) gomb megnyitja ezt a mappát.</li>
+<li>Ha a spektrafilm legújabb, saját magad által letöltött változatát szeretnéd
+használni:
+<ol>
+<li><strong>File › Plug-in Manager › spektrafilm › „spektrafilm mappa tallózása...”</strong> (<em>Browse spektrafilm folder...</em>);</li>
+<li>válaszd ki azt a mappát, amelyben a <code>pyproject.toml</code> fájl van;</li>
+<li>a kérdésre válaszolj <strong>Újratelepítés most</strong> (<em>Reinstall now</em>) gombbal.</li>
+</ol>
+</li>
+<li>Ha a mappát később frissíted (pl. <code>git pull</code>), az új verzió <strong>azonnal</strong> működik.</li>
+<li>Ha valami elromlik, nyomd meg a <strong>„Tesztelt verzió használata”</strong> (<em>Use tested version</em>) gombot, vagy frissítsd a plugint.</li>
+</ul>
+<p><a id="hibak"></a></p>
+<h2 id="5-ha-valami-nem-működik">5. Ha valami nem működik</h2>
+<table>
+<thead>
+<tr>
+<th>Mit látsz?</th>
+<th>Mit tegyél?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>„spektrafilm is not set up yet”</td>
+<td>Futtasd a <em>Setup / check Python runtime</em> menüpontot.</td>
+</tr>
+<tr>
+<td>A telepítés hibával leáll</td>
+<td>Ellenőrizd az internetkapcsolatot. A Plug-in Managerben az <strong>Open logs</strong> gomb megmutatja a naplókat.</td>
+</tr>
+<tr>
+<td>Nem látom a profilt</td>
+<td>Indítsd újra a Lightroomot, és <strong>RAW</strong> fotón keresd.</td>
+</tr>
+<tr>
+<td>Nagyon lassú</td>
+<td>Használd a 25 % vagy 50 % méretet. A teljes felbontás percekig is tarthat.</td>
+</tr>
+<tr>
+<td>Túl világos vagy túl sötét</td>
+<td>Állítsd a <em>Nagyítási expozíció</em> értéket, vagy kapcsold az <em>Automatikus expozíció</em>-t <strong>Be</strong> állásba.</td>
+</tr>
+<tr>
+<td>Nem került be a kép a katalógusba</td>
+<td>Az eredeti fotó mappájának írhatónak kell lennie.</td>
+</tr>
+<tr>
+<td>Csak néhány kép készült el</td>
+<td>A futás végén válaszd az <strong>Újrapróbálás</strong> (<em>Retry</em>) gombot; az elkészült képek megmaradnak.</td>
+</tr>
+<tr>
+<td>Nem tudom, mit küldjek hibabejelentéshez</td>
+<td><strong>Library › Plug-in Extras › spektrafilm: Create support bundle…</strong>: naplók és diagnosztika zipben, fotó nélkül.</td>
+</tr>
+<tr>
+<td>Nem találom az új rendert</td>
+<td>Nézd meg a <strong>Kimeneti mappa</strong> beállítást; a fájl neve <code>&lt;eredeti&gt;_sf_&lt;film&gt;.tif</code>, mellette <code>.sfrecipe.json</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><a id="gyik"></a></p>
+<h2 id="gyakori-kérdések">Gyakori kérdések</h2>
+<ul>
+<li><strong>Módosítja az eredeti képemet?</strong> Nem. Mindig új TIFF készül.</li>
+<li><strong>Mekkora a TIFF?</strong> Nagy: egy 24 MP-es kép kb. 140 MB. Ha végleges, exportáld JPEG-be a szokásos módon.</li>
+<li><strong>Szerkeszthetem tovább?</strong> Igen, a TIFF ugyanúgy szerkeszthető a Develop modulban.</li>
+<li><strong>Melyik filmmel kezdjek?</strong> Portrénál Kodak Portra 400, élénk tájképnél Kodak Ektar 100
+vagy Fuji Velvia 100, filmes hangulathoz Kodak Vision3 500T.</li>
+</ul>
+</article></main></body></html>

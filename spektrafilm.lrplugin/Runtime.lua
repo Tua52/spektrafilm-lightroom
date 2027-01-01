@@ -1,0 +1,365 @@
+--[[ Python runtime management and bridge invocation.
+
+All external commands are written to a script file (.cmd on Windows, .sh on
+macOS) and executed with LrTasks.execute; this sidesteps the shell quoting
+problems of passing paths with spaces or accents on the command line.
+LrTasks.execute only returns an exit code, so commands communicate through
+JSON files and log files.
+]]
+
+local LrFileUtils = import 'LrFileUtils'
+local LrPathUtils = import 'LrPathUtils'
+local LrPrefs = import 'LrPrefs'
+local LrTasks = import 'LrTasks'
+local LrDate = import 'LrDate'
+
+local I18n = require 'I18n'
+local JSON = require 'JSON'
+
+local Runtime = {}
+
+Runtime.SPEKTRAFILM_COMMIT = '3bb2c2d2801ff68b92019cf1dbcbb133d60832bc'
+Runtime.SPEKTRAFILM_URL = 'https://github.com/andreavolpato/spektrafilm/archive/'
+    .. Runtime.SPEKTRAFILM_COMMIT .. '.zip'
+Runtime.PYTHON_VERSION = '3.13'
+-- Bump when the managed environment must be rebuilt (new Python / dependencies).
+Runtime.RUNTIME_REV = 2
+
+local isWin = WIN_ENV == true
+
+function Runtime.isWindows() return isWin end
+
+local function join(...)
+    local p = select(1, ...)
+    for i = 2, select('#', ...) do p = LrPathUtils.child(p, (select(i, ...))) end
+    return p
+end
+Runtime.join = join
+
+function Runtime.dataDir()
+    local d = join(LrPathUtils.getStandardFilePath('appData'), 'spektrafilm-lr')
+    LrFileUtils.createAllDirectories(d)
+    return d
+end
+
+function Runtime.logDir()
+    local d = join(Runtime.dataDir(), 'logs')
+    LrFileUtils.createAllDirectories(d)
+    return d
+end
+
+function Runtime.newWorkDir(tag)
+    local name = string.format('%s-%s-%04d', tag or 'job',
+        LrDate.timeToUserFormat(LrDate.currentTime(), '%Y%m%d-%H%M%S'), math.random(0, 9999))
+    local d = join(LrPathUtils.getStandardFilePath('temp'), 'spektrafilm-lr', name)
+    LrFileUtils.createAllDirectories(d)
+    return d
+end
+
+function Runtime.bridgeScript()
+    return join(_PLUGIN.path, 'bridge', 'sfbridge.py')
+end
+
+function Runtime.venvDir()
+    return join(Runtime.dataDir(), 'venv')
+end
+
+function Runtime.venvPython()
+    if isWin then return join(Runtime.venvDir(), 'Scripts', 'python.exe') end
+    return join(Runtime.venvDir(), 'bin', 'python')
+end
+
+function Runtime.pythonPath()
+    local prefs = LrPrefs.prefsForPlugin()
+    if prefs.pythonPath and prefs.pythonPath ~= '' then return prefs.pythonPath end
+    return Runtime.venvPython()
+end
+
+-- Files ---------------------------------------------------------------------
+
+function Runtime.readFile(path)
+    if not path or not LrFileUtils.exists(path) then return nil end
+    local f = io.open(path, 'rb')
+    if not f then return nil end
+    local s = f:read('*a')
+    f:close()
+    return s
+end
+
+function Runtime.writeFile(path, text)
+    local f = assert(io.open(path, 'wb'))
+    f:write(text)
+    f:close()
+end
+
+function Runtime.readJson(path)
+    local s = Runtime.readFile(path)
+    if not s or s == '' then return nil end
+    local ok, v = pcall(JSON.decode, s)
+    if ok then return v end
+    return nil
+end
+
+function Runtime.writeJson(path, value)
+    Runtime.writeFile(path, JSON.encode(value, true))
+end
+
+function Runtime.tail(path, maxChars)
+    local s = Runtime.readFile(path) or ''
+    maxChars = maxChars or 1500
+    if #s > maxChars then s = '...' .. s:sub(-maxChars) end
+    return s
+end
+
+-- Script execution -----------------------------------------------------------
+
+local function q(s)
+    if isWin then return '"' .. s .. '"' end
+    return "'" .. s:gsub("'", "'\\''") .. "'"
+end
+Runtime.quote = q
+
+-- argv: list of strings (first = executable). Returns exit code.
+function Runtime.runArgv(argv, logPath, extraLines)
+    local workDir = Runtime.newWorkDir('cmd')
+    local parts = {}
+    for i, a in ipairs(argv) do parts[i] = q(a) end
+    local cmdline = table.concat(parts, ' ')
+    local script
+    if isWin then
+        script = join(workDir, 'run.cmd')
+        local lines = { '@echo off', 'chcp 65001 >nul', 'set PYTHONUTF8=1', 'set PYTHONIOENCODING=utf-8' }
+        for _, l in ipairs(extraLines or {}) do lines[#lines + 1] = l end
+        lines[#lines + 1] = cmdline .. ' > ' .. q(logPath) .. ' 2>&1'
+        lines[#lines + 1] = 'exit /b %ERRORLEVEL%'
+        Runtime.writeFile(script, table.concat(lines, '\r\n') .. '\r\n')
+        local code = LrTasks.execute('"' .. q(script) .. '"')
+        LrFileUtils.delete(workDir)
+        return code
+    end
+    script = join(workDir, 'run.sh')
+    local lines = { '#!/bin/sh', 'export PYTHONUTF8=1', 'export PYTHONIOENCODING=utf-8',
+        'export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"' }
+    for _, l in ipairs(extraLines or {}) do lines[#lines + 1] = l end
+    lines[#lines + 1] = cmdline .. ' > ' .. q(logPath) .. ' 2>&1'
+    Runtime.writeFile(script, table.concat(lines, '\n') .. '\n')
+    local code = LrTasks.execute('/bin/sh ' .. q(script))
+    LrFileUtils.delete(workDir)
+    -- On macOS LrTasks.execute returns the raw wait status.
+    if code and code > 255 then code = math.floor(code / 256) end
+    return code
+end
+
+-- Bridge -----------------------------------------------------------------------
+
+function Runtime.bridgeArgv(args)
+    local argv = { Runtime.pythonPath(), Runtime.bridgeScript() }
+    for _, a in ipairs(args) do argv[#argv + 1] = a end
+    return argv
+end
+
+-- Runs a quick bridge command that writes JSON via --out. Returns (data, errorText).
+function Runtime.callBridge(args)
+    local workDir = Runtime.newWorkDir('bridge')
+    local out = join(workDir, 'out.json')
+    local log = join(Runtime.logDir(), 'bridge-' .. args[1] .. '.log')
+    local argv = {}
+    for _, a in ipairs(args) do argv[#argv + 1] = a end
+    argv[#argv + 1] = '--out'
+    argv[#argv + 1] = out
+    local code = Runtime.runArgv(Runtime.bridgeArgv(argv), log)
+    local data = Runtime.readJson(out)
+    LrFileUtils.delete(workDir)
+    if data and data.ok ~= false and code == 0 then return data end
+    local err = (data and data.error) or ('exit code ' .. tostring(code))
+    return nil, err .. '\n\n' .. Runtime.tail(log)
+end
+
+--[[ Runs a long bridge command while polling a progress JSON file.
+  args       : bridge arguments
+  files      : { progress = path, cancel = path }
+  progress   : LrProgressScope (optional)
+  Returns exit code and log path. ]]
+function Runtime.runBridgeWithProgress(args, files, progress, logName)
+    local log = join(Runtime.logDir(), logName or 'bridge-run.log')
+    local done, code = false, nil
+    LrTasks.startAsyncTask(function()
+        code = Runtime.runArgv(Runtime.bridgeArgv(args), log)
+        done = true
+    end, 'spektrafilm bridge')
+    local cancelled = false
+    while not done do
+        LrTasks.sleep(0.5)
+        if progress then
+            local p = Runtime.readJson(files.progress)
+            if p then
+                if p.fraction then progress:setPortionComplete(p.fraction, 1) end
+                if p.message then progress:setCaption(p.message) end
+            end
+            if not cancelled and progress:isCanceled() then
+                cancelled = true
+                Runtime.writeFile(files.cancel, 'cancel')
+                progress:setCaption(I18n.t('rt.cancelling'))
+            end
+        end
+    end
+    return code, log, cancelled
+end
+
+-- Setup --------------------------------------------------------------------------
+
+function Runtime.findUv()
+    local prefs = LrPrefs.prefsForPlugin()
+    if prefs.uvPath and prefs.uvPath ~= '' and LrFileUtils.exists(prefs.uvPath) then return prefs.uvPath end
+    local home = LrPathUtils.getStandardFilePath('home')
+    local exe = isWin and 'uv.exe' or 'uv'
+    local candidates = {
+        join(Runtime.dataDir(), 'uv', exe),
+        join(home, '.local', 'bin', exe),
+        join(home, '.cargo', 'bin', exe),
+    }
+    if not isWin then
+        candidates[#candidates + 1] = '/opt/homebrew/bin/uv'
+        candidates[#candidates + 1] = '/usr/local/bin/uv'
+    end
+    for _, c in ipairs(candidates) do
+        if LrFileUtils.exists(c) then return c end
+    end
+    local log = join(Runtime.logDir(), 'uv-probe.log')
+    if Runtime.runArgv({ 'uv', '--version' }, log) == 0 then return 'uv' end
+    return nil
+end
+
+function Runtime.installUv(log)
+    local dir = join(Runtime.dataDir(), 'uv')
+    LrFileUtils.createAllDirectories(dir)
+    local code
+    if isWin then
+        local ps = join(Runtime.newWorkDir('uvinstall'), 'install-uv.ps1')
+        -- BOM: Windows PowerShell 5 reads BOM-less scripts in the ANSI code page.
+        Runtime.writeFile(ps, '\239\187\191$env:UV_UNMANAGED_INSTALL = "' .. dir .. '"\r\n'
+            .. 'irm https://astral.sh/uv/install.ps1 | iex\r\n')
+        code = Runtime.runArgv({ 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps }, log)
+    else
+        code = Runtime.runArgv({ '/bin/sh', '-c',
+            'curl -LsSf https://astral.sh/uv/install.sh | env UV_UNMANAGED_INSTALL="' .. dir .. '" sh' }, log)
+    end
+    local uv = join(dir, isWin and 'uv.exe' or 'uv')
+    if code == 0 and LrFileUtils.exists(uv) then return uv end
+    return nil, 'uv installation failed (exit ' .. tostring(code) .. ')\n\n' .. Runtime.tail(log)
+end
+
+function Runtime.spektrafilmSource()
+    local prefs = LrPrefs.prefsForPlugin()
+    if prefs.spektrafilmSource and prefs.spektrafilmSource ~= '' then return prefs.spektrafilmSource end
+    return 'spektrafilm @ ' .. Runtime.SPEKTRAFILM_URL
+end
+
+-- Local folder of an editable ('-e <dir>') source, or nil.
+function Runtime.localSourceDir(source)
+    source = source or Runtime.spektrafilmSource()
+    local dir = source:match('^%-e%s+(.+)$')
+    if dir then dir = dir:gsub('^"(.*)"$', '%1') end
+    return dir
+end
+
+-- A spektrafilm checkout must contain pyproject.toml and the package (src/ or flat layout).
+function Runtime.validateSourceDir(dir)
+    if not dir or LrFileUtils.exists(dir) ~= 'directory' then
+        return false, I18n.t('src.notFound', tostring(dir))
+    end
+    local hasProject = LrFileUtils.exists(join(dir, 'pyproject.toml')) == 'file'
+    local hasPackage = LrFileUtils.exists(join(join(join(dir, 'src'), 'spektrafilm'), '__init__.py')) == 'file'
+        or LrFileUtils.exists(join(join(dir, 'spektrafilm'), '__init__.py')) == 'file'
+    if not (hasProject and hasPackage) then return false, I18n.t('src.invalid', dir) end
+    return true
+end
+
+-- Creates/updates the managed venv. progress is optional. Returns ok, message.
+function Runtime.setup(progress)
+    local function step(text, frac)
+        if progress then
+            progress:setCaption(text)
+            progress:setPortionComplete(frac, 1)
+        end
+    end
+    local log = join(Runtime.logDir(), 'setup.log')
+    step(I18n.t('rt.findUv'), 0.02)
+    local uv, err = Runtime.findUv()
+    if not uv then
+        step(I18n.t('rt.installUv'), 0.05)
+        uv, err = Runtime.installUv(log)
+        if not uv then return false, err end
+    end
+    local prefs = LrPrefs.prefsForPlugin()
+    prefs.uvPath = uv
+
+    step(I18n.t('rt.venv', Runtime.PYTHON_VERSION), 0.15)
+    -- Always use the newest uv-managed patch release instead of an older system/previous interpreter.
+    -- (3.14 is not usable yet: napari -> vispy has no prebuilt Windows wheels for it.)
+    local pyLog = join(Runtime.logDir(), 'setup-python.log')
+    if Runtime.runArgv({ uv, 'python', 'install', '--upgrade', Runtime.PYTHON_VERSION }, pyLog) ~= 0 then
+        Runtime.runArgv({ uv, 'python', 'install', Runtime.PYTHON_VERSION }, pyLog) -- older uv without --upgrade
+    end
+    local venvLog = join(Runtime.logDir(), 'setup-venv.log')
+    if LrFileUtils.exists(Runtime.venvDir()) then LrFileUtils.delete(Runtime.venvDir()) end
+    local code = Runtime.runArgv({ uv, 'venv', '--managed-python', '--python', Runtime.PYTHON_VERSION,
+        Runtime.venvDir() }, venvLog)
+    if code ~= 0 then
+        code = Runtime.runArgv({ uv, 'venv', '--allow-existing', '--python', Runtime.PYTHON_VERSION,
+            Runtime.venvDir() }, venvLog)
+    end
+    if code ~= 0 then
+        return false, 'uv venv failed\n\n' .. Runtime.tail(venvLog)
+    end
+
+    step(I18n.t('rt.install'), 0.35)
+    local pipLog = join(Runtime.logDir(), 'setup-pip.log')
+    local pipArgs = { uv, 'pip', 'install', '--python', Runtime.venvPython(), '--upgrade' }
+    local source = Runtime.spektrafilmSource()
+    local editable = Runtime.localSourceDir(source)
+    if editable then
+        local valid, verr = Runtime.validateSourceDir(editable)
+        if not valid then return false, verr end
+        pipArgs[#pipArgs + 1] = '-e'
+        pipArgs[#pipArgs + 1] = editable
+    else
+        pipArgs[#pipArgs + 1] = source
+    end
+    code = Runtime.runArgv(pipArgs, pipLog)
+    if code ~= 0 then return false, I18n.t('rt.installFailed', Runtime.tail(pipLog)) end
+
+    step(I18n.t('rt.warmup'), 0.75)
+    prefs.pythonPath = nil
+    local data, derr = Runtime.callBridge({ 'doctor', '--full' })
+    if not data then return false, I18n.t('rt.selftestFailed', tostring(derr)) end
+    prefs.runtimeRev = Runtime.RUNTIME_REV
+    step(I18n.t('rt.ready'), 1)
+    local msg = I18n.t('rt.readyMsg', tostring(data.spektrafilm), tostring(data.python))
+    if data.spektrafilm_path then msg = msg .. '\n' .. I18n.t('src.loadedFrom', data.spektrafilm_path) end
+    return true, msg
+end
+
+function Runtime.isReady()
+    return LrFileUtils.exists(Runtime.pythonPath()) == 'file' and not Runtime.needsUpdate()
+end
+
+-- True if the managed environment was built by an older plugin version (e.g. older Python).
+function Runtime.needsUpdate()
+    local prefs = LrPrefs.prefsForPlugin()
+    if prefs.pythonPath and prefs.pythonPath ~= '' then return false end
+    return LrFileUtils.exists(Runtime.venvPython()) == 'file' and prefs.runtimeRev ~= Runtime.RUNTIME_REV
+end
+
+-- Cached profile list ----------------------------------------------------------
+
+local profileCache
+function Runtime.profiles()
+    if profileCache then return profileCache end
+    local data, err = Runtime.callBridge({ 'list-profiles' })
+    if not data then return nil, err end
+    profileCache = data
+    return data
+end
+
+return Runtime

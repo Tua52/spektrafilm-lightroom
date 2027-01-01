@@ -1,0 +1,18 @@
+# Python / test caches
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local build output
+dist/
+build/
+*.log

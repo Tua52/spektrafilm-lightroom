@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>spektrafilm for Lightroom Classic: Settings guide</title><style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f1ed; --surface: #ffffff; --text: #202327; --muted: #606a73;
+  --line: #ded9d0; --line-soft: #ece8e1; --accent: #b30f2b;
+  --accent-soft: #fbe9ec; --link: #095fa8; --code-bg: #f3f1ec;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; color: var(--text); background: var(--bg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar-inner {
+  max-width: 1080px; margin: 0 auto; padding: 12px 24px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
+}
+.brand { color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em; }
+.brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs a, .lang {
+  color: var(--muted); text-decoration: none; font-size: 14px;
+  padding: 5px 10px; border-radius: 999px;
+}
+.tabs a:hover, .lang:hover { color: var(--text); background: var(--code-bg); }
+.tabs a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+.lang { margin-left: auto; border: 1px solid var(--line); font-weight: 600; }
+main { max-width: 960px; margin: 0 auto; padding: 28px 24px 64px; }
+.page {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 34px 42px 46px; box-shadow: 0 12px 34px rgba(28, 24, 18, .055);
+}
+h1 { margin: 0 0 22px; font-size: clamp(27px, 4vw, 36px); line-height: 1.18; letter-spacing: -.025em; }
+h2 {
+  margin: 40px 0 14px; padding-bottom: 7px; border-bottom: 1px solid var(--line-soft);
+  font-size: 23px; line-height: 1.3; letter-spacing: -.01em;
+}
+h3 { margin: 28px 0 10px; font-size: 18px; line-height: 1.35; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.7em; margin: 10px 0; }
+li { margin: 5px 0; }
+li > p { margin: 5px 0; }
+a { color: var(--link); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+code {
+  background: var(--code-bg); border-radius: 5px; padding: 1px 5px;
+  font: 90% ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+pre {
+  margin: 16px 0; padding: 16px 18px; overflow-x: auto; background: var(--code-bg);
+  border: 1px solid var(--line-soft); border-radius: 10px; line-height: 1.5;
+}
+pre code { padding: 0; background: transparent; font-size: 88%; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 4px solid var(--accent); color: var(--muted); }
+hr { margin: 34px 0; border: 0; border-top: 1px solid var(--line-soft); }
+table { width: 100%; margin: 16px 0; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft); }
+th { background: var(--code-bg); font-weight: 700; }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--code-bg) 48%, transparent); }
+img { max-width: 100%; height: auto; }
+h1, h2, h3 { scroll-margin-top: 20px; }
+@media (max-width: 640px) {
+  .topbar-inner { padding: 10px 16px; gap: 6px 12px; }
+  .brand span { display: none; }
+  .lang { margin-left: 0; }
+  main { padding: 16px 12px 40px; }
+  .page { padding: 24px 20px 34px; border-radius: 12px; }
+  table { display: block; overflow-x: auto; white-space: normal; }
+  th, td { min-width: 150px; }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --surface: #1d2024; --text: #e4e7ea; --muted: #a2adb7;
+    --line: #343a40; --line-soft: #2b3035; --accent: #ff778d;
+    --accent-soft: #3a252b; --link: #81bfff; --code-bg: #252a2f;
+  }
+  .page { box-shadow: 0 14px 40px rgba(0, 0, 0, .22); }
+}
+@media print {
+  body { background: white; color: black; }
+  .topbar { display: none; }
+  main { max-width: none; padding: 0; }
+  .page { border: 0; box-shadow: none; padding: 0; }
+  pre, table { break-inside: avoid; }
+}
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html">spektrafilm <span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html">User guide</a><a href="settings_en.html" aria-current="page">Settings</a><a href="expert_en.html">Expert guide</a></nav><a class="lang" href="settings_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
+<main><article class="page">
+<h1 id="spektrafilm-for-lightroom-classic-settings-guide">spektrafilm for Lightroom Classic: Settings guide</h1>
+<p><strong>English</strong> · <a href="settings_hu.html">Magyar</a></p>
+<p>This guide explains every control under <strong>File › Plug-in Manager › spektrafilm</strong>.
+The first sections are part of the plug-in; the last two are Lightroom's own sections.
+For day-to-day use, see the <a href="help_en.html">user guide</a>. For internal details and
+command-line workflows, see the <a href="expert_en.html">expert guide</a>.</p>
+<p>Contents:</p>
+<ol>
+<li><a href="#1-at-a-glance">At a glance</a></li>
+<li><a href="#2-runtime-controls">Runtime controls</a></li>
+<li><a href="#3-spektrafilm-version-and-source">spektrafilm version and source</a></li>
+<li><a href="#4-expert-settings">Expert settings</a></li>
+<li><a href="#5-status-lightrooms-plug-in-details">Status: Lightroom's plug-in details</a></li>
+<li><a href="#6-plug-in-author-tools">Plug-in Author Tools</a></li>
+<li><a href="#7-which-folder-is-which">Which folder is which?</a></li>
+<li><a href="#8-recommended-setup-and-recovery">Recommended setup and recovery</a></li>
+</ol>
+<hr />
+<h2 id="1-at-a-glance">1. At a glance</h2>
+<table>
+<thead>
+<tr>
+<th>You want to...</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Install or repair Python, or change the installed source</td>
+<td><strong>Setup / check runtime</strong></td>
+</tr>
+<tr>
+<td>Read step-by-step instructions</td>
+<td><strong>Help</strong></td>
+</tr>
+<tr>
+<td>Understand the controls in this window</td>
+<td><strong>?</strong> (this guide)</td>
+</tr>
+<tr>
+<td>Use a local spektrafilm checkout</td>
+<td><strong>Browse spektrafilm folder...</strong>, then reinstall</td>
+</tr>
+<tr>
+<td>Return to the stable, tested engine</td>
+<td><strong>Use tested version</strong>, then reinstall</td>
+</tr>
+<tr>
+<td>Use an existing Python/Conda environment</td>
+<td><strong>Python executable</strong> under Expert settings</td>
+</tr>
+<tr>
+<td>See why setup or rendering failed</td>
+<td><strong>Open logs</strong></td>
+</tr>
+<tr>
+<td>Inspect the installed engine package</td>
+<td><strong>Show in Finder</strong> (Windows: <strong>Show in Explorer</strong>)</td>
+</tr>
+<tr>
+<td>Export Lightroom plug-in diagnostics</td>
+<td><strong>Save Diagnostic Log to File...</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>?</strong> button is the quickest way back to this page. <strong>Help</strong> opens the user guide;
+the navigation bar in every HTML guide links to the settings and expert guides as well.</p>
+<hr />
+<h2 id="2-runtime-controls">2. Runtime controls</h2>
+<h3 id="language">Language</h3>
+<p>Sets the language of the plug-in's dialogs, messages, and bundled guides: <strong>English</strong>
+(default) or <strong>Magyar</strong>. It does not translate Lightroom itself. A changed language
+applies the next time a dialog opens.</p>
+<p>The light appearance follows your browser's color-scheme preference; the guides are
+offline HTML files bundled with the plug-in and require no network connection.</p>
+<h3 id="help">Help</h3>
+<p>Opens the <strong>User guide</strong> in your default browser. In render and profile dialogs, Help
+opens the section for that dialog.</p>
+<h3 id="question-mark">? (question mark)</h3>
+<p>Opens this <strong>Settings guide</strong>. It is available in the plug-in's section of the
+Plug-in Manager, next to Help, so you do not have to leave Lightroom to look up a
+setting.</p>
+<h3 id="runtime-folder">Runtime folder</h3>
+<p>A read-only path to the plug-in's private runtime directory. It contains:</p>
+<ul>
+<li><code>venv</code> — the managed Python virtual environment;</li>
+<li><code>uv</code> — the package manager used by Setup;</li>
+<li><code>logs</code> — setup and rendering logs.</li>
+</ul>
+<p>This is not the plug-in code folder and not your photo folder. The exact location
+(which may differ by Lightroom installation) is shown in the window.</p>
+<h3 id="show-welcome-window">Show welcome window</h3>
+<p>Reopens the first-run welcome screen with an introduction, language selector,
+first steps, and a link to Help. The welcome window is informational; starting setup
+remains an explicit choice.</p>
+<h3 id="setup-check-runtime">Setup / check runtime</h3>
+<p>Builds or rebuilds the plug-in's managed runtime. Despite the word &quot;check&quot;, this is a
+real installation step, not a read-only test. It:</p>
+<ol>
+<li>finds <code>uv</code>, installing it if necessary;</li>
+<li>installs a suitable Python release;</li>
+<li>deletes and recreates the managed <code>venv</code>;</li>
+<li>installs the selected spektrafilm source and its dependencies;</li>
+<li>clears the custom <strong>Python executable</strong> override;</li>
+<li>runs a warm-up and a full self-test.</li>
+</ol>
+<p>It can take several minutes, needs internet access, and may download a large amount
+of data on the first run. A self-test failure is reported separately from an
+installation failure.</p>
+<blockquote>
+<p>If you maintain your own Python environment, do not run Setup to &quot;check&quot; it.
+Running Setup switches the plug-in back to its managed environment.</p>
+</blockquote>
+<h3 id="open-runtime-folder">Open runtime folder</h3>
+<p>Opens the runtime directory in Finder (Windows: Explorer). Useful for inspecting
+<code>venv</code>, <code>uv</code>, or the cached files.</p>
+<h3 id="open-logs">Open logs</h3>
+<p>Opens the <code>logs</code> subfolder. Setup, Python startup, rendering, and profile-building
+messages are written there. Check the newest relevant log first when something fails.</p>
+<hr />
+<h2 id="3-spektrafilm-version-and-source">3. spektrafilm version and source</h2>
+<h3 id="in-use-spektrafilm">In use: spektrafilm ...</h3>
+<p>The version the installed Python environment actually loads, as reported by the
+bridge's doctor command. While the window opens, this briefly reads <em>Checking the
+installed spektrafilm version...</em>. The line below it shows the package folder when
+available.</p>
+<p>The <strong>Show in Finder</strong> / <strong>Show in Explorer</strong> button reveals that package folder. It
+answers &quot;where is this code running from?&quot;, not &quot;where is the plug-in installed?&quot;</p>
+<h3 id="selected-source">Selected source: ...</h3>
+<p>The source Setup will install next. It is independent of the currently loaded
+version until you reinstall:</p>
+<ul>
+<li><strong>tested version (commit ..., downloaded from GitHub)</strong> — the default, pinned
+stable engine. It does not change on its own.</li>
+<li><strong>your local folder</strong> — an editable checkout you chose with Browse.</li>
+<li><strong>custom source</strong> — any other pip-compatible source entered in Expert settings.</li>
+</ul>
+<h3 id="browse-spektrafilm-folder">Browse spektrafilm folder...</h3>
+<p>Opens a folder picker for the root of a local spektrafilm repository. The folder must
+contain <code>pyproject.toml</code> and either <code>src/spektrafilm/__init__.py</code> or
+<code>spektrafilm/__init__.py</code>. The plug-in validates this before accepting it.</p>
+<p>Choosing a valid folder stores it as an editable installation and asks whether to
+reinstall now. If you choose <strong>Later</strong>, the selected source changes but the installed
+environment does not — run Setup when ready.</p>
+<p>After installing a local clone, ordinary code changes in that folder become active
+without another setup. A <code>git pull</code> is therefore enough when only code changed. If
+<code>pyproject.toml</code> or the dependency set changed, run Setup again.</p>
+<h3 id="use-tested-version">Use tested version</h3>
+<p>Restores the pinned GitHub source. This is the safe fallback when a local or custom
+version breaks. Like Browse, it saves the selection and offers <strong>Reinstall now</strong>;
+the environment really changes only after that reinstallation.</p>
+<hr />
+<h2 id="4-expert-settings">4. Expert settings</h2>
+<p>These fields are advanced overrides. Leave them empty for the normal managed
+environment.</p>
+<h3 id="python-executable">Python executable</h3>
+<p>A custom Python interpreter to run the spektrafilm bridge, for example from a Conda
+environment. When set, the plug-in uses it instead of the managed <code>venv</code>. Empty means
+the managed environment is used.</p>
+<p>The interpreter must already have spektrafilm and its dependencies installed; the
+plug-in does not populate an arbitrary environment. A typical manual setup is:</p>
+<pre><code class="language-powershell">conda create -n sflr python=3.13
+conda activate sflr
+pip install -e C:\git\spektrafilm
+</code></pre>
+<p>Then enter the environment's <code>python.exe</code> path in <strong>Python executable</strong>. Do not run
+Setup afterwards for this use case, because Setup clears the override and rebuilds
+the managed environment. To return to the managed environment, clear the field and
+run Setup.</p>
+<h3 id="uv-executable">uv executable</h3>
+<p>The <code>uv</code> executable that Setup uses to download Python, create the virtual environment,
+and install packages. It is not used for ordinary rendering. Empty means auto-detect,
+and Setup installs <code>uv</code> into its runtime folder if none is found.</p>
+<p>A concrete path in this field is normal: Setup records the <code>uv</code> it found or installed.
+If you replace or move <code>uv</code>, update this path or clear it and run Setup again.</p>
+<h3 id="spektrafilm-source">spektrafilm source</h3>
+<p>The installation source passed to the Python package installer. Possible forms:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>empty</td>
+<td>pinned GitHub archive; the stable default</td>
+</tr>
+<tr>
+<td><code>-e C:/git/spektrafilm</code></td>
+<td>editable local checkout; code changes are picked up after installing</td>
+</tr>
+<tr>
+<td>a pip-compatible requirement, for example a Git tag</td>
+<td>an advanced/reproducible custom build</td>
+</tr>
+</tbody>
+</table>
+<p>For a local checkout, <strong>Browse spektrafilm folder...</strong> is safer because it validates
+the folder and writes the required <code>-e </code> prefix. Editing this field directly does
+not automatically reinstall anything; close the manager and run Setup afterward.</p>
+<hr />
+<h2 id="5-status-lightrooms-plug-in-details">5. Status: Lightroom's plug-in details</h2>
+<p>This section is provided by Lightroom, not by spektrafilm.</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Path</strong></td>
+<td>The installed <code>.lrplugin</code> bundle Lightroom loaded. Useful for confirming which copy is active when several exist.</td>
+</tr>
+<tr>
+<td><strong>Show in Finder</strong></td>
+<td>Reveals that plug-in bundle in Finder. This opens the Lua plug-in code, not the Python runtime or the engine package.</td>
+</tr>
+<tr>
+<td><strong>Web Site</strong></td>
+<td>Opens the upstream spektrafilm project on GitHub. It is not the local guide; use Help or ? for that.</td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>The Lightroom plug-in version, 0.1.0.1 (the title at the top shows 0.1.0). It is unrelated to the spektrafilm engine version in section 3.</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Shows whether the plug-in is enabled and loaded.</td>
+</tr>
+<tr>
+<td><strong>Enable / Disable</strong></td>
+<td>Enables or unloads the plug-in. When it is enabled, Enable is unavailable and Disable is active. Disabling is not uninstalling: it does not remove the plug-in, its preferences, or its Python environment.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="6-plug-in-author-tools">6. Plug-in Author Tools</h2>
+<p>These are Lightroom's developer tools, not spektrafilm settings.</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Reload Plug-in</strong></td>
+<td>Unloads and reloads the plug-in's Lua code from disk. Use it after editing the Lua files; it does not rebuild or reload the Python environment.</td>
+</tr>
+<tr>
+<td><strong>Reload plug-in on each export</strong></td>
+<td>An authoring convenience that reloads the plug-in for every export. Leave it unchecked for normal use.</td>
+</tr>
+<tr>
+<td><strong>Save Diagnostic Log to File...</strong></td>
+<td>Writes Lightroom's own SDK-level diagnostic messages to a file for troubleshooting or a bug report. It does not export the Python logs from <strong>Open logs</strong>.</td>
+</tr>
+<tr>
+<td><strong>No diagnostic messages</strong></td>
+<td>There are currently no Lightroom SDK diagnostics to export. This does not mean that setup or rendering wrote no logs.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="7-which-folder-is-which">7. Which folder is which?</h2>
+<p>The names can look similar, but they serve different purposes:</p>
+<table>
+<thead>
+<tr>
+<th>Location shown</th>
+<th>What lives there</th>
+<th>How to open it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plug-in <strong>Path</strong></td>
+<td>The Lightroom plug-in: Lua code, HTML guides, and the Python bridge script</td>
+<td>Status › Show in Finder / Show in Explorer</td>
+</tr>
+<tr>
+<td><strong>Runtime folder</strong></td>
+<td>The managed <code>venv</code>, <code>uv</code>, and <code>logs</code></td>
+<td>Open runtime folder</td>
+</tr>
+<tr>
+<td><strong>spektrafilm loaded from</strong></td>
+<td>The installed engine package that Python imports</td>
+<td>The Show in Finder / Show in Explorer button beside that line</td>
+</tr>
+<tr>
+<td><strong>Selected source</strong></td>
+<td>The repository/archive that Setup will install on the next reinstall</td>
+<td>Browse, or inspect the path shown in the source line</td>
+</tr>
+</tbody>
+</table>
+<p>The plug-in and the engine update separately. Updating the Lua plug-in does not
+change the pinned engine unless Setup is run with a different source.</p>
+<hr />
+<h2 id="8-recommended-setup-and-recovery">8. Recommended setup and recovery</h2>
+<h3 id="use-the-standard-managed-setup">Use the standard managed setup</h3>
+<p>Leave all Expert settings empty, keep the tested version selected, and run
+<strong>Setup / check runtime</strong> once. Use <strong>Help</strong> for workflow questions and <strong>?</strong> for
+questions about this window.</p>
+<h3 id="work-on-your-own-spektrafilm-checkout">Work on your own spektrafilm checkout</h3>
+<ol>
+<li><strong>Browse spektrafilm folder...</strong> and choose the repository root.</li>
+<li>Choose <strong>Reinstall now</strong>.</li>
+<li>Keep <strong>Python executable</strong> empty so the managed <code>venv</code> receives an editable install.</li>
+<li>After changing only code, restart the operation or Lightroom as needed; after a
+dependency change, run Setup again.</li>
+</ol>
+<h3 id="use-an-existing-python-environment">Use an existing Python environment</h3>
+<p>Install spektrafilm into that environment, enter its interpreter under <strong>Python
+executable</strong>, and do not run Setup afterward. To switch back, clear the field and run
+Setup, or choose <strong>Use tested version</strong> and reinstall.</p>
+<h3 id="a-setup-or-render-fails">A setup or render fails</h3>
+<ol>
+<li>Open <strong>Open logs</strong> and inspect the latest setup, bridge, or render log.</li>
+<li>Correct the network, path, or source problem.</li>
+<li>Run <strong>Setup / check runtime</strong> again.</li>
+<li>If a custom source broke, use <strong>Use tested version</strong>, then reinstall.</li>
+<li>Use <strong>Save Diagnostic Log to File...</strong> only for Lightroom-level SDK messages. If
+the button is unavailable, Lightroom has no such messages to save.</li>
+</ol>
+<h3 id="the-version-in-use-does-not-match-the-selected-source">The version in use does not match the selected source</h3>
+<p>The source selection describes the next installation, not necessarily the current
+one. Reinstall after changing it. If the loaded package is still old, check the
+<strong>spektrafilm loaded from</strong> path and the setup log; an editable local install can
+intentionally show a local path rather than the archive path.</p>
+</article></main></body></html>

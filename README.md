@@ -1,0 +1,712 @@
+# spektrafilm for Lightroom Classic
+
+**English** · [Magyar](README.hu.md)
+
+An Adobe Lightroom Classic plugin that brings Andrea Volpato's
+[spektrafilm](https://github.com/andreavolpato/spektrafilm) into Lightroom.
+spektrafilm is a spectral, physically based simulation of analog film and photographic
+printing.
+
+> Status: **0.1.0, experimental.** The Python side, the Lua code, and the bundled
+> documentation are covered by automated tests. Behaviour inside Lightroom Classic
+> itself still has to be checked by hand (see the
+> [manual test checklist](#manual-test-checklist-in-lrc)).
+
+Documentation:
+
+- [User guide (English)](docs/User_guide.md) · [Felhasználói útmutató (magyar)](docs/Felhasznaloi_utmutato.md):
+  simple, step by step. The same guide ships inside the plugin as HTML help (the **Help**
+  button in every dialog).
+- [Settings guide (English)](docs/Settings_guide.md) · [Beállítások útmutatója (magyar)](docs/Settings_utmutato.md):
+  every Plug-in Manager control, runtime management, engine sources, expert overrides,
+  and diagnostics. The **?** button in the plugin's settings opens it directly.
+- [Expert guide (English)](docs/Expert_guide.md) · [Expert útmutató (magyar)](docs/Expert_utmutato.md):
+  CLI, JSON schemas, colour management maths, extending, debugging. English is the
+  default edition.
+- [spektrafilm in depth](#spektrafilm-in-depth): what the engine does, the film
+  catalogue, sample renders and recipes.
+
+---
+
+## Contents
+
+- [What it does](#what-it-does)
+- [spektrafilm in depth](#spektrafilm-in-depth)
+- [Architecture](#architecture)
+- [Installation](#installation)
+- [Updating spektrafilm and versions](#updating-spektrafilm-and-versions)
+- [Performance](#performance-measured-windows-cpu)
+- [Limitations and drawbacks](#limitations-and-drawbacks)
+- [Troubleshooting](#troubleshooting)
+- [Manual test checklist](#manual-test-checklist-in-lrc)
+- [Development and tests](#development-and-tests)
+- [Credits and licences](#credits-and-licences)
+
+---
+
+## What it does
+
+The plugin works in two complementary modes.
+
+| | **1. Render (full simulation)** | **2. Creative profile (live preview)** |
+|---|---|---|
+| Result | A new 16-bit TIFF (by default next to the original), stacked with it | An Adobe "creative profile" (`.xmp`) in the Develop *Profile Browser* |
+| Grain | ✅ | ❌ |
+| Halation / scatter / glare | ✅ | ❌ |
+| Diffusion filters, lens blur | ✅ | ❌ |
+| DIR couplers (inter-layer effects) | ✅ | ✅ (per-pixel part only) |
+| Film + paper colour and tone | ✅ | ✅ (as a 32³ 3D LUT) |
+| Speed | ~7–10 s / 0.7 MP, tens of seconds / 24 MP | instant, strength adjustable with a slider |
+| Develop edits are kept | yes, in Lightroom-render input mode | yes |
+| Works on JPEG/TIFF photos | yes | **no**, RAW only |
+
+Both modes offer all 20 films and all 8 print media that spektrafilm knows (see the
+[catalogue](#film-and-paper-catalogue)).
+
+### Features
+
+- **Library / File › Plug-in Extras** menu items:
+  - *Render film simulation…*: renders the selected photos.
+  - *Render with last settings*: renders the selection again with the last used settings,
+    without opening a dialog.
+  - *Re-render with changed settings…*: re-runs an earlier render from the original
+    source, starting from the saved settings.
+  - *Build creative profile (live preview)…*: bakes a profile for one film or for all
+    of them.
+  - *Setup / check Python runtime*: installs, updates and checks the Python environment.
+  - *Create support bundle…*: zips the logs, doctor output and plugin/runtime info for a
+    bug report (no photos are included).
+- **User-friendly, bilingual UI:**
+  - English (default) and Hungarian, switchable at any time (language selector in
+    every dialog and in the Plug-in Manager);
+  - tooltips on every control, explaining what it does and its typical values;
+  - a **Help** button opening the bundled user guide at the right section, plus a **?**
+    button in the Plug-in Manager that opens the settings guide;
+  - all three guides bundled as offline HTML with navigation between guides and a
+    language switch;
+  - a welcome window on first use explaining the two modes and the setup.
+- **Two input modes for rendering:**
+  - *Lightroom render*: LR exports a 16-bit ProPhoto TIFF with your Develop settings,
+    and the plugin recovers scene-linear light from it (inverse of the Adobe tone curve).
+  - *Original RAW*: spektrafilm's own RAW pipeline (rawpy/LibRaw) works on true
+    scene-linear data, but Develop edits are ignored.
+- **Parameter tabs:** Exposure, Grain, Halation, Optics (43 controls, spektrafilm
+  defaults, "Reset" buttons), plus an *Advanced* field that accepts **any** of the ~133
+  spektrafilm parameters as `path = value`.
+- **Preview in both dialogs:** a 480 px render of the first selected photo next to
+  the settings, updated automatically ~0.5 s after a change (*Live preview*), with large
+  Original and Result panels (A/B) and an *Update preview* button. A dedicated toolbar
+  offers Fit, 1:1, 2×, 3×, 4×, minus/plus stepping, directional pan buttons, *Center* and
+  *Sync navigation*. The toolbar crops the finished 480 px preview without rendering
+  again; at 1:1 it shows actual preview pixels. Uncheck *Sync navigation* to inspect the
+  Result while Original stays at Fit. Updates take about 0.5–2 s after the
+  engine has started (first start 10–60 s). The render preview shows the full simulation
+  including grain and halation; the profile preview shows what the baked profile does
+  (colour and tone only). RAW-mode previews are decoded at half size to keep memory low.
+- **Presets:** a searchable preset selector with grouped Load/Save/Delete/Reset All and
+  Import/Export actions. Save opens an inline name row for storing the current settings;
+  presets can also be imported/exported as shareable `.json` files. Output destination
+  and JPEG-copy options are not part of a preset.
+- **Metadata:** rendered images get their own fields (`spektrafilm film`,
+  `spektrafilm source`, hidden parameter JSON). You can filter by film in the Library
+  Filter, and *Re-render* uses these fields. The film and paper names are also added as
+  keywords under `spektrafilm`. Every render gets a `.sfrecipe.json` sidecar with the
+  look, source identity and engine commit; *Re-render* can recover the settings from it
+  if the catalog plugin metadata is lost.
+- **Output:** 16-bit TIFF in a selectable colour space (ProPhoto, Adobe RGB, Display P3,
+  sRGB, Rec.2020) with an embedded ICC profile and the original's EXIF/IPTC data. The file
+  is named `<original>_sf_<film>.tif`, and gets a `-1`, `-2`, … suffix on collisions.
+  On the **Output** tab you can choose the original's folder, a subfolder (default
+  `spektrafilm`) or a custom folder, and optionally have Lightroom export a full-size
+  sRGB JPEG copy after rendering. The TIFF stays the master.
+- **Re-render replaces the selected render in place** by default (same file path and
+  catalog entry, no `-1`/`-2` copies). Uncheck *Replace the selected render* to keep the old
+  version and create a new file. Replacement only happens when the film and output folder
+  are unchanged.
+- **Batch preflight and retry:** before a batch of more than one photo the plugin shows a
+  rough estimate of output size, time and free disk space. If some photos fail or the
+  engine stops mid-batch, the finished photos are kept and the rest can be retried with the
+  same settings.
+- **Size:** 100/75/50/25 % for quick tests.
+- **Cancel:** the "X" on the progress bar also stops the Python side.
+- **Automatic installation:** on first use the plugin downloads
+  [uv](https://github.com/astral-sh/uv), creates a Python 3.13 virtual environment and
+  installs spektrafilm into it from a pinned, tested commit.
+- **Your own spektrafilm version:** you can browse to a local spektrafilm folder (for
+  example a newer clone) in the Plug-in Manager. See
+  [Updating spektrafilm](#updating-spektrafilm-and-versions).
+
+---
+
+## spektrafilm in depth
+
+### What is spektrafilm?
+
+[spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato is an open-source (GPLv3) Python project that simulates **analog
+colour photography**. It does not use "film look" LUTs made by eye. It models the
+**physical and chemical chain** that a real photograph goes through: scene light, film,
+development, enlarger and paper. The models are built from the **published data sheets**
+of the film stocks.
+
+The result differs from usual film presets:
+
+- colours come from the **spectral sensitivities** of the film layers and the
+  **absorption spectra** of the dyes, so you get film-like hue shifts, saturation
+  behaviour and highlight roll-off "for free";
+- the tone curve is the **characteristic (density) curve** of the negative combined
+  with that of the paper, so contrast and highlight compression behave like a real
+  print;
+- spatial effects (grain, halation, scatter) are simulated at the **physical size** of
+  the film format, so 35 mm grain looks different from 120 medium format.
+
+### The simulated pipeline
+
+```
+ scene (linear RGB)
+   │  spectral upsampling (RGB → light spectrum, "hanatos2025")
+   ▼
+ CAMERA     lens blur, optional diffusion filter (Pro-Mist etc.), exposure / auto exposure
+   ▼
+ FILM       3 colour layers (sub-layers) · spectral sensitivity → latent image
+            · density curves · DIR couplers · masking couplers (orange mask)
+            · halation + scatter · stochastic grain
+   ▼
+ ENLARGER   light source + dichroic Y/M filters (CC) · print exposure · preflash
+            · enlarger lens blur / diffusion
+   ▼
+ PAPER      spectral sensitivity of the paper · paper density curves · glare
+   ▼
+ SCAN       viewing illuminant · scanner blur, white/black correction
+   ▼
+ output RGB (sRGB, ProPhoto, …)
+```
+
+For **negative** films the image goes through the whole chain (negative → print → scan).
+For **slide (positive)** films there is no print; the developed film itself is
+"scanned" (`io.scan_film = true`). With a negative and `io.scan_film = true` you can
+see the raw, orange-masked negative itself.
+
+### Key concepts
+
+| Concept | What it is | What you see |
+|---|---|---|
+| **Spectral sensitivity** | How strongly each film layer reacts to each wavelength. | Film-specific colour separation, e.g. Portra's soft skin tones, Ektar's saturated reds and blues. |
+| **Density (characteristic) curve** | Optical density of the developed layer as a function of log exposure (H&D curve). | Wide highlight latitude of negatives, steep contrast of slides. |
+| **Masking couplers** | Coloured couplers in the negative that correct the dyes' unwanted absorptions. | The orange base of negatives; cleaner colours in the print. |
+| **DIR couplers** | Development-inhibitor-releasing couplers: development in one layer slows the others, also spatially. | More saturation and local "edge" contrast (sharper-looking detail). `film_render.dir_couplers.amount` controls it. |
+| **Halation** | Light passing through the emulsion reflects off the film base back into the red-sensitive layer. | Red-orange glow around lamps and bright edges (classic Vision3 night look). |
+| **Scatter** | Light scattering within the emulsion. | Slight softening of fine detail and highlights. |
+| **Grain** | Stochastic model of the silver halide crystals per layer and sub-layer, at physical size. | Realistic, colour-layered, density-dependent grain; finer in larger formats. |
+| **Enlarger filters (CC)** | Yellow and magenta dichroic filters of a colour enlarger, in Kodak CC units. | Print colour balance: Y+ → bluer, M+ → greener (as in the darkroom). |
+| **Print exposure** | Exposure time of the virtual paper. | Brighter / darker print, with a paper-like tone curve. |
+| **Preflash** | Flat pre-exposure of the paper. | Lower contrast, more detail in the highlights of the print. |
+| **Glare** | Flare of the film/print surface. | Slightly lifted blacks, a more "printed" feel. |
+
+### Film and paper catalogue
+
+Negative films (with the default paper the plugin picks for them):
+
+| Film | Type | Default paper | Typical character / use |
+|---|---|---|---|
+| Kodak Portra 160 | negative, ISO 160 | Portra Endura | Fine grain, soft and neutral; portraits and weddings in good light. |
+| Kodak Portra 400 | negative, ISO 400 | Portra Endura | The classic: warm skin tones, huge latitude; portraits, everyday. |
+| Kodak Portra 800 / Push 1 / Push 2 | negative, ISO 800 (1600, 3200) | Portra Endura | Low light, more grain; the push variants are more contrasty. |
+| Kodak Ektar 100 | negative, ISO 100 | Portra Endura | Very fine grain, high saturation; landscape, travel. |
+| Kodak Gold 200 | negative, ISO 200 | Portra Endura | Warm, nostalgic consumer film. |
+| Kodak Ultramax 400 | negative, ISO 400 | Portra Endura | Punchy consumer film, visible grain. |
+| Kodak Vision3 50D / 250D | cinema negative, daylight | Vision 2383 | Motion-picture look, mild contrast. |
+| Kodak Vision3 200T / 500T | cinema negative, tungsten | Vision 2383 | Night city, neon, strong halation; "cinematic". |
+| Kodak Verita 200D | negative, daylight | Vision 2383 | Cinema-style negative. |
+| Fujifilm C200 | negative, ISO 200 | Crystal Archive Type II | Cool-green consumer look. |
+| Fujifilm Pro 400H | negative, ISO 400 | Crystal Archive Type II | Airy, pastel, slightly cool. |
+| Fujifilm X-Tra 400 | negative, ISO 400 | Crystal Archive Type II | Consumer Fuji: greens, contrast. |
+
+Slide (positive) films, scanned directly, no paper:
+
+| Film | Typical character / use |
+|---|---|
+| Fujifilm Velvia 100 | Extremely saturated, contrasty; landscapes. |
+| Fujifilm Provia 100F | Neutral, accurate slide film. |
+| Kodak Ektachrome 100 | Clean, slightly cool slide film. |
+| Kodak Kodachrome 64 | Legendary deep reds and dense shadows. |
+
+Print media: Kodak Portra Endura, Supra Endura, Ultra Endura, Endura Premier,
+Ektacolor Edge (papers), Kodak Vision 2383 and Vision Premier 2393 (cinema print
+films), Fujifilm Crystal Archive Type II (paper). Any negative can be combined with any
+print medium (e.g. Portra 400 on 2383 for a cinema-print look).
+
+> Upstream note: the Fujifilm data are less self-consistent than the Kodak data, so
+> Fuji results may need more correction.
+
+### Sample renders
+
+All samples were made from the same test image (`img/test/portrait_leaves_*.tif` in the
+spektrafilm repository) with **this plugin's own parameter mapping**
+([tools/make_samples.py](tools/make_samples.py)), at reduced size, with default settings
+unless noted. Grain is barely visible at this size.
+
+| Reference (plain sRGB, no film) | Kodak Portra 400 | Kodak Ektar 100 | Kodak Gold 200 |
+|---|---|---|---|
+| ![](docs/img/samples/original.jpg) | ![](docs/img/samples/kodak_portra_400.jpg) | ![](docs/img/samples/kodak_ektar_100.jpg) | ![](docs/img/samples/kodak_gold_200.jpg) |
+
+| Fujifilm Pro 400H | Kodak Vision3 500T (on 2383) | Fujifilm Velvia 100 (slide) | Kodak Kodachrome 64 (slide) |
+|---|---|---|---|
+| ![](docs/img/samples/fujifilm_pro_400h.jpg) | ![](docs/img/samples/kodak_vision3_500t.jpg) | ![](docs/img/samples/fujifilm_velvia_100.jpg) | ![](docs/img/samples/kodak_kodachrome_64.jpg) |
+
+Parameter examples:
+
+| Portra 400, negative scan (`io.scan_film = true`) | Portra 400, warmer print (Y −6, M −2 CC) | Portra 400, +2 EV overexposed | Vision3 500T + Black Pro-Mist 0.5 |
+|---|---|---|---|
+| ![](docs/img/samples/portra_400_negative_scan.jpg) | ![](docs/img/samples/portra_400_warm_print.jpg) | ![](docs/img/samples/portra_400_overexposed.jpg) | ![](docs/img/samples/vision3_500t_pro_mist.jpg) |
+
+What to notice:
+
+- The **reference** is a plain conversion of the linear data: digital highlights, no
+  roll-off. Every film version compresses the highlights and shifts colours in its own
+  way.
+- **Portra 400 vs. Ektar 100:** Ektar's leaves are more saturated and contrasty; Portra
+  keeps the skin softer.
+- **Slides** (Velvia, Kodachrome) are much more contrasty: shadows close up, colours
+  get dense.
+- **Negative scan:** this is the developed negative itself, with the orange mask of the
+  masking couplers.
+- **+2 EV:** the negative's wide latitude plus the automatic print exposure largely
+  absorb overexposure. Only the shadows and colour density change slightly. This is why
+  the *Camera exposure* slider has little effect while *Print auto compensation* is on.
+- **Warmer print:** lowering Y and M in the enlarger warms the print, exactly as in a
+  darkroom.
+
+To regenerate the samples (requires a spektrafilm clone next to this repository):
+`.venv\Scripts\python.exe tools\make_samples.py`.
+
+### Recipes
+
+Settings for the render dialog. Anything not listed stays at its default. Paths in
+`code` can also be typed into the *Advanced* field.
+
+| Look | Film / paper | Settings |
+|---|---|---|
+| **Classic portrait** | Portra 400 / Portra Endura | defaults; optionally *Print Y filter shift* −3…−5 for warmer skin. |
+| **Fine-grain medium format portrait** | Portra 160 | *Film format (mm)* = 60 (6×6) or 70 (6×7). Grain gets finer and halation smaller in proportion. |
+| **Saturated landscape** | Ektar 100 | *Film format* 60; *Film gamma factor* 1.05–1.1 for extra punch. |
+| **Slide-film landscape** | Velvia 100 | defaults; *Film format* 60–120 for medium/large format. Expect dense shadows, as with real slides. |
+| **Cinematic night / neon** | Vision3 500T / Vision 2383 | *Halation amount* 1.5–2, *Highlight boost (EV)* 2–3 (rebuilds clipped lamp energy, so halos are visible). |
+| **Cinema print look on stills** | Portra 400 / **Vision 2383** | choose the paper manually: more contrast, cinema-style colours. |
+| **Dreamy / soft highlights** | any | *Camera diffusion filter* on, Black Pro-Mist, *Camera filter strength* 0.25–0.5; *Camera halo warmth* +0.3 for warm halos. |
+| **Pushed, gritty** | Portra 800 Push 2 | *Particle area* 0.4–0.6 (coarser grain); *Film format* 35 or smaller (e.g. 16 for 16 mm look). |
+| **Flatter, matte print** | any negative | *Preflash exposure* 0.02–0.05 or *Morph print curves* + *Print gamma factor* 0.8. |
+| **Vintage consumer snapshot** | Gold 200 or Fujifilm C200 | *Film format* 35, *Film glare (%)* 0.1–0.2, *Camera lens blur (µm)* 5–10. |
+| **Less "film colour", more neutral** | Portra 160 | *DIR coupler amount* 0.5; *Print Y/M filter shift* to neutralise. |
+
+### Advanced field examples
+
+The *Advanced* tab accepts one `path = value` per line (or `;`-separated). Values are
+JSON (`true`, numbers, `[a, b, c]`, `"text"`) or plain text.
+
+```ini
+# coarser grain, softer clumps
+film_render.grain.particle_area_um2 = 0.5
+film_render.grain.blur = 1.0
+
+# custom halation strength per channel (R, G, B)
+film_render.halation.halation_strength = [0.08, 0.02, 0]
+
+# look at the negative itself
+io.scan_film = true
+
+# 16 mm cinema frame
+camera.film_format_mm = 16
+
+# enlarger diffusion instead of a camera filter
+enlarger.diffusion_filter.active = true
+enlarger.diffusion_filter.filter_family = "glimmerglass"
+enlarger.diffusion_filter.strength = 0.3
+```
+
+The full, up-to-date list of parameters (with defaults) can be queried from the bridge,
+see the [Expert guide](docs/Expert_guide.md):
+`python sfbridge.py list-params --film kodak_portra_400`.
+
+### spektrafilm outside Lightroom
+
+The upstream project consists of three packages:
+
+1. `spektrafilm`: the simulation runtime (used by this plugin).
+2. `spektrafilm_gui`: a desktop app (napari) with live controls and a preview mode.
+   Run it with `spektrafilm` after `pip install -e .`.
+3. `spektrafilm_lut_creator`: bakes `.cube` / `.3dl` / Hald-CLUT LUT bundles and OCIO
+   configs:
+
+   ```bash
+   spektrafilm-lut build --film kodak_portra_400 --print kodak_portra_endura \
+       --input vlog --output srgb --ocio-config --out ./build/lut_bundles/
+   spektrafilm-lut list film
+   ```
+
+Python API (as used by the bridge):
+
+```python
+from spektrafilm import init_params, simulate
+from spektrafilm.utils.io import load_image_oiio, save_image_oiio
+
+image = load_image_oiio("photo_linear_prophoto.tif")       # scene-linear ProPhoto RGB
+params = init_params(film_profile="kodak_portra_400", print_profile="kodak_portra_endura")
+params.camera.film_format_mm = 35
+params.film_render.grain.particle_area_um2 = 0.2
+params.enlarger.y_filter_shift = -5
+result = simulate(image, params)                            # sRGB, display-ready
+save_image_oiio("photo_portra400.jpg", result)
+```
+
+Related implementations listed upstream (the Python project is the reference
+implementation):
+
+- a fast Vulkan implementation in [vkdt](https://jo.dreggn.org/vkdt/src/pipe/modules/filmsim/readme.html) by hanatos;
+- an [OFX plugin](https://spektrafilm.114c.de/) by Aedan;
+- a [Rust implementation](https://github.com/turbasvin/spektrafilm-rs) by turbasvin;
+- a LUT-based bridge in [ART](https://artraweditor.github.io/SpectralFilmSimHowto) by agriggio.
+
+Further reading (cited by spektrafilm): Giorgianni & Madden, *Digital Color Management*
+(2nd ed., 2008); Hunt, *The Reproduction of Colour* (6th ed., 2004).
+
+---
+
+## Architecture
+
+```
+Lightroom Classic (Lua SDK)
+  │  menus, dialogs, export, import, stack, metadata
+  │
+  │  jobs.json / spec.json  ──►  .cmd (Win) / .sh (mac) wrapper
+  │                               │  LrTasks.execute (only the exit code comes back)
+  │  progress.json  ◄──────────── │
+  │  cancel.flag    ──────────►   │
+  │  result.json    ◄──────────── ▼
+  │                      Python 3.13 venv (uv)
+  │                        sfbridge.py → spektrafilm_lr_bridge
+  │                          ├─ render.py        input → simulate() → TIFF + metadata
+  │                          ├─ preview.py       dialog previews (preview-serve)
+  │                          ├─ adobe_profile.py 3D LUT bake → RGBTable XMP
+  │                          ├─ color.py         Adobe gamma 1.8 / ACR3 curve / inverse
+  │                          ├─ params_map.py    UI values → RuntimePhotoParams
+  │                          └─ cli.py, protocol.py
+  ▼                              │
+  catalog:addPhoto + stack       ▼
+                           spektrafilm (upstream, unmodified)
+```
+
+**Why an external process?** The Lightroom Lua SDK cannot load native code and gets
+no pixel access. spektrafilm is Python + numba + scipy, so it can only run as a separate
+process. The SDK's `LrTasks.execute` returns only an exit code, so all communication
+goes through files: the job description, progress, cancellation and result are JSON
+files.
+
+**Why the profile?** An external render is not live: every slider change means a new
+render. An Adobe creative profile is a 3D colour table (RGBTable) that the Adobe Camera
+Raw engine applies in real time. The plugin "bakes" spektrafilm's colour and tone
+behaviour into such a table. It is accurate, but it can only be a per-pixel mapping, so
+spatial effects (grain, halation) are left out.
+
+### Render pipeline
+
+1. **Input**
+   - *LR render* mode: `LrExportSession` → 16-bit ProPhoto TIFF into a temporary
+     folder, without sharpening.
+   - *RAW* mode: the path of the original file directly.
+2. **Recover linear light** (`color.py`)
+   - `adobe_inverse`: ProPhoto gamma 1.8 decoding, then the inverse of the ACR3 tone
+     curve (RGBTone method, error ~1e-15), then mid-gray scaling so Adobe's 18% gray is
+     18% at scene level too.
+   - `linear`: gamma decoding only (for a flat/linear LR profile).
+   - `none`: unchanged.
+3. **spektrafilm `simulate()`**: linear ProPhoto input, requested output colour space
+   with the matching transfer function (cctf).
+4. **Save**: OpenImageIO 16-bit TIFF + ICC. Metadata is copied from the original,
+   without the `Xmp.crs.*` Develop settings so LR does not apply them again.
+5. **Import**: `catalog:addPhoto`, stacked above the original, custom metadata fields
+   filled in, and the new photos selected.
+
+### Profile baking
+
+1. A neutral exposure ramp (−10…+12 EV) is simulated to measure paper white. The output
+   is scaled by 1/white, so paper white becomes 100%.
+2. *Match mid-gray*: find the input gain that renders 18.4% scene gray to L\*50, as
+   Adobe Standard does.
+3. For every point of a 32³ grid (ProPhoto, gamma 1.8, Adobe-rendered values): Adobe
+   render → scene-linear (ACR3 inverse) → spektrafilm → scaling → gamma 1.8 → uint16.
+4. Encoding: DNG SDK RGBTable binary → zlib → Adobe base85 → `crs:Table_<MD5>`. This
+   matches a SpektraLR profile already validated in Lightroom bit for bit.
+5. Installation:
+   - Windows: `%APPDATA%\Adobe\CameraRaw\Settings\<group>\`
+   - macOS: `~/Library/Application Support/Adobe/CameraRaw/Settings/<group>/`
+
+   Lightroom then has to be **restarted**.
+
+Inside spektrafilm the spatial and stochastic steps (grain, halation, blur, diffusion),
+auto exposure and the scanner corrections are disabled for the LUT.
+
+---
+
+## Installation
+
+Requirements:
+
+- Lightroom Classic (SDK 6+; developed against SDK 10). Windows 10/11 or macOS.
+- Internet for the first setup (~1 GB download: numpy, scipy, numba, OpenImageIO,
+  rawpy, etc.).
+- ~2 GB free disk space.
+
+Steps:
+
+1. Copy the `spektrafilm.lrplugin` folder to a permanent location, e.g.
+   `Documents\Lightroom Plugins\`.
+2. In LrC: **File › Plug-in Manager… › Add**, then select the `spektrafilm.lrplugin`
+   folder.
+3. **Library › Plug-in Extras › spektrafilm: Setup / check Python runtime** (the welcome
+   window also offers it). This downloads uv, creates the venv, installs spektrafilm and
+   runs a test simulation. It takes several minutes.
+4. On the first real render numba compiles its kernels (~1 minute, once).
+
+Runtime locations:
+
+| | Windows | macOS |
+|---|---|---|
+| venv, uv, ACR3 curve cache, logs | `%APPDATA%\spektrafilm-lr\` | `~/Library/Application Support/spektrafilm-lr/` |
+| Temporary work folders | `%TEMP%\spektrafilm-lr\` | `$TMPDIR/spektrafilm-lr/` |
+
+The `SPEKTRAFILM_LR_DATA` environment variable overrides the Python side's data folder.
+
+**Uninstall:** Plug-in Manager › Remove, then delete the `spektrafilm-lr` folder above
+and the profile group under CameraRaw Settings.
+
+---
+
+## Updating spektrafilm and versions
+
+By default the plugin installs a **pinned, tested** spektrafilm commit
+(`3bb2c2d`, version 0.3.4). Updating spektrafilm on GitHub does not affect it, so the
+plugin keeps working.
+
+To use another version (e.g. a newer clone):
+
+1. Plug-in Manager › spektrafilm › **spektrafilm version** section ›
+   **Browse spektrafilm folder…** and pick the folder of the clone (the one containing
+   `pyproject.toml`).
+2. The plugin checks that it is really a spektrafilm source folder, saves it, and
+   offers **Reinstall now**. It is installed in editable mode (`pip install -e`), so
+   later `git pull`s in that folder take effect after a Lightroom restart. Only new
+   dependencies require running Setup again.
+3. **Use tested version** switches back to the pinned commit.
+
+Compatibility:
+
+- The film and paper lists are queried from the installed spektrafilm, so new stocks
+  appear automatically.
+- New parameters can be used immediately via the *Advanced* field.
+- If upstream renames or removes a parameter that a dialog control uses, the render
+  stops with a clear `unknown parameter` error instead of silently doing something
+  wrong. Then switch back to the tested version or update the plugin.
+- The **spektrafilm version** section shows the installed version and the folder it is
+  actually loaded from; **Show in Finder** (Windows: **Show in Explorer**) opens that
+  folder.
+
+---
+
+## Performance (measured, Windows, CPU)
+
+| Operation | Time |
+|---|---|
+| First run (numba JIT) | ~70 s once |
+| Python start + imports, per call | ~10 s |
+| Render, 0.5 MP | ~3–5 s |
+| Render, 6 MP | ~30 s, peak RAM ~4.3 GB |
+| Render, 12 MP | ~60 s, peak RAM ~8.2 GB |
+| Render, 24 MP | ~2 min, peak RAM ~16 GB |
+| Profile bake (32³) | ~14 s / film; all 20 films ~5 min |
+
+Rendering is batched: one Python process handles all selected images, so the start-up
+cost is paid once. Use 50% or 25% size for quick tests.
+
+**Memory.** spektrafilm works in float64 on the whole image. The plugin renders with
+spektrafilm's enlarger/scanner LUTs (`settings.use_enlarger_lut`,
+`settings.use_scanner_lut` = true), which is about 2× faster and needs about half the RAM
+of the full spectral path; the difference is below 0.03 on a 0..1 scale (mean 0.0005).
+You can switch back with `settings.use_enlarger_lut = false` in the Advanced field.
+
+Before each image the bridge estimates the needed RAM (~0.62 GB per output megapixel)
+and compares it with 70% of the currently free memory (Lightroom keeps some for itself). If it does not fit, the image is
+**rendered in tiles at full size**: every pipeline step runs over overlapping tiles whose
+margin covers that step's spatial reach (halation, DIR couplers, grain, diffusion filters,
+blur), and only two float32 copies of the whole image stay in memory. Auto exposure is still
+measured on the whole image. The result matches the normal render (difference below 1e-4
+with grain off; grain is re-seeded per tile so it never repeats). It is slower: a 24 MP
+image in a 3 GB budget took 199 s instead of ~120 s; with very little free memory it can take
+several minutes. Only if the installed spektrafilm version cannot be tiled is the image
+downscaled instead (the summary then tells you the percentage). Set the environment variable
+`SPEKTRAFILM_LR_MAX_MEMORY_GB` to override the budget. Without this guard macOS kills the
+process (exit code 137) and Windows reports `MemoryError`.
+
+---
+
+## Limitations and drawbacks
+
+**By design**
+
+- **The full simulation is not live.** Grain and halation exist only in the rendered
+  TIFF. The Develop module shows only the profile (colour and tone) live.
+- **Profiles appear only on RAW photos.** They are scene-referred
+  (`SupportsSceneReferred`) profiles, like SpektraLR's. They cannot be selected on
+  JPEG/TIFF.
+- **The profile is an approximation:**
+  - 32³ grid points with trilinear interpolation;
+  - no spatial effects;
+  - the spatial (blur) part of the DIR couplers is missing;
+  - it is built on Adobe Standard; with another camera profile the result differs.
+- **In LR-render mode the input is already Adobe-toned.** The inverse curve only removes
+  the default ACR3 curve. Tone Curve, Highlights/Shadows or another profile in Develop
+  get baked into the "scene". This is intentional (your edits are kept) but not
+  physically pure. RAW mode or a flat LR setting gives the cleanest result.
+- **In RAW mode** Develop edits (exposure, WB fine-tuning, crop, retouching, masks)
+  **are lost**. White balance can only be As shot / Daylight / Tungsten.
+- **Exposure is largely compensated.** spektrafilm uses automatic print exposure
+  compensation by default, so the "Camera exposure" slider has little effect (see the
+  +2 EV sample). For a real change use *Print exposure* or turn off *Print auto
+  compensation*.
+- **Output is always a 16-bit TIFF** (large: 24 MP ≈ 140 MB). It goes next to the original
+  by default; the destination folder can be changed on the *Output* tab, and must be
+  writable. A JPEG copy is exported with Lightroom's own export engine.
+- **Re-render replacement keeps the catalog entry** (the Lightroom SDK cannot remove photos
+  from the catalog). The TIFF is replaced in place; Lightroom may need a moment to refresh
+  its preview.
+- **No Export filter / Publish service.** A post-process export action was left out on
+  purpose, because it would mean ~10 s Python start-up per image. Possible future work.
+
+**Practical drawbacks**
+
+- Large dependency: ~1 GB Python environment, slow first run.
+- Python 3.13 is required (uv downloads it automatically).
+- CPU only: spektrafilm's GPU acceleration is not used.
+- UI languages: English and Hungarian only.
+
+**Untested / risky parts** (need manual testing)
+
+- The new *Output* tab (subfolder/custom folder, JPEG copy), in-place re-render refresh,
+  preset import/export file panels inside the modal render dialog, and keyword/sidecar
+  writing, plus the zoom/pan preview controls.
+- The Lightroom Classic UI and runtime itself. LrC was not available during
+  development; the Lua code is tested with a mock SDK under Lua 5.1.
+- macOS: shell wrapper, PATH, exit code handling.
+- User folder names with non-ASCII characters with Lua `io.open` (Windows).
+- Multi-line `edit_field` behaviour on the Advanced tab; `;` also works as a separator
+  as a fallback.
+- Memory: ~0.6 GB RAM per output megapixel. On 8–16 GB machines large images are
+  rendered in tiles at full size, which is slower (see Performance). The free-memory reading on macOS
+  (`vm_stat`) is not yet verified on real hardware.
+
+---
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| "Python runtime is not set up" | Run *Setup / check Python runtime*. |
+| Setup hangs or fails | Plug-in Manager › spektrafilm › *Open log folder*, check `setup-*.log`. A proxy or firewall may block uv/PyPI/GitHub downloads. |
+| Render fails for an image | The final summary lists the error per image; details are in the `logs` folder. Exit code 2 means some images were done. |
+| `exit code 137` (macOS) or `MemoryError` | Out of memory. Update the plugin (it now renders in tiles automatically), close other apps, or choose 50% size. |
+| `unknown parameter` error | A parameter name changed in your spektrafilm version. Use *Use tested version* or update the plugin. |
+| The profile is not visible | Restart LR. Look at a RAW photo, in the *spektrafilm* group of the Profile Browser. |
+| The profile looks "odd" | Build a *Diagnostic: identity* profile. If it does not look exactly like Adobe Standard, it is an encoding or installation bug (please report). |
+| Render too bright or dark | In LR-render mode auto exposure is off. Adjust *Print exposure*, or turn auto exposure on. |
+| Need my own Python/spektrafilm | Plug-in Manager › spektrafilm: *Browse spektrafilm folder…*, or *Python executable* (see the Expert guide). |
+
+---
+
+## Manual test checklist (in LrC)
+
+1. The plugin loads in the Plug-in Manager, and the status is "not set up" or "ready".
+2. On first use the welcome window appears; the language selector switches the UI
+   between English and Hungarian; Help opens the user guide and the Plug-in Manager's
+   **?** button opens the settings guide; the guide navigation works offline.
+3. Setup runs, and the doctor result is OK (and shows the spektrafilm path).
+4. On a RAW photo: *Build creative profile* with **Diagnostic: identity** on → restart
+   LR → the profile looks exactly like Adobe Standard.
+5. The same with Portra 400: warm, soft, film-like tone, and the *Amount* slider works.
+6. Render in LR-render mode, 25%, 2 images → 2 TIFFs are created, stacked, with the
+   `spektrafilm film` field.
+7. Render in RAW mode → finishes, and Develop edits are not applied.
+8. Re-render on a rendered image → the dialog opens with the previous settings, and a new
+   `-2` file is created.
+9. Cancel during a render → it stops, and no half-finished import remains.
+10. Advanced field `film_render.grain.particle_area_um2 = 0.5` → visibly coarser grain.
+11. *Browse spektrafilm folder…* with a local clone → Reinstall → doctor shows the new
+    path; *Use tested version* switches back.
+
+---
+
+## Development and tests
+
+```
+spektrafilm-lrplugin/
+├─ spektrafilm.lrplugin/          ← load this folder into LR
+│  ├─ Info.lua, Menu*.lua         menus
+│  ├─ Dialogs.lua, Params.lua     UI and parameter definitions
+│  ├─ Preview.lua                 live preview panel (background bridge process)
+│  ├─ I18n.lua                    English/Hungarian strings, tooltips
+│  ├─ Help.lua, Welcome.lua       help button, language selector, welcome window
+│  ├─ RenderTask.lua, ProfileTask.lua
+│  ├─ Runtime.lua                 uv/venv/process launch/progress/source folder
+│  ├─ JSON.lua                    own JSON encoder/decoder
+│  ├─ MetadataProvider.lua, PluginInfoProvider.lua
+│  ├─ help/                       generated HTML guides, three per language
+│  └─ bridge/                     Python bridge (sfbridge.py + spektrafilm_lr_bridge/)
+├─ tests/                         pytest: bridge + Lua (lupa, mock LR SDK)
+├─ tools/
+│  ├─ build_help.py               docs/*guide*.md → help/*.html
+│  └─ make_samples.py             README sample renders
+└─ docs/                          guides, sample images
+```
+
+```powershell
+uv venv --python 3.13
+uv pip install -r requirements-dev.txt   # -e ../spektrafilm for a local clone
+.venv\Scripts\python.exe -m pytest tests -q
+.venv\Scripts\python.exe tools\build_help.py   # after editing any bundled guide
+```
+
+The documentation tests build all six guide pages in a temporary directory and check
+their language, navigation tabs, offline links, and heading anchors.
+
+The Lua tests run under [lupa](https://github.com/scoder/lupa) (Lua 5.1) with the `Lr*`
+modules mocked. They cover:
+
+- every `.lua` file compiles;
+- JSON round-trip;
+- parameter defaults match spektrafilm;
+- English/Hungarian string sets have the same keys and placeholders, and every key used
+  in the code exists;
+- source folder validation;
+- a real bridge call through the generated `.cmd` wrapper (with a path containing a
+  space).
+
+---
+
+## Credits and licences
+
+- **[spektrafilm](https://github.com/andreavolpato/spektrafilm)** by Andrea Volpato,
+  GPLv3. The entire simulation comes from it. By default the plugin installs commit
+  `3bb2c2d2801ff68b92019cf1dbcbb133d60832bc` unmodified. The film/paper data are
+  CC BY-SA 4.0; baked profiles carry a "film modeling powered by spektrafilm" note. The
+  sample test image comes from the spektrafilm repository. If you like spektrafilm,
+  consider [supporting its author](https://buymeacoffee.com/andreavolpato).
+- **[SpektraLR](https://github.com/ThomasHMD/SpektraLR)** (ThomasHMD, GPLv3): the
+  recipe for baking Adobe profiles (ACR3 inverse, gamma 1.8 ProPhoto table, white
+  normalisation). The encoder/decoder is bit-exact against their LR-validated profile;
+  the baked table differs by ΔE76 = 0.24 on average.
+- **Adobe DNG SDK**: the RGBTable binary format and the ACR3 default curve. The curve is
+  **not redistributed**: it is downloaded from the public DNG SDK source on first use
+  and cached locally.
+- **[uv](https://github.com/astral-sh/uv)** (Astral): Python and venv management.
+
+The plugin is licensed under **GPLv3** (see [LICENSE](LICENSE)), in line with
+spektrafilm. Adobe, Lightroom, Kodak and Fujifilm are trademarks of their respective
+owners. This plugin is unofficial and not affiliated with them.

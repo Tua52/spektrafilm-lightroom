@@ -1,0 +1,5 @@
+-e ../spektrafilm
+pytest
+lupa
+tifffile
+markdown-it-py

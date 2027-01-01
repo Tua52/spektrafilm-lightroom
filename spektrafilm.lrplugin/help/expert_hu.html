@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>spektrafilm Lightroom Classichoz: Expert útmutató</title><style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f1ed; --surface: #ffffff; --text: #202327; --muted: #606a73;
+  --line: #ded9d0; --line-soft: #ece8e1; --accent: #b30f2b;
+  --accent-soft: #fbe9ec; --link: #095fa8; --code-bg: #f3f1ec;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; color: var(--text); background: var(--bg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar-inner {
+  max-width: 1080px; margin: 0 auto; padding: 12px 24px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
+}
+.brand { color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em; }
+.brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs a, .lang {
+  color: var(--muted); text-decoration: none; font-size: 14px;
+  padding: 5px 10px; border-radius: 999px;
+}
+.tabs a:hover, .lang:hover { color: var(--text); background: var(--code-bg); }
+.tabs a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+.lang { margin-left: auto; border: 1px solid var(--line); font-weight: 600; }
+main { max-width: 960px; margin: 0 auto; padding: 28px 24px 64px; }
+.page {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 34px 42px 46px; box-shadow: 0 12px 34px rgba(28, 24, 18, .055);
+}
+h1 { margin: 0 0 22px; font-size: clamp(27px, 4vw, 36px); line-height: 1.18; letter-spacing: -.025em; }
+h2 {
+  margin: 40px 0 14px; padding-bottom: 7px; border-bottom: 1px solid var(--line-soft);
+  font-size: 23px; line-height: 1.3; letter-spacing: -.01em;
+}
+h3 { margin: 28px 0 10px; font-size: 18px; line-height: 1.35; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.7em; margin: 10px 0; }
+li { margin: 5px 0; }
+li > p { margin: 5px 0; }
+a { color: var(--link); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+code {
+  background: var(--code-bg); border-radius: 5px; padding: 1px 5px;
+  font: 90% ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+pre {
+  margin: 16px 0; padding: 16px 18px; overflow-x: auto; background: var(--code-bg);
+  border: 1px solid var(--line-soft); border-radius: 10px; line-height: 1.5;
+}
+pre code { padding: 0; background: transparent; font-size: 88%; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 4px solid var(--accent); color: var(--muted); }
+hr { margin: 34px 0; border: 0; border-top: 1px solid var(--line-soft); }
+table { width: 100%; margin: 16px 0; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft); }
+th { background: var(--code-bg); font-weight: 700; }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--code-bg) 48%, transparent); }
+img { max-width: 100%; height: auto; }
+h1, h2, h3 { scroll-margin-top: 20px; }
+@media (max-width: 640px) {
+  .topbar-inner { padding: 10px 16px; gap: 6px 12px; }
+  .brand span { display: none; }
+  .lang { margin-left: 0; }
+  main { padding: 16px 12px 40px; }
+  .page { padding: 24px 20px 34px; border-radius: 12px; }
+  table { display: block; overflow-x: auto; white-space: normal; }
+  th, td { min-width: 150px; }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --surface: #1d2024; --text: #e4e7ea; --muted: #a2adb7;
+    --line: #343a40; --line-soft: #2b3035; --accent: #ff778d;
+    --accent-soft: #3a252b; --link: #81bfff; --code-bg: #252a2f;
+  }
+  .page { box-shadow: 0 14px 40px rgba(0, 0, 0, .22); }
+}
+@media print {
+  body { background: white; color: black; }
+  .topbar { display: none; }
+  main { max-width: none; padding: 0; }
+  .page { border: 0; box-shadow: none; padding: 0; }
+  pre, table { break-inside: avoid; }
+}
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_hu.html">spektrafilm <span>Lightroom Classic dokumentáció</span></a><nav class="tabs" aria-label="Dokumentáció"><a href="help_hu.html">Felhasználói útmutató</a><a href="settings_hu.html">Beállítások</a><a href="expert_hu.html" aria-current="page">Expert útmutató</a></nav><a class="lang" href="expert_en.html" lang="en" title="Váltás angolra">English</a></div></header>
+<main><article class="page">
+<h1 id="spektrafilm-lightroom-classichoz-expert-útmutató">spektrafilm Lightroom Classichoz: Expert útmutató</h1>
+<p><strong>Magyar</strong> · <a href="expert_en.html">English</a></p>
+<p>Haladóknak, fejlesztőknek és hibakeresőknek. Az alapokat a
+<a href="help_hu.html">Felhasználói útmutató</a> írja le, a spektrafilm és a plugin
+működését a README.</p>
+<p>Tartalom:</p>
+<ol>
+<li><a href="#1-architekt%C3%BAra-r%C3%B6viden">Architektúra röviden</a></li>
+<li><a href="#2-futtat%C3%B3k%C3%B6rnyezet-be%C3%A1ll%C3%ADt%C3%A1sok-mapp%C3%A1k">Futtatókörnyezet, beállítások, mappák</a></li>
+<li><a href="#3-spektrafilm-verzi%C3%B3">spektrafilm verzió: rögzített, saját mappa, egyedi forrás</a></li>
+<li><a href="#4-param%C3%A9terek">Paraméterek: fülek, Advanced mező, list-params</a></li>
+<li><a href="#5-bemeneti-m%C3%B3dok-%C3%A9s-sz%C3%ADnkezel%C3%A9s">Bemeneti módok és színkezelés</a></li>
+<li><a href="#6-creative-profile-s%C3%BCt%C3%A9s">Creative profile sütés részletei</a></li>
+<li><a href="#7-a-python-bridge-parancssorb%C3%B3l">A Python bridge parancssorból</a></li>
+<li><a href="#8-json-s%C3%A9m%C3%A1k">JSON sémák</a></li>
+<li><a href="#9-metaadat-%C3%A9s-re-render">Metaadat és Re-render</a></li>
+<li><a href="#10-teljes%C3%ADtm%C3%A9ny-hangol%C3%A1s">Teljesítmény-hangolás</a></li>
+<li><a href="#11-hibakeres%C3%A9s">Hibakeresés</a></li>
+<li><a href="#12-fejleszt%C3%A9s">Fejlesztés: bővítés, fordítás, tesztek</a></li>
+</ol>
+<hr />
+<h2 id="1-architektúra-röviden">1. Architektúra röviden</h2>
+<pre><code>LrC Lua plugin ──(jobs.json / spec.json)──► .cmd/.sh wrapper ──► python sfbridge.py &lt;parancs&gt;
+      ▲                                                            │
+      ├── progress.json  ◄─────────────────────────────────────────┤  (folyamatos)
+      ├── cancel.flag    ─────────────────────────────────────────►│  (megszakítás)
+      └── result.json    ◄─────────────────────────────────────────┘  (végeredmény)
+</code></pre>
+<ul>
+<li>A Lua SDK <code>LrTasks.execute</code> csak exit kódot ad vissza, a stdout nem olvasható
+megbízhatóan. Ezért minden adat fájlon keresztül megy, atomikus írással (<code>*.tmp</code> → átnevezés).</li>
+<li>A wrapper a teljes stdout/stderr kimenetet egy logfájlba irányítja.</li>
+<li>A Lua oldal 0,5 s-onként olvassa a <code>progress.json</code> fájlt, és frissíti a Lightroom
+progress sávját. Ha a felhasználó az „X”-re kattint, létrehozza a <code>cancel.flag</code> fájlt.
+A Python ezt képek között (rendernél) vagy profilok között (sütésnél) figyeli.</li>
+<li>Exit kódok: <code>0</code> = ok vagy megszakítva, <code>1</code> = hiba, <code>2</code> = részleges siker (egyes képek elkészültek).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Fájl</th>
+<th>Szerep</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Info.lua</code></td>
+<td>Menük, metaadat- és Plug-in Manager provider</td>
+</tr>
+<tr>
+<td><code>Menu*.lua</code></td>
+<td>Belépési pontok (az üdvözlő ablak után indulnak)</td>
+</tr>
+<tr>
+<td><code>Dialogs.lua</code>, <code>Params.lua</code></td>
+<td>UI és paraméterdefiníciók</td>
+</tr>
+<tr>
+<td><code>I18n.lua</code>, <code>Help.lua</code>, <code>Welcome.lua</code></td>
+<td>Nyelvek, súgó, első indítás</td>
+</tr>
+<tr>
+<td><code>RenderTask.lua</code>, <code>ProfileTask.lua</code></td>
+<td>A két munkafolyamat</td>
+</tr>
+<tr>
+<td><code>Runtime.lua</code></td>
+<td>uv/venv telepítés, folyamatindítás, progress, logok</td>
+</tr>
+<tr>
+<td><code>JSON.lua</code></td>
+<td>Saját JSON kódoló/dekódoló (Lua 5.1)</td>
+</tr>
+<tr>
+<td><code>bridge/spektrafilm_lr_bridge/</code></td>
+<td>Python oldal: <code>cli</code>, <code>render</code>, <code>adobe_profile</code>, <code>color</code>, <code>params_map</code>, <code>protocol</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-futtatókörnyezet-beállítások-mappák">2. Futtatókörnyezet, beállítások, mappák</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Windows</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adatmappa (venv, uv, ACR3 görbe cache, logok)</td>
+<td><code>%APPDATA%\spektrafilm-lr\</code></td>
+<td><code>~/Library/Application Support/spektrafilm-lr/</code></td>
+</tr>
+<tr>
+<td>Munkamappák (jobs/progress/result, LR export)</td>
+<td><code>%TEMP%\spektrafilm-lr\</code></td>
+<td><code>$TMPDIR/spektrafilm-lr/</code></td>
+</tr>
+<tr>
+<td>Profilok</td>
+<td><code>%APPDATA%\Adobe\CameraRaw\Settings\&lt;csoport&gt;\</code></td>
+<td><code>~/Library/Application Support/Adobe/CameraRaw/Settings/&lt;csoport&gt;/</code></td>
+</tr>
+</tbody>
+</table>
+<p>A Python oldal adatmappáját (ACR3 görbe cache) a <code>SPEKTRAFILM_LR_DATA</code> környezeti változó
+felülírja.</p>
+<p><strong>Plugin preferenciák</strong> (<code>LrPrefs</code>, a Plug-in Managerben állíthatók):</p>
+<table>
+<thead>
+<tr>
+<th>Kulcs</th>
+<th>Jelentés</th>
+<th>Alapérték</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uiLanguage</code></td>
+<td><code>en</code> vagy <code>hu</code></td>
+<td><code>en</code></td>
+</tr>
+<tr>
+<td><code>pythonPath</code></td>
+<td>Saját Python futtatható; ha meg van adva, a kezelt venv helyett ez fut</td>
+<td>üres (kezelt venv)</td>
+</tr>
+<tr>
+<td><code>uvPath</code></td>
+<td>uv futtatható</td>
+<td>automatikus keresés, szükség esetén telepítés</td>
+</tr>
+<tr>
+<td><code>spektrafilmSource</code></td>
+<td>A telepítendő spektrafilm forrása (lásd 3. pont)</td>
+<td>rögzített commit</td>
+</tr>
+<tr>
+<td><code>welcomeShown</code></td>
+<td>Az üdvözlő ablak verziója, amit a felhasználó már látott</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>lastSettings</code>, <code>lastProfileSettings</code>, <code>presets</code></td>
+<td>A dialógusok mentett állapota, JSON</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>A <code>Setup</code> lefutása törli a <code>pythonPath</code> értékét, hogy a kezelt venvet használja.
+Saját Python esetén a Setupot ne futtasd, hanem a saját környezetedbe telepíts:
+<code>pip install -e &lt;spektrafilm&gt;</code>, és állítsd be a <code>pythonPath</code>-t.</p>
+</blockquote>
+<p><strong>Saját Python környezet</strong> (pl. conda):</p>
+<pre><code class="language-powershell">conda create -n sflr python=3.13
+conda activate sflr
+pip install -e C:\git\spektrafilm
+# Plug-in Manager › Python executable: C:\Users\...\envs\sflr\python.exe
+</code></pre>
+<p>A bridge-nek nincs saját függősége a spektrafilmen felül. A <code>sfbridge.py</code> maga teszi a
+<code>bridge/</code> mappát a <code>sys.path</code>-ra.</p>
+<hr />
+<h2 id="3-spektrafilm-verzió">3. spektrafilm verzió</h2>
+<p>A plugin három forrásból tud telepíteni (<code>Runtime.spektrafilmSource()</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Mód</th>
+<th><code>spektrafilmSource</code> értéke</th>
+<th>Mikor használd?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rögzített (alap)</strong></td>
+<td>üres → <code>spektrafilm @ https://github.com/andreavolpato/spektrafilm/archive/&lt;commit&gt;.zip</code></td>
+<td>Stabil, tesztelt működés</td>
+</tr>
+<tr>
+<td><strong>Saját mappa</strong></td>
+<td><code>-e C:\git\spektrafilm</code></td>
+<td>Mindig a saját klónod aktuális kódja fut (<code>git pull</code> után azonnal)</td>
+</tr>
+<tr>
+<td><strong>Egyedi pip forrás</strong></td>
+<td>pl. <code>spektrafilm @ git+https://github.com/andreavolpato/spektrafilm@v0.3.5</code></td>
+<td>Adott tag vagy commit</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A saját mappát a Plug-in Managerben a <strong>Browse spektrafilm folder…</strong> gombbal lehet
+kiválasztani. Az ellenőrzés <code>pyproject.toml</code> fájlt és egy <code>src/spektrafilm/__init__.py</code>
+(vagy lapos <code>spektrafilm/__init__.py</code>) fájlt vár.</li>
+<li>Az <code>-e</code> szerkeszthető telepítés: a venv csak hivatkozik a mappára.</li>
+<li>Újratelepítés (Setup › <em>Reinstall / update</em>) csak akkor kell, ha változtak a függőségek
+(<code>pyproject.toml</code>), vagy ha másik forrásra váltasz.</li>
+<li>A Plug-in Manager <strong>spektrafilm verzió</strong> szakasza, a <em>Setup / check</em> üzenet és a
+<code>doctor</code> kimenete (<code>spektrafilm_path</code>) mutatja, honnan töltődik be ténylegesen a
+csomag.</li>
+</ul>
+<p><strong>Kompatibilitás:</strong> a plugin a spektrafilm következő felületeit használja:</p>
+<ul>
+<li><code>spektrafilm.init_params(film_profile=…, print_profile=…)</code></li>
+<li><code>spektrafilm.simulate(image, params)</code></li>
+<li><code>spektrafilm.utils.io</code>: <code>load_image_oiio</code>, <code>save_image_oiio</code>, <code>read_image_metadata</code>, <code>write_image_metadata</code></li>
+<li><code>spektrafilm.utils.raw_file_processor.load_and_process_raw_file</code></li>
+<li>a <code>data/profiles/*.json</code> fájlok <code>info</code> blokkja (film- és papírlista)</li>
+<li>a <code>RuntimePhotoParams</code> mezőnevei: a 43 UI vezérlő pontozott útvonalai a <code>Params.lua</code> fájlban</li>
+</ul>
+<p>Ha upstreamen ezek közül valami megváltozik:</p>
+<ul>
+<li>egy átnevezett paraméter <code>unknown parameter '…'</code> hibát ad, ilyenkor a <code>Params.lua</code> útvonalát kell javítani;</li>
+<li>egy áthelyezett modul <code>ImportError</code> hibát ad a <code>doctor</code>/render logban.</li>
+</ul>
+<p>Ellenőrzés frissítés után:</p>
+<pre><code class="language-powershell">.venv\Scripts\python.exe -m pytest tests -q   # benne: alapértékek egyezése a spektrafilmmel
+</code></pre>
+<p>A <code>test_param_defs_match_spektrafilm_defaults</code> teszt jelzi, ha upstreamen megváltozott egy alapérték.</p>
+<hr />
+<h2 id="4-paraméterek">4. Paraméterek</h2>
+<h3 id="fülek-43-vezérlő">Fülek (43 vezérlő)</h3>
+<table>
+<thead>
+<tr>
+<th>Fül</th>
+<th>Útvonalak (rövidítve)</th>
+<th>Profilba kerül?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exposure &amp; Print</td>
+<td><code>camera.exposure_compensation_ev</code>, <code>camera.auto_exposure_method</code>, <code>camera.film_format_mm</code>, <code>film_render.density_curve_gamma</code>, <code>enlarger.print_exposure</code>, <code>enlarger.print_exposure_compensation</code>, <code>enlarger.y_filter_shift</code>, <code>enlarger.m_filter_shift</code>, <code>enlarger.preflash_exposure</code>, <code>print_render.density_curves_morph.{active,gamma_factor}</code></td>
+<td>igen (a formátum és a fénymérés kivételével)</td>
+</tr>
+<tr>
+<td>Grain</td>
+<td><code>film_render.grain.{active, sublayers_active, particle_area_um2, blur, blur_dye_clouds_um, n_sub_layers}</code></td>
+<td>nem</td>
+</tr>
+<tr>
+<td>Halation &amp; Glare</td>
+<td><code>film_render.halation.{active, halation_amount, halation_spatial_scale, scatter_amount, scatter_spatial_scale, boost_ev, protect_ev, boost_range}</code>, <code>film_render.glare.{active,percent}</code>, <code>print_render.glare.{active,percent}</code></td>
+<td>nem</td>
+</tr>
+<tr>
+<td>Optics &amp; Chemistry</td>
+<td><code>film_render.dir_couplers.{active,amount}</code>, <code>camera.diffusion_filter.*</code>, <code>enlarger.diffusion_filter.*</code>, <code>camera.lens_blur_um</code>, <code>enlarger.lens_blur</code>, <code>scanner.lens_blur</code>, <code>scanner.{white,black}_correction</code></td>
+<td>csak a DIR csatolók</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A bridge csak az alapértéktől <strong>eltérő</strong> értékeket kapja meg (<code>overrides</code>), így a
+spektrafilm saját, profilfüggő alapértékei érvényesek maradnak.</li>
+<li>A profilsütésnél csak a <code>lut = true</code> jelölésű (pixelenkénti) paraméterek kerülnek át.</li>
+</ul>
+<h3 id="advanced-mező">Advanced mező</h3>
+<p>Bármely <code>RuntimePhotoParams</code> levélmező megadható, soronként vagy <code>;</code>-vel elválasztva:</p>
+<pre><code># megjegyzés
+film_render.grain.particle_area_um2 = 0.5
+film_render.halation.halation_strength = [0.08, 0.02, 0.0]
+io.scan_film = true; enlarger.lens_blur = 0.8
+settings.rgb_to_raw_method = &quot;hanatos2025&quot;
+</code></pre>
+<ul>
+<li>Az értékek JSON-ként értelmeződnek: szám, <code>true</code>/<code>false</code>, lista, <code>&quot;szöveg&quot;</code>. Ami nem
+értelmezhető JSON-ként, az nyers szövegként megy tovább.</li>
+<li>A típus a meglévő alapértékhez igazodik:
+<ul>
+<li>bool: <code>true/false/1/0/yes/no</code>;</li>
+<li>egész szám: csak egész értéket fogad el;</li>
+<li>tuple: azonos hosszú lista kell.</li>
+</ul>
+</li>
+<li>Az Advanced mező értékei <strong>felülírják</strong> a fülek beállításait.</li>
+<li>Tiltott gyökerek: <code>film</code>, <code>print</code>, <code>taps</code>. A filmet és a papírt a General fülön kell választani.</li>
+<li>Hibás útvonal esetén a render képenként hibát ad, a pontos üzenettel.</li>
+</ul>
+<h3 id="teljes-paraméterlista">Teljes paraméterlista</h3>
+<pre><code class="language-powershell">$py = &quot;$env:APPDATA\spektrafilm-lr\venv\Scripts\python.exe&quot;
+&amp; $py &quot;&lt;plugin&gt;\bridge\sfbridge.py&quot; list-params --film kodak_portra_400 --out params.json
+</code></pre>
+<p>A kimenet minden levélmezőhöz tartalmazza az útvonalat, a típust és az alapértéket.</p>
+<hr />
+<h2 id="5-bemeneti-módok-és-színkezelés">5. Bemeneti módok és színkezelés</h2>
+<h3 id="lightroom-render-tiff-mód">Lightroom render (TIFF) mód</h3>
+<ol>
+<li><code>LrExportSession</code>: 16 bites TIFF, ProPhoto RGB, élesítés nélkül, eredeti méret
+(vagy a választott méretarány), teljes metaadattal.</li>
+<li><code>input_transform</code>:
+<ul>
+<li><code>adobe_inverse</code> (alap):
+<ul>
+<li>ProPhoto gamma 1.8 dekódolás;</li>
+<li>az ACR3 tónusgörbe inverze RGBTone módszerrel (a görbe a max/min csatornára hat,
+a középső csatorna megtartja relatív helyzetét);</li>
+<li>skálázás úgy, hogy az Adobe 18,4%-os szürkéje 18,4% jelenetszürke legyen.</li>
+</ul>
+</li>
+<li><code>linear</code>: csak a gamma 1.8 dekódolása. Akkor jó, ha a Developban lineáris/lapos profilt használtál.</li>
+<li><code>none</code>: változatlan bemenet.</li>
+</ul>
+</li>
+<li>A spektrafilm ProPhoto lineáris bemenetet kap. Az auto-expozíció itt alapból <strong>ki</strong> van kapcsolva,
+hogy az LR-ben beállított expozíció számítson.</li>
+</ol>
+<p>Mivel a Developban beállított tónusmódosítások (Highlights, Shadows, Tone Curve, Texture stb.)
+a TIFF-be beégnek, ezek a „jelenet” részévé válnak. A legtisztább bemenethez:
+Adobe Standard profil, minden tónuscsúszka 0, élesítés 0, zajszűrés tetszés szerint.</p>
+<h3 id="eredeti-raw-mód">Eredeti RAW mód</h3>
+<ul>
+<li><code>spektrafilm.utils.raw_file_processor</code> (rawpy/LibRaw) dekódol, lineárisan.</li>
+<li>A fehéregyensúly lehet <code>as_shot</code>, <code>daylight</code> vagy <code>tungsten</code>; lencsekorrekció opcionális.</li>
+<li>A Develop beállítások (vágás, retus, maszkok) <strong>nem</strong> érvényesülnek.</li>
+<li>Az auto-expozíció alapból be van kapcsolva.</li>
+<li>Nem RAW fájlok (JPEG/TIFF/PSD) ebben a módban is automatikusan LR renderrel mennek.</li>
+</ul>
+<h3 id="kimenet">Kimenet</h3>
+<ul>
+<li>Színtér: ProPhoto RGB, Adobe RGB (1998), Display P3, sRGB vagy ITU-R BT.2020.</li>
+<li>A megfelelő átviteli függvénnyel (CCTF) kódolva, 16 bitesen, ICC profillal.</li>
+<li>Az EXIF/IPTC/XMP az eredetiből másolódik, a <code>Xmp.crs.*</code> (Develop) mezők nélkül.</li>
+</ul>
+<hr />
+<h2 id="6-creative-profile-sütés">6. Creative profile sütés</h2>
+<pre><code>Adobe által renderelt ProPhoto γ1.8 rácspont (32³)
+  → γ1.8 dekódolás → ACR3 inverz → × mid-gray erősítés  (= jelenet-lineáris)
+  → spektrafilm simulate() (grain/halation/blur/diffúzió/auto-exp./szkenner-korrekció KI)
+  → ÷ papírfehér → γ1.8 kódolás → uint16
+  → DNG RGBTable (delta az identitáshoz) → zlib → Adobe base85 → crs:Table_&lt;MD5&gt;
+</code></pre>
+<ul>
+<li><strong>Papírfehér-normalizálás</strong>: egy −10…+12 EV-s semleges rámpa maximuma lesz a 100%.
+Így a profil nem „szürkíti” a fehéret.</li>
+<li><strong>Match mid-gray</strong> (alap): olyan bemeneti erősítést keres, amelynél a 18,4%-os
+jelenetszürke L*50-re renderelődik. Így a profil átlagos fényessége megegyezik az
+Adobe Standardéval. Ha kikapcsolod, a film saját sűrűségét látod; ez sokszor sötétebb vagy világosabb.</li>
+<li><strong>XMP jellemzők</strong>:
+<ul>
+<li><code>PresetType=Look</code>, <code>CameraProfile=Adobe Standard</code>;</li>
+<li><code>SupportsSceneReferred=True</code>, <code>SupportsOutputReferred=False</code>, ezért csak RAW-on jelenik meg;</li>
+<li><code>SupportsAmount=True</code> (Amount 0–200%).</li>
+</ul>
+</li>
+<li><strong>Identity profil</strong>: diagnosztika. Változatlan táblát süt. Ha ez nem pontosan
+Adobe Standard kinézetű, a kódolás vagy a telepítés hibás.</li>
+<li>A kódoló bit-pontosan egyezik egy LR-ben validált SpektraLR profillal. A sütött tábla
+átlagos eltérése tőlük ΔE76 ≈ 0,24.</li>
+<li>Az ACR3 görbe nincs a pluginban: első használatkor letöltődik a DNG SDK publikus
+<code>dng_render.cpp</code> fájljából, majd gyorsítótárba kerül. Offline gépre a fájl a
+<code>--curve</code> kapcsolóval vagy a spec <code>curve_source</code> kulcsával adható meg.</li>
+</ul>
+<hr />
+<h2 id="7-a-python-bridge-parancssorból">7. A Python bridge parancssorból</h2>
+<pre><code class="language-powershell">$py = &quot;$env:APPDATA\spektrafilm-lr\venv\Scripts\python.exe&quot;
+$br = &quot;&lt;plugin&gt;\bridge\sfbridge.py&quot;
+
+&amp; $py $br doctor --full                      # verziók, útvonal, próba-szimuláció
+&amp; $py $br list-profiles --out profiles.json  # filmek és papírok
+&amp; $py $br list-params --film kodak_ektar_100
+&amp; $py $br render --jobs jobs.json [--curve dng_render.cpp]
+&amp; $py $br build-profile --spec spec.json
+</code></pre>
+<p>Minden parancs JSON-t ír a stdout-ra, <code>--out</code> megadásával fájlba is.</p>
+<p><strong>Példa: kötegelt render Lightroom nélkül</strong></p>
+<pre><code class="language-json">{
+  &quot;result_file&quot;: &quot;C:/tmp/result.json&quot;,
+  &quot;defaults&quot;: {
+    &quot;input_mode&quot;: &quot;raw&quot;,
+    &quot;raw&quot;: {&quot;white_balance&quot;: &quot;daylight&quot;, &quot;lens_correction&quot;: true},
+    &quot;output_color_space&quot;: &quot;Display P3&quot;,
+    &quot;params&quot;: {&quot;film&quot;: &quot;kodak_portra_400&quot;, &quot;print&quot;: &quot;kodak_endura_premier&quot;,
+               &quot;overrides&quot;: {&quot;film_render.grain.particle_area_um2&quot;: 0.4},
+               &quot;advanced&quot;: &quot;enlarger.y_filter_shift = 3&quot;}
+  },
+  &quot;jobs&quot;: [
+    {&quot;input&quot;: &quot;C:/photos/a.CR3&quot;, &quot;output&quot;: &quot;C:/out/a_portra.tif&quot;},
+    {&quot;input&quot;: &quot;C:/photos/b.NEF&quot;, &quot;output&quot;: &quot;C:/out/b_portra.tif&quot;}
+  ]
+}
+</code></pre>
+<p><strong>Példa: profil saját mappába, telepítés nélkül</strong></p>
+<pre><code class="language-json">{&quot;name&quot;: &quot;Ektar warm&quot;, &quot;group&quot;: &quot;My films&quot;, &quot;output_dir&quot;: &quot;C:/tmp/profiles&quot;,
+ &quot;match_mid_gray&quot;: true, &quot;divisions&quot;: 32,
+ &quot;params&quot;: {&quot;film&quot;: &quot;kodak_ektar_100&quot;, &quot;overrides&quot;: {&quot;enlarger.y_filter_shift&quot;: -4}}}
+</code></pre>
+<hr />
+<h2 id="8-json-sémák">8. JSON sémák</h2>
+<h3 id="jobsjson-render"><code>jobs.json</code> (render)</h3>
+<table>
+<thead>
+<tr>
+<th>Kulcs</th>
+<th>Típus</th>
+<th>Leírás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>progress_file</code>, <code>cancel_file</code>, <code>result_file</code></td>
+<td>útvonal</td>
+<td>Protokollfájlok (opcionális)</td>
+</tr>
+<tr>
+<td><code>defaults</code></td>
+<td>objektum</td>
+<td>Minden jobra érvényes alapértékek</td>
+</tr>
+<tr>
+<td><code>jobs[].input</code></td>
+<td>útvonal</td>
+<td>LR export TIFF vagy eredeti RAW</td>
+</tr>
+<tr>
+<td><code>jobs[].input_mode</code></td>
+<td><code>tiff</code> / <code>raw</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>jobs[].input_transform</code></td>
+<td><code>adobe_inverse</code> / <code>linear</code> / <code>none</code></td>
+<td>Csak <code>tiff</code> módban</td>
+</tr>
+<tr>
+<td><code>jobs[].input_gain_ev</code></td>
+<td>szám</td>
+<td>Bemeneti erősítés EV-ben</td>
+</tr>
+<tr>
+<td><code>jobs[].raw</code></td>
+<td><code>{white_balance, temperature, tint, lens_correction}</code></td>
+<td>Csak <code>raw</code> módban</td>
+</tr>
+<tr>
+<td><code>jobs[].metadata_source</code></td>
+<td>útvonal</td>
+<td>Ahonnan az EXIF/IPTC másolódik</td>
+</tr>
+<tr>
+<td><code>jobs[].output</code></td>
+<td>útvonal</td>
+<td>Cél TIFF</td>
+</tr>
+<tr>
+<td><code>jobs[].output_color_space</code></td>
+<td>szöveg</td>
+<td><code>ProPhoto RGB</code>, <code>Adobe RGB (1998)</code>, <code>sRGB</code>, <code>Display P3</code>, <code>ITU-R BT.2020</code></td>
+</tr>
+<tr>
+<td><code>jobs[].bit_depth</code></td>
+<td>16</td>
+<td></td>
+</tr>
+<tr>
+<td><code>jobs[].params</code></td>
+<td><code>{film, print, overrides, advanced}</code></td>
+<td><code>print</code> lehet üres/null: ilyenkor a film ajánlott papírja</td>
+</tr>
+</tbody>
+</table>
+<p><code>result.json</code>: <code>{&quot;status&quot;: &quot;ok|cancelled|partial|failed|running&quot;, &quot;results&quot;: [{ &quot;ok&quot;, &quot;output&quot;, &quot;seconds&quot; | &quot;error&quot;, &quot;trace&quot; }]}</code></p>
+<h3 id="specjson-build-profile"><code>spec.json</code> (build-profile)</h3>
+<table>
+<thead>
+<tr>
+<th>Kulcs</th>
+<th>Leírás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>profiles[]</code></td>
+<td>Több profil egyszerre; minden elem felülírhatja a felső szintű kulcsokat</td>
+</tr>
+<tr>
+<td><code>name</code>, <code>group</code></td>
+<td>Megjelenő név és csoport a Profile Browserben</td>
+</tr>
+<tr>
+<td><code>output_dir</code></td>
+<td>Alapból a CameraRaw Settings/<code>&lt;group&gt;</code> mappa</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>Mint a rendernél (<code>film</code>, <code>print</code>, <code>overrides</code>, <code>advanced</code>)</td>
+</tr>
+<tr>
+<td><code>match_mid_gray</code></td>
+<td>bool, alapból <code>true</code></td>
+</tr>
+<tr>
+<td><code>identity</code></td>
+<td>bool, diagnosztikai profil</td>
+</tr>
+<tr>
+<td><code>divisions</code></td>
+<td>2–32, alapból 32</td>
+</tr>
+<tr>
+<td><code>curve_source</code></td>
+<td>helyi <code>dng_render.cpp</code></td>
+</tr>
+<tr>
+<td><code>description</code>, <code>copyright</code></td>
+<td>XMP mezők</td>
+</tr>
+</tbody>
+</table>
+<p>Eredmény: <code>results[] = {ok, name, path, fingerprint, white_y, gain_ev, film, divisions}</code>.</p>
+<hr />
+<h2 id="9-metaadat-és-re-render">9. Metaadat és Re-render</h2>
+<table>
+<thead>
+<tr>
+<th>Mező</th>
+<th>Látható</th>
+<th>Tartalom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spektrafilm film</code> (<code>sfFilm</code>)</td>
+<td>igen, kereshető, Library Filterben böngészhető</td>
+<td>a film azonosítója (pl. <code>kodak_portra_400</code>)</td>
+</tr>
+<tr>
+<td><code>spektrafilm source</code> (<code>sfSource</code>)</td>
+<td>igen</td>
+<td>az eredeti fotó katalógus-UUID-ja</td>
+</tr>
+<tr>
+<td><code>sfParams</code></td>
+<td>rejtett</td>
+<td>a teljes beállítás JSON-ban</td>
+</tr>
+</tbody>
+</table>
+<p>A <em>Re-render</em> az <code>sfParams</code> alapján nyitja meg a dialógust, és az eredeti fotóból számol
+újra. Az eredetinek a katalógusban kell lennie (UUID alapján keresi).
+Szűrés filmre: Library Filter › Metadata › <em>spektrafilm film</em>.</p>
+<p>Minden render mellé kerül a TIFF mellé egy <code>&lt;kimeneti név&gt;.sfrecipe.json</code> oldalkártya:</p>
+<pre><code class="language-json">{
+  &quot;format&quot;: &quot;spektrafilm-lr-recipe&quot;, &quot;version&quot;: 1,
+  &quot;plugin&quot;: &quot;0.1.0&quot;, &quot;engine&quot;: &quot;&lt;commit&gt;&quot;, &quot;created&quot;: &quot;2027-01-01 10:00:00&quot;,
+  &quot;source&quot;: { &quot;uuid&quot;: &quot;&lt;katalógus-UUID&gt;&quot;, &quot;path&quot;: &quot;/photos/IMG_0001.CR3&quot; },
+  &quot;settings&quot;: { &quot;film&quot;: &quot;kodak_portra_400&quot;, &quot;print&quot;: &quot;&quot;, &quot;values&quot;: { }, &quot;advanced&quot;: &quot;&quot; }
+}
+</code></pre>
+<p>Az oldalkártya nem tartalmazza a kimeneti mappa beállításait, így hordozható. Ha az
+<code>sfParams</code> hiányzik, a <em>Re-render</em> ebből a fájlból tölti be a beállításokat, és UUID vagy
+útvonal alapján keresi meg a forrást. A film és a papír neve valódi Lightroom-kulcsszóként
+is bekerül (a <code>spektrafilm</code> kulcsszó alá), így a szokásos Library-szűrők és okos
+gyűjtemények működnek rá.</p>
+<p>A Lightroom plugin-SDK-ja nem tud fotót törölni a katalógusból. A <em>Kijelölt render
+cseréje</em> ezért a kijelölt TIFF-et írja felül helyben, megtartva a katalóguselemet; ha a film
+vagy a kimeneti mappa változik, új fájl készül.</p>
+<hr />
+<h2 id="10-teljesítmény-hangolás">10. Teljesítmény-hangolás</h2>
+<ul>
+<li>A Python indulása és az importok ~10 s-ot vesznek igénybe hívásonként.
+<strong>Több képet egyszerre</strong> renderelj: egy hívás dolgozza fel az összeset.</li>
+<li>Az első futás numba JIT fordítása ~70 s, egyszeri. A cache a venvben marad.</li>
+<li>A 25%-os méret kb. 16× kevesebb pixel. Próbához ideális.</li>
+<li>A szemcse (különösen <code>n_sub_layers</code> &gt; 1 és <code>sublayers_active</code>) és a halation a
+legdrágább lépések. Próbánál kapcsold ki őket.</li>
+<li>A memóriaigény nagy, mert a spektrafilm float64-ben számol. Nagyon nagy (50 MP feletti) képeknél több GB RAM is kellhet; ilyenkor használj kisebb kimeneti méretet.</li>
+</ul>
+<hr />
+<h2 id="11-hibakeresés">11. Hibakeresés</h2>
+<table>
+<thead>
+<tr>
+<th>Fájl</th>
+<th>Tartalom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>logs/setup*.log</code></td>
+<td>uv telepítés, venv, pip</td>
+</tr>
+<tr>
+<td><code>logs/render.log</code>, <code>logs/profile.log</code></td>
+<td>A bridge teljes kimenete, Python stack trace</td>
+</tr>
+<tr>
+<td><code>%TEMP%\spektrafilm-lr\&lt;munka&gt;\</code></td>
+<td><code>jobs.json</code>, <code>spec.json</code>, <code>progress.json</code>, <code>result.json</code>, LR export (a művelet végén mindig törlődik)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Egy render kézzel is reprodukálható: írj egy <code>jobs.json</code>-t a 7. pont mintájára, és futtasd: <code>python sfbridge.py render --jobs jobs.json</code>.</li>
+<li><code>doctor --full</code>: ha ez működik, a Python oldal rendben van, a hiba a Lua/LR oldalon keresendő.</li>
+<li>Proxy mögött az uv a <code>HTTPS_PROXY</code> környezeti változót használja.
+Ezt a Lightroom indítása előtt kell beállítani.</li>
+</ul>
+<hr />
+<h2 id="12-fejlesztés">12. Fejlesztés</h2>
+<h3 id="új-vezérlő-hozzáadása">Új vezérlő hozzáadása</h3>
+<ol>
+<li><code>Params.lua</code> › <code>Params.defs</code>: új elem
+<code>{ tab, path, kind = 'number'|'bool'|'choice', min, max, default, digits, lut }</code>.
+A <code>default</code> értéknek egyeznie kell a spektrafilm alapértékével; ezt teszt ellenőrzi.</li>
+<li><code>I18n.lua</code>: <code>p.&lt;path&gt;</code> (felirat) és <code>p.&lt;path&gt;.tip</code> (tooltip) <strong>mindkét</strong> nyelven.</li>
+<li>Teszt: <code>pytest tests -q</code>. Ez ellenőrzi:
+<ul>
+<li>a kulcsok meglétét és a két nyelv egyezését;</li>
+<li>a <code>%</code> helyőrzők egyezését;</li>
+<li>az alapértékek egyezését a spektrafilmmel.</li>
+</ul>
+</li>
+</ol>
+<h3 id="új-nyelv">Új nyelv</h3>
+<ol>
+<li><code>I18n.lua</code>: <code>I18n.LANGUAGES</code> lista bővítése, és <code>S.&lt;kód&gt;</code> tábla a teljes kulcskészlettel.</li>
+<li>Készítsd el vagy fordítsd le a felhasználói, beállítási és Expert útmutatót a
+<code>docs/</code> mappában, vedd fel őket a <code>tools/build_help.py</code> <code>GUIDES</code> táblázatába,
+majd generáld újra a HTML-t.</li>
+</ol>
+<h3 id="súgó-újragenerálása">Súgó újragenerálása</h3>
+<pre><code class="language-powershell">.venv\Scripts\python.exe tools\build_help.py
+</code></pre>
+<p>A build nyelvenként három, egymásból elérhető oldalt készít beágyazott CSS-sel,
+nyelvváltóval és az útmutatók közötti navigációval:</p>
+<ul>
+<li><code>docs/User_guide.md</code> → <code>help/help_en.html</code>;
+<code>docs/Felhasznaloi_utmutato.md</code> → <code>help/help_hu.html</code>;</li>
+<li><code>docs/Settings_guide.md</code> → <code>help/settings_en.html</code>;
+<code>docs/Settings_utmutato.md</code> → <code>help/settings_hu.html</code>;</li>
+<li><code>docs/Expert_guide.md</code> → <code>help/expert_en.html</code>;
+<code>docs/Expert_utmutato.md</code> → <code>help/expert_hu.html</code>.</li>
+</ul>
+<h3 id="tesztek">Tesztek</h3>
+<pre><code class="language-powershell">uv venv --python 3.13
+uv pip install -r requirements-dev.txt      # -e ../spektrafilm
+.venv\Scripts\python.exe -m pytest tests -q
+</code></pre>
+<ul>
+<li><code>tests/test_bridge.py</code>: színmatek (gamma, ACR3 inverz), paraméterleképezés, render,
+profil-kódolás (oda-vissza kódolás, identitás-tábla, kis sütés).</li>
+<li><code>tests/test_help_docs.py</code>: mind a hat HTML-útmutatót legenerálja, és ellenőrzi a
+nyelvüket, a navigációt, a helyi hivatkozásokat és a fejezetazonosítókat.</li>
+<li><code>tests/test_lua_plugin.py</code>: Lua 5.1 a <code>lupa</code> csomaggal, mockolt <code>Lr*</code> modulokkal. Ellenőrzi:
+<ul>
+<li>hogy minden <code>.lua</code> fájl lefordul;</li>
+<li>a JSON round-tripet, a paraméter-specifikációt és az I18n konzisztenciát;</li>
+<li>a forrásmappa-ellenőrzést;</li>
+<li>egy valódi bridge-hívást a generált wrapperen át, szóközös útvonallal.</li>
+</ul>
+</li>
+<li>Ami <strong>nem</strong> tesztelhető automatikusan: maga a Lightroom UI. Ehhez a README kézi
+ellenőrzőlistáját kell végigjárni.</li>
+</ul>
+<h3 id="kiadás">Kiadás</h3>
+<ol>
+<li>Ha más spektrafilm verziót rögzítesz: írd át a <code>Runtime.SPEKTRAFILM_COMMIT</code> értékét, és futtasd a teszteket egy friss venvben.</li>
+<li><code>Info.lua</code> › <code>VERSION</code>.</li>
+<li>A <code>spektrafilm.lrplugin</code> mappát csomagold zipbe. Benne kell lennie a <code>help/</code> és a <code>bridge/</code> mappának;
+a <code>__pycache__</code> mappáknak nem.</li>
+</ol>
+</article></main></body></html>

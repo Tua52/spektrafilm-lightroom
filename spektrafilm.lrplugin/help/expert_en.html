@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>spektrafilm for Lightroom Classic: Expert guide</title><style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f1ed; --surface: #ffffff; --text: #202327; --muted: #606a73;
+  --line: #ded9d0; --line-soft: #ece8e1; --accent: #b30f2b;
+  --accent-soft: #fbe9ec; --link: #095fa8; --code-bg: #f3f1ec;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; color: var(--text); background: var(--bg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar-inner {
+  max-width: 1080px; margin: 0 auto; padding: 12px 24px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
+}
+.brand { color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em; }
+.brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs a, .lang {
+  color: var(--muted); text-decoration: none; font-size: 14px;
+  padding: 5px 10px; border-radius: 999px;
+}
+.tabs a:hover, .lang:hover { color: var(--text); background: var(--code-bg); }
+.tabs a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+.lang { margin-left: auto; border: 1px solid var(--line); font-weight: 600; }
+main { max-width: 960px; margin: 0 auto; padding: 28px 24px 64px; }
+.page {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 34px 42px 46px; box-shadow: 0 12px 34px rgba(28, 24, 18, .055);
+}
+h1 { margin: 0 0 22px; font-size: clamp(27px, 4vw, 36px); line-height: 1.18; letter-spacing: -.025em; }
+h2 {
+  margin: 40px 0 14px; padding-bottom: 7px; border-bottom: 1px solid var(--line-soft);
+  font-size: 23px; line-height: 1.3; letter-spacing: -.01em;
+}
+h3 { margin: 28px 0 10px; font-size: 18px; line-height: 1.35; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.7em; margin: 10px 0; }
+li { margin: 5px 0; }
+li > p { margin: 5px 0; }
+a { color: var(--link); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+code {
+  background: var(--code-bg); border-radius: 5px; padding: 1px 5px;
+  font: 90% ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+pre {
+  margin: 16px 0; padding: 16px 18px; overflow-x: auto; background: var(--code-bg);
+  border: 1px solid var(--line-soft); border-radius: 10px; line-height: 1.5;
+}
+pre code { padding: 0; background: transparent; font-size: 88%; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 4px solid var(--accent); color: var(--muted); }
+hr { margin: 34px 0; border: 0; border-top: 1px solid var(--line-soft); }
+table { width: 100%; margin: 16px 0; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft); }
+th { background: var(--code-bg); font-weight: 700; }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--code-bg) 48%, transparent); }
+img { max-width: 100%; height: auto; }
+h1, h2, h3 { scroll-margin-top: 20px; }
+@media (max-width: 640px) {
+  .topbar-inner { padding: 10px 16px; gap: 6px 12px; }
+  .brand span { display: none; }
+  .lang { margin-left: 0; }
+  main { padding: 16px 12px 40px; }
+  .page { padding: 24px 20px 34px; border-radius: 12px; }
+  table { display: block; overflow-x: auto; white-space: normal; }
+  th, td { min-width: 150px; }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --surface: #1d2024; --text: #e4e7ea; --muted: #a2adb7;
+    --line: #343a40; --line-soft: #2b3035; --accent: #ff778d;
+    --accent-soft: #3a252b; --link: #81bfff; --code-bg: #252a2f;
+  }
+  .page { box-shadow: 0 14px 40px rgba(0, 0, 0, .22); }
+}
+@media print {
+  body { background: white; color: black; }
+  .topbar { display: none; }
+  main { max-width: none; padding: 0; }
+  .page { border: 0; box-shadow: none; padding: 0; }
+  pre, table { break-inside: avoid; }
+}
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html">spektrafilm <span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html">User guide</a><a href="settings_en.html">Settings</a><a href="expert_en.html" aria-current="page">Expert guide</a></nav><a class="lang" href="expert_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
+<main><article class="page">
+<h1 id="spektrafilm-for-lightroom-classic-expert-guide">spektrafilm for Lightroom Classic: Expert guide</h1>
+<p><strong>English</strong> · <a href="expert_hu.html">Magyar</a></p>
+<p>This English guide is for advanced users, developers, and debuggers. The basics are
+covered in the <a href="help_en.html">User guide</a>, the settings in the
+<a href="settings_en.html">Settings guide</a>, and the operation of spektrafilm and the plugin in
+the README.</p>
+<p>Contents:</p>
+<ol>
+<li><a href="#1-architecture-in-brief">Architecture in brief</a></li>
+<li><a href="#2-runtime-settings-folders">Runtime, settings, folders</a></li>
+<li><a href="#3-spektrafilm-version">spektrafilm version: pinned, local folder, custom source</a></li>
+<li><a href="#4-parameters">Parameters: tabs, Advanced field, list-params</a></li>
+<li><a href="#5-input-modes-and-colour-management">Input modes and colour management</a></li>
+<li><a href="#6-creative-profile-baking">Creative profile baking in detail</a></li>
+<li><a href="#7-the-python-bridge-from-the-command-line">The Python bridge from the command line</a></li>
+<li><a href="#8-json-schemas">JSON schemas</a></li>
+<li><a href="#9-metadata-and-re-render">Metadata and Re-render</a></li>
+<li><a href="#10-performance-tuning">Performance tuning</a></li>
+<li><a href="#11-troubleshooting">Troubleshooting</a></li>
+<li><a href="#12-development">Development: extending, translating, testing</a></li>
+</ol>
+<hr />
+<h2 id="1-architecture-in-brief">1. Architecture in brief</h2>
+<pre><code>LrC Lua plugin ──(jobs.json / spec.json)──► .cmd/.sh wrapper ──► python sfbridge.py &lt;command&gt;
+      ▲                                                            │
+      ├── progress.json  ◄─────────────────────────────────────────┤  (continuous)
+      ├── cancel.flag    ─────────────────────────────────────────►│  (cancellation)
+      └── result.json    ◄─────────────────────────────────────────┘  (final result)
+</code></pre>
+<ul>
+<li><code>LrTasks.execute</code> in the Lua SDK only returns an exit code; stdout cannot be read
+reliably. For this reason all data travels through files and is written atomically
+(<code>*.tmp</code> → rename).</li>
+<li>The wrapper redirects the complete stdout/stderr output to a log file.</li>
+<li>Every 0.5 s, the Lua side reads <code>progress.json</code> and updates Lightroom's progress bar.
+If the user clicks &quot;X&quot;, it creates the <code>cancel.flag</code> file. Python checks for this
+between images (during rendering) or between profiles (during baking).</li>
+<li>Exit codes: <code>0</code> = OK or cancelled, <code>1</code> = error, <code>2</code> = partial success (some images completed).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Info.lua</code></td>
+<td>Menus, metadata, and Plug-in Manager provider</td>
+</tr>
+<tr>
+<td><code>Menu*.lua</code></td>
+<td>Entry points (they start after the welcome window)</td>
+</tr>
+<tr>
+<td><code>Dialogs.lua</code>, <code>Params.lua</code></td>
+<td>UI and parameter definitions</td>
+</tr>
+<tr>
+<td><code>I18n.lua</code>, <code>Help.lua</code>, <code>Welcome.lua</code></td>
+<td>Languages, help, first run</td>
+</tr>
+<tr>
+<td><code>RenderTask.lua</code>, <code>ProfileTask.lua</code></td>
+<td>The two workflows</td>
+</tr>
+<tr>
+<td><code>Runtime.lua</code></td>
+<td>uv/venv installation, process launching, progress, logs</td>
+</tr>
+<tr>
+<td><code>JSON.lua</code></td>
+<td>Custom JSON encoder/decoder (Lua 5.1)</td>
+</tr>
+<tr>
+<td><code>bridge/spektrafilm_lr_bridge/</code></td>
+<td>Python side: <code>cli</code>, <code>render</code>, <code>adobe_profile</code>, <code>color</code>, <code>params_map</code>, <code>protocol</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-runtime-settings-folders">2. Runtime, settings, folders</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Windows</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data folder (venv, uv, ACR3 curve cache, logs)</td>
+<td><code>%APPDATA%\spektrafilm-lr\</code></td>
+<td><code>~/Library/Application Support/spektrafilm-lr/</code></td>
+</tr>
+<tr>
+<td>Working folders (jobs/progress/result, LR export)</td>
+<td><code>%TEMP%\spektrafilm-lr\</code></td>
+<td><code>$TMPDIR/spektrafilm-lr/</code></td>
+</tr>
+<tr>
+<td>Profiles</td>
+<td><code>%APPDATA%\Adobe\CameraRaw\Settings\&lt;group&gt;\</code></td>
+<td><code>~/Library/Application Support/Adobe/CameraRaw/Settings/&lt;group&gt;/</code></td>
+</tr>
+</tbody>
+</table>
+<p>The <code>SPEKTRAFILM_LR_DATA</code> environment variable overrides the Python side's data folder
+(the ACR3 curve cache).</p>
+<p><strong>Plugin preferences</strong> (<code>LrPrefs</code>; these can be set in the Plug-in Manager):</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uiLanguage</code></td>
+<td><code>en</code> or <code>hu</code></td>
+<td><code>en</code></td>
+</tr>
+<tr>
+<td><code>pythonPath</code></td>
+<td>Custom Python executable; if set, it is used instead of the managed venv</td>
+<td>empty (managed venv)</td>
+</tr>
+<tr>
+<td><code>uvPath</code></td>
+<td>uv executable</td>
+<td>auto-detected, installed if needed</td>
+</tr>
+<tr>
+<td><code>spektrafilmSource</code></td>
+<td>Source of the spektrafilm package to install (see section 3)</td>
+<td>pinned commit</td>
+</tr>
+<tr>
+<td><code>welcomeShown</code></td>
+<td>Version of the welcome window the user has already seen</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>lastSettings</code>, <code>lastProfileSettings</code>, <code>presets</code></td>
+<td>Saved state of the dialogs, JSON</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Running <code>Setup</code> deletes the value of <code>pythonPath</code> so that the managed venv is used.
+If you use your own Python, do not run Setup. Instead, install into your own environment:
+<code>pip install -e &lt;spektrafilm&gt;</code>, and set <code>pythonPath</code>.</p>
+</blockquote>
+<p><strong>Custom Python environment</strong> (e.g. conda):</p>
+<pre><code class="language-powershell">conda create -n sflr python=3.13
+conda activate sflr
+pip install -e C:\git\spektrafilm
+# Plug-in Manager › Python executable: C:\Users\...\envs\sflr\python.exe
+</code></pre>
+<p>The bridge has no dependencies of its own beyond spektrafilm. <code>sfbridge.py</code> itself adds
+the <code>bridge/</code> folder to <code>sys.path</code>.</p>
+<hr />
+<h2 id="3-spektrafilm-version">3. spektrafilm version</h2>
+<p>The plugin can install spektrafilm from three sources (<code>Runtime.spektrafilmSource()</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th><code>spektrafilmSource</code> value</th>
+<th>When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pinned (default)</strong></td>
+<td>empty → <code>spektrafilm @ https://github.com/andreavolpato/spektrafilm/archive/&lt;commit&gt;.zip</code></td>
+<td>Stable, tested behaviour</td>
+</tr>
+<tr>
+<td><strong>Local folder</strong></td>
+<td><code>-e C:\git\spektrafilm</code></td>
+<td>Always runs the current code from your own clone (immediately after <code>git pull</code>)</td>
+</tr>
+<tr>
+<td><strong>Custom pip source</strong></td>
+<td>e.g. <code>spektrafilm @ git+https://github.com/andreavolpato/spektrafilm@v0.3.5</code></td>
+<td>A specific tag or commit</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Select the local folder in the Plug-in Manager with the <strong>Browse spektrafilm folder…</strong>
+button. Validation expects a <code>pyproject.toml</code> file and an
+<code>src/spektrafilm/__init__.py</code> (or a flat <code>spektrafilm/__init__.py</code>) file.</li>
+<li><code>-e</code> is an editable install: the venv only references the folder.</li>
+<li>Reinstalling (Setup › <em>Reinstall / update</em>) is only needed if the dependencies
+(<code>pyproject.toml</code>) changed, or if you switch to another source.</li>
+<li>The <strong>spektrafilm version</strong> section of the Plug-in Manager, the <em>Setup / check</em>
+message, and the <code>doctor</code> output (<code>spektrafilm_path</code>) show where the package is
+actually loaded from.</li>
+</ul>
+<p><strong>Compatibility:</strong> the plugin uses the following spektrafilm APIs:</p>
+<ul>
+<li><code>spektrafilm.init_params(film_profile=…, print_profile=…)</code></li>
+<li><code>spektrafilm.simulate(image, params)</code></li>
+<li><code>spektrafilm.utils.io</code>: <code>load_image_oiio</code>, <code>save_image_oiio</code>, <code>read_image_metadata</code>, <code>write_image_metadata</code></li>
+<li><code>spektrafilm.utils.raw_file_processor.load_and_process_raw_file</code></li>
+<li>the <code>info</code> block of the <code>data/profiles/*.json</code> files (list of films and papers)</li>
+<li>the <code>RuntimePhotoParams</code> field names: the dotted paths of the 43 UI controls in
+<code>Params.lua</code></li>
+</ul>
+<p>If any of these change upstream:</p>
+<ul>
+<li>a renamed parameter produces an <code>unknown parameter '…'</code> error; in that case the path
+in <code>Params.lua</code> needs to be fixed;</li>
+<li>a moved module produces an <code>ImportError</code> in the <code>doctor</code>/render log.</li>
+</ul>
+<p>Check after an update:</p>
+<pre><code class="language-powershell">.venv\Scripts\python.exe -m pytest tests -q   # includes: defaults match spektrafilm
+</code></pre>
+<p>The <code>test_param_defs_match_spektrafilm_defaults</code> test reports if a default changes upstream.</p>
+<hr />
+<h2 id="4-parameters">4. Parameters</h2>
+<h3 id="tabs-43-controls">Tabs (43 controls)</h3>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Paths (abbreviated)</th>
+<th>Included in profile?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exposure &amp; Print</td>
+<td><code>camera.exposure_compensation_ev</code>, <code>camera.auto_exposure_method</code>, <code>camera.film_format_mm</code>, <code>film_render.density_curve_gamma</code>, <code>enlarger.print_exposure</code>, <code>enlarger.print_exposure_compensation</code>, <code>enlarger.y_filter_shift</code>, <code>enlarger.m_filter_shift</code>, <code>enlarger.preflash_exposure</code>, <code>print_render.density_curves_morph.{active,gamma_factor}</code></td>
+<td>yes (except film format and metering method)</td>
+</tr>
+<tr>
+<td>Grain</td>
+<td><code>film_render.grain.{active, sublayers_active, particle_area_um2, blur, blur_dye_clouds_um, n_sub_layers}</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td>Halation &amp; Glare</td>
+<td><code>film_render.halation.{active, halation_amount, halation_spatial_scale, scatter_amount, scatter_spatial_scale, boost_ev, protect_ev, boost_range}</code>, <code>film_render.glare.{active,percent}</code>, <code>print_render.glare.{active,percent}</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td>Optics &amp; Chemistry</td>
+<td><code>film_render.dir_couplers.{active,amount}</code>, <code>camera.diffusion_filter.*</code>, <code>enlarger.diffusion_filter.*</code>, <code>camera.lens_blur_um</code>, <code>enlarger.lens_blur</code>, <code>scanner.lens_blur</code>, <code>scanner.{white,black}_correction</code></td>
+<td>only the DIR couplers</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The bridge only receives values that <strong>differ</strong> from the default (<code>overrides</code>), so
+spektrafilm's own, profile-dependent defaults remain in effect.</li>
+<li>During profile baking, only parameters marked <code>lut = true</code> (per-pixel) are carried over.</li>
+</ul>
+<h3 id="advanced-field">Advanced field</h3>
+<p>Any <code>RuntimePhotoParams</code> leaf field can be specified, one per line or separated by <code>;</code>:</p>
+<pre><code># comment
+film_render.grain.particle_area_um2 = 0.5
+film_render.halation.halation_strength = [0.08, 0.02, 0.0]
+io.scan_film = true; enlarger.lens_blur = 0.8
+settings.rgb_to_raw_method = &quot;hanatos2025&quot;
+</code></pre>
+<ul>
+<li>Values are parsed as JSON: a number, <code>true</code>/<code>false</code>, a list, <code>&quot;text&quot;</code>. Anything that
+cannot be parsed as JSON is passed through as raw text.</li>
+<li>The type follows the existing default:
+<ul>
+<li>bool: <code>true/false/1/0/yes/no</code>;</li>
+<li>integer: only integer values are accepted;</li>
+<li>tuple: a list of the same length is required.</li>
+</ul>
+</li>
+<li>Values in the Advanced field <strong>override</strong> the settings on the tabs.</li>
+<li>Forbidden roots: <code>film</code>, <code>print</code>, <code>taps</code>. The film and paper must be selected on the
+General tab.</li>
+<li>With an invalid path, the render reports an error for each image, with the exact message.</li>
+</ul>
+<h3 id="full-parameter-list">Full parameter list</h3>
+<pre><code class="language-powershell">$py = &quot;$env:APPDATA\spektrafilm-lr\venv\Scripts\python.exe&quot;
+&amp; $py &quot;&lt;plugin&gt;\bridge\sfbridge.py&quot; list-params --film kodak_portra_400 --out params.json
+</code></pre>
+<p>The output includes the path, type, and default value for every leaf field.</p>
+<hr />
+<h2 id="5-input-modes-and-colour-management">5. Input modes and colour management</h2>
+<h3 id="lightroom-render-tiff-mode">Lightroom render (TIFF) mode</h3>
+<ol>
+<li><code>LrExportSession</code>: 16-bit TIFF, ProPhoto RGB, no sharpening, original size
+(or the selected size ratio), with full metadata.</li>
+<li><code>input_transform</code>:
+<ul>
+<li><code>adobe_inverse</code> (default):
+<ul>
+<li>ProPhoto gamma 1.8 decoding;</li>
+<li>inversion of the ACR3 tone curve using the RGBTone method (the curve acts on the
+max/min channels, while the middle channel keeps its relative position);</li>
+<li>scaling so that Adobe's 18.4% grey becomes 18.4% scene grey.</li>
+</ul>
+</li>
+<li><code>linear</code>: only gamma 1.8 decoding. This is a good choice if you used a
+linear/flat profile in Develop.</li>
+<li><code>none</code>: the input is unchanged.</li>
+</ul>
+</li>
+<li>spektrafilm receives linear ProPhoto input. Auto exposure is <strong>off</strong> by default here,
+so that the exposure set in LR counts.</li>
+</ol>
+<p>Because tone adjustments made in Develop (Highlights, Shadows, Tone Curve, Texture, etc.)
+are baked into the TIFF, they become part of the &quot;scene&quot;. For the cleanest input:
+Adobe Standard profile, all tone sliders at 0, sharpening 0, noise reduction as you prefer.</p>
+<h3 id="original-raw-mode">Original RAW mode</h3>
+<ul>
+<li><code>spektrafilm.utils.raw_file_processor</code> (rawpy/LibRaw) decodes the file linearly.</li>
+<li>White balance can be <code>as_shot</code>, <code>daylight</code>, or <code>tungsten</code>; lens correction is optional.</li>
+<li>Develop settings (crop, retouching, masks) do <strong>not</strong> apply.</li>
+<li>Auto exposure is on by default.</li>
+<li>Non-RAW files (JPEG/TIFF/PSD) automatically go through the LR render in this mode too.</li>
+</ul>
+<h3 id="output">Output</h3>
+<ul>
+<li>Colour space: ProPhoto RGB, Adobe RGB (1998), Display P3, sRGB, or ITU-R BT.2020.</li>
+<li>Encoded with the corresponding transfer function (CCTF), at 16 bits, with an ICC profile.</li>
+<li>EXIF/IPTC/XMP is copied from the original, without the <code>Xmp.crs.*</code> (Develop) fields.</li>
+</ul>
+<hr />
+<h2 id="6-creative-profile-baking">6. Creative profile baking</h2>
+<pre><code>Adobe-rendered ProPhoto γ1.8 grid point (32³)
+  → γ1.8 decoding → ACR3 inverse → × mid-gray gain  (= scene-linear)
+  → spektrafilm simulate() (grain/halation/blur/diffusion/auto-exp./scanner correction OFF)
+  → ÷ paper white → γ1.8 encoding → uint16
+  → DNG RGBTable (delta relative to identity) → zlib → Adobe base85 → crs:Table_&lt;MD5&gt;
+</code></pre>
+<ul>
+<li><strong>Paper white normalization</strong>: the maximum of a neutral ramp from −10…+12 EV becomes
+100%. This way the profile does not make whites grey.</li>
+<li><strong>Match mid-gray</strong> (default): finds the input gain at which an 18.4% scene grey renders
+to L*50. This way the profile's average brightness matches Adobe Standard. If you
+disable it, you see the film's own density; this is often darker or lighter.</li>
+<li><strong>XMP properties</strong>:
+<ul>
+<li><code>PresetType=Look</code>, <code>CameraProfile=Adobe Standard</code>;</li>
+<li><code>SupportsSceneReferred=True</code>, <code>SupportsOutputReferred=False</code>, so it only appears on RAW;</li>
+<li><code>SupportsAmount=True</code> (Amount 0–200%).</li>
+</ul>
+</li>
+<li><strong>Identity profile</strong>: a diagnostic. It bakes an unchanged table. If it does not look
+exactly like Adobe Standard, the encoding or the installation is faulty.</li>
+<li>The encoder matches an LR-validated SpektraLR profile bit for bit. The baked table's
+average difference from those profiles is ΔE76 ≈ 0.24.</li>
+<li>The ACR3 curve is not included in the plugin: on first use it is downloaded from the
+public <code>dng_render.cpp</code> file of the DNG SDK, then cached. For an offline machine, the
+file can be supplied with the <code>--curve</code> switch or the <code>curve_source</code> key in the spec.</li>
+</ul>
+<hr />
+<h2 id="7-the-python-bridge-from-the-command-line">7. The Python bridge from the command line</h2>
+<pre><code class="language-powershell">$py = &quot;$env:APPDATA\spektrafilm-lr\venv\Scripts\python.exe&quot;
+$br = &quot;&lt;plugin&gt;\bridge\sfbridge.py&quot;
+
+&amp; $py $br doctor --full                      # versions, path, trial simulation
+&amp; $py $br list-profiles --out profiles.json  # films and papers
+&amp; $py $br list-params --film kodak_ektar_100
+&amp; $py $br render --jobs jobs.json [--curve dng_render.cpp]
+&amp; $py $br build-profile --spec spec.json
+</code></pre>
+<p>Every command writes JSON to stdout, and also to a file if <code>--out</code> is specified.</p>
+<p><strong>Example: batch render without Lightroom</strong></p>
+<pre><code class="language-json">{
+  &quot;result_file&quot;: &quot;C:/tmp/result.json&quot;,
+  &quot;defaults&quot;: {
+    &quot;input_mode&quot;: &quot;raw&quot;,
+    &quot;raw&quot;: {&quot;white_balance&quot;: &quot;daylight&quot;, &quot;lens_correction&quot;: true},
+    &quot;output_color_space&quot;: &quot;Display P3&quot;,
+    &quot;params&quot;: {&quot;film&quot;: &quot;kodak_portra_400&quot;, &quot;print&quot;: &quot;kodak_endura_premier&quot;,
+               &quot;overrides&quot;: {&quot;film_render.grain.particle_area_um2&quot;: 0.4},
+               &quot;advanced&quot;: &quot;enlarger.y_filter_shift = 3&quot;}
+  },
+  &quot;jobs&quot;: [
+    {&quot;input&quot;: &quot;C:/photos/a.CR3&quot;, &quot;output&quot;: &quot;C:/out/a_portra.tif&quot;},
+    {&quot;input&quot;: &quot;C:/photos/b.NEF&quot;, &quot;output&quot;: &quot;C:/out/b_portra.tif&quot;}
+  ]
+}
+</code></pre>
+<p><strong>Example: profile to a custom folder, without installing it</strong></p>
+<pre><code class="language-json">{&quot;name&quot;: &quot;Ektar warm&quot;, &quot;group&quot;: &quot;My films&quot;, &quot;output_dir&quot;: &quot;C:/tmp/profiles&quot;,
+ &quot;match_mid_gray&quot;: true, &quot;divisions&quot;: 32,
+ &quot;params&quot;: {&quot;film&quot;: &quot;kodak_ektar_100&quot;, &quot;overrides&quot;: {&quot;enlarger.y_filter_shift&quot;: -4}}}
+</code></pre>
+<hr />
+<h2 id="8-json-schemas">8. JSON schemas</h2>
+<h3 id="jobsjson-render"><code>jobs.json</code> (render)</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>progress_file</code>, <code>cancel_file</code>, <code>result_file</code></td>
+<td>path</td>
+<td>Protocol files (optional)</td>
+</tr>
+<tr>
+<td><code>defaults</code></td>
+<td>object</td>
+<td>Defaults that apply to every job</td>
+</tr>
+<tr>
+<td><code>jobs[].input</code></td>
+<td>path</td>
+<td>LR-exported TIFF or original RAW</td>
+</tr>
+<tr>
+<td><code>jobs[].input_mode</code></td>
+<td><code>tiff</code> / <code>raw</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>jobs[].input_transform</code></td>
+<td><code>adobe_inverse</code> / <code>linear</code> / <code>none</code></td>
+<td><code>tiff</code> mode only</td>
+</tr>
+<tr>
+<td><code>jobs[].input_gain_ev</code></td>
+<td>number</td>
+<td>Input gain in EV</td>
+</tr>
+<tr>
+<td><code>jobs[].raw</code></td>
+<td><code>{white_balance, temperature, tint, lens_correction}</code></td>
+<td><code>raw</code> mode only</td>
+</tr>
+<tr>
+<td><code>jobs[].metadata_source</code></td>
+<td>path</td>
+<td>Where EXIF/IPTC is copied from</td>
+</tr>
+<tr>
+<td><code>jobs[].output</code></td>
+<td>path</td>
+<td>Destination TIFF</td>
+</tr>
+<tr>
+<td><code>jobs[].output_color_space</code></td>
+<td>string</td>
+<td><code>ProPhoto RGB</code>, <code>Adobe RGB (1998)</code>, <code>sRGB</code>, <code>Display P3</code>, <code>ITU-R BT.2020</code></td>
+</tr>
+<tr>
+<td><code>jobs[].bit_depth</code></td>
+<td>16</td>
+<td></td>
+</tr>
+<tr>
+<td><code>jobs[].params</code></td>
+<td><code>{film, print, overrides, advanced}</code></td>
+<td><code>print</code> may be empty/null; in that case the film's recommended paper is used</td>
+</tr>
+</tbody>
+</table>
+<p><code>result.json</code>: <code>{&quot;status&quot;: &quot;ok|cancelled|partial|failed|running&quot;, &quot;results&quot;: [{ &quot;ok&quot;, &quot;output&quot;, &quot;seconds&quot; | &quot;error&quot;, &quot;trace&quot; }]}</code></p>
+<h3 id="specjson-build-profile"><code>spec.json</code> (build-profile)</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>profiles[]</code></td>
+<td>Multiple profiles at once; each entry can override the top-level keys</td>
+</tr>
+<tr>
+<td><code>name</code>, <code>group</code></td>
+<td>Display name and group in the Profile Browser</td>
+</tr>
+<tr>
+<td><code>output_dir</code></td>
+<td>By default, the CameraRaw Settings/<code>&lt;group&gt;</code> folder</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>Same as for rendering (<code>film</code>, <code>print</code>, <code>overrides</code>, <code>advanced</code>)</td>
+</tr>
+<tr>
+<td><code>match_mid_gray</code></td>
+<td>bool, <code>true</code> by default</td>
+</tr>
+<tr>
+<td><code>identity</code></td>
+<td>bool, diagnostic profile</td>
+</tr>
+<tr>
+<td><code>divisions</code></td>
+<td>2–32, 32 by default</td>
+</tr>
+<tr>
+<td><code>curve_source</code></td>
+<td>local <code>dng_render.cpp</code></td>
+</tr>
+<tr>
+<td><code>description</code>, <code>copyright</code></td>
+<td>XMP fields</td>
+</tr>
+</tbody>
+</table>
+<p>Result: <code>results[] = {ok, name, path, fingerprint, white_y, gain_ev, film, divisions}</code>.</p>
+<hr />
+<h2 id="9-metadata-and-re-render">9. Metadata and Re-render</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Visible</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spektrafilm film</code> (<code>sfFilm</code>)</td>
+<td>yes, searchable, browsable in the Library Filter</td>
+<td>the film identifier (e.g. <code>kodak_portra_400</code>)</td>
+</tr>
+<tr>
+<td><code>spektrafilm source</code> (<code>sfSource</code>)</td>
+<td>yes</td>
+<td>the catalog UUID of the original photo</td>
+</tr>
+<tr>
+<td><code>sfParams</code></td>
+<td>hidden</td>
+<td>the complete settings as JSON</td>
+</tr>
+</tbody>
+</table>
+<p><em>Re-render</em> opens the dialog based on <code>sfParams</code> and recalculates from the original
+photo. The original must be in the catalog (it is found by UUID).
+Filter by film: Library Filter › Metadata › <em>spektrafilm film</em>.</p>
+<p>Every render also writes a <code>&lt;output name&gt;.sfrecipe.json</code> sidecar next to the TIFF:</p>
+<pre><code class="language-json">{
+  &quot;format&quot;: &quot;spektrafilm-lr-recipe&quot;, &quot;version&quot;: 1,
+  &quot;plugin&quot;: &quot;0.1.0&quot;, &quot;engine&quot;: &quot;&lt;commit&gt;&quot;, &quot;created&quot;: &quot;2027-01-01 10:00:00&quot;,
+  &quot;source&quot;: { &quot;uuid&quot;: &quot;&lt;catalog UUID&gt;&quot;, &quot;path&quot;: &quot;/photos/IMG_0001.CR3&quot; },
+  &quot;settings&quot;: { &quot;film&quot;: &quot;kodak_portra_400&quot;, &quot;print&quot;: &quot;&quot;, &quot;values&quot;: { }, &quot;advanced&quot;: &quot;&quot; }
+}
+</code></pre>
+<p>The sidecar is written without output-destination options, so it is portable. When
+<code>sfParams</code> is missing, <em>Re-render</em> falls back to this file and finds the source by UUID or
+by path. The film/paper names are additionally added as real Lightroom keywords (child
+keywords under <code>spektrafilm</code>), so normal Library filters and smart collections work.</p>
+<p>Lightroom's plugin SDK cannot remove photos from the catalog. <em>Replace the selected render</em>
+therefore overwrites the selected TIFF in place and keeps its catalog entry; when the film
+or the output folder changes, a new file is created instead.</p>
+<hr />
+<h2 id="10-performance-tuning">10. Performance tuning</h2>
+<ul>
+<li>Starting Python and the imports take ~10 s per call.
+<strong>Render multiple images at once</strong>: one call processes all of them.</li>
+<li>On the first run, numba JIT compilation takes ~70 s; this happens only once. The cache
+stays in the venv.</li>
+<li>25% size has about 16× fewer pixels. Ideal for a try-out.</li>
+<li>Grain (especially <code>n_sub_layers</code> &gt; 1 and <code>sublayers_active</code>) and halation are the most
+expensive steps. Turn them off for try-outs.</li>
+<li>Memory usage is high because spektrafilm computes in float64. Very large images (above
+50 MP) may need several GB of RAM; in that case, use a smaller output size.</li>
+</ul>
+<hr />
+<h2 id="11-troubleshooting">11. Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>logs/setup*.log</code></td>
+<td>uv installation, venv, pip</td>
+</tr>
+<tr>
+<td><code>logs/render.log</code>, <code>logs/profile.log</code></td>
+<td>Complete bridge output, Python stack trace</td>
+</tr>
+<tr>
+<td><code>%TEMP%\spektrafilm-lr\&lt;job&gt;\</code></td>
+<td><code>jobs.json</code>, <code>spec.json</code>, <code>progress.json</code>, <code>result.json</code>, LR export (always deleted at the end of the operation)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A render can be reproduced manually: write a <code>jobs.json</code> following the example in
+section 7, and run: <code>python sfbridge.py render --jobs jobs.json</code>.</li>
+<li><code>doctor --full</code>: if this works, the Python side is fine, and the error is on the Lua/LR side.</li>
+<li>Behind a proxy, uv uses the <code>HTTPS_PROXY</code> environment variable.
+It must be set before starting Lightroom.</li>
+</ul>
+<hr />
+<h2 id="12-development">12. Development</h2>
+<h3 id="adding-a-new-control">Adding a new control</h3>
+<ol>
+<li><code>Params.lua</code> › <code>Params.defs</code>: a new entry
+<code>{ tab, path, kind = 'number'|'bool'|'choice', min, max, default, digits, lut }</code>.
+The <code>default</code> value must match spektrafilm's default; a test checks this.</li>
+<li><code>I18n.lua</code>: <code>p.&lt;path&gt;</code> (label) and <code>p.&lt;path&gt;.tip</code> (tooltip) in <strong>both</strong> languages.</li>
+<li>Test: <code>pytest tests -q</code>. This checks:
+<ul>
+<li>that the keys exist and that the two languages match;</li>
+<li>that the <code>%</code> placeholders match;</li>
+<li>that the defaults match spektrafilm's.</li>
+</ul>
+</li>
+</ol>
+<h3 id="adding-a-new-language">Adding a new language</h3>
+<ol>
+<li><code>I18n.lua</code>: extend the <code>I18n.LANGUAGES</code> list, and add an <code>S.&lt;code&gt;</code> table with the
+complete key set.</li>
+<li>Create or translate the user, settings, and expert guides under <code>docs/</code>, add them
+to <code>GUIDES</code> in <code>tools/build_help.py</code>, and regenerate the HTML.</li>
+</ol>
+<h3 id="regenerating-the-help">Regenerating the help</h3>
+<pre><code class="language-powershell">.venv\Scripts\python.exe tools\build_help.py
+</code></pre>
+<p>The build creates three linked pages per language, with embedded CSS, language
+switching, and navigation between guides:</p>
+<ul>
+<li><code>docs/User_guide.md</code> → <code>help/help_en.html</code>;
+<code>docs/Felhasznaloi_utmutato.md</code> → <code>help/help_hu.html</code>;</li>
+<li><code>docs/Settings_guide.md</code> → <code>help/settings_en.html</code>;
+<code>docs/Settings_utmutato.md</code> → <code>help/settings_hu.html</code>;</li>
+<li><code>docs/Expert_guide.md</code> → <code>help/expert_en.html</code>;
+<code>docs/Expert_utmutato.md</code> → <code>help/expert_hu.html</code>.</li>
+</ul>
+<h3 id="tests">Tests</h3>
+<pre><code class="language-powershell">uv venv --python 3.13
+uv pip install -r requirements-dev.txt      # -e ../spektrafilm
+.venv\Scripts\python.exe -m pytest tests -q
+</code></pre>
+<ul>
+<li><code>tests/test_bridge.py</code>: colour maths (gamma, ACR3 inverse), parameter mapping, render,
+profile encoding (round-trip encoding, identity table, small bake).</li>
+<li><code>tests/test_help_docs.py</code>: builds all six HTML guides and checks their language,
+navigation, local links, and heading anchors.</li>
+<li><code>tests/test_lua_plugin.py</code>: Lua 5.1 with the <code>lupa</code> package, with mocked <code>Lr*</code> modules.
+It checks:
+<ul>
+<li>that every <code>.lua</code> file compiles;</li>
+<li>the JSON round-trip, the parameter spec, and I18n consistency;</li>
+<li>source-folder validation;</li>
+<li>a real bridge call through the generated wrapper, with a path containing spaces.</li>
+</ul>
+</li>
+<li>What <strong>cannot</strong> be tested automatically: the Lightroom UI itself. For that, walk through
+the README's manual checklist.</li>
+</ul>
+<h3 id="release">Release</h3>
+<ol>
+<li>If you pin a different spektrafilm version: change the value of
+<code>Runtime.SPEKTRAFILM_COMMIT</code>, and run the tests in a fresh venv.</li>
+<li><code>Info.lua</code> › <code>VERSION</code>.</li>
+<li>Zip the <code>spektrafilm.lrplugin</code> folder. It must contain the <code>help/</code> and <code>bridge/</code> folders;
+it must not contain <code>__pycache__</code> folders.</li>
+</ol>
+</article></main></body></html>
