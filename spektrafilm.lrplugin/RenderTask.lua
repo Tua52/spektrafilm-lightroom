@@ -381,6 +381,7 @@ local function run(context, items, settings, opts)
                     output = jobOutput,
                     output_color_space = settings.outputColorSpace,
                     bit_depth = 16,
+                    render_profile = settings.renderProfile or 'balanced',
                     params = Params.jobSpec(settings, it.useRaw == true),
                 }
                 it.jobId = tostring(i)

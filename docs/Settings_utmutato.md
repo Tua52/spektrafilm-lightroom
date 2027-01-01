@@ -3,17 +3,19 @@
 **Magyar** · [English](Settings_guide.md)
 
 Ez az útmutató a **File › Plug-in Manager › spektrafilm** ablak minden vezérlőjét
-elmagyarázza. Az első szakaszok a bővítmény részei, az utolsó kettő a Lightroom saját
-területe. A mindennapi használathoz lásd a [felhasználói útmutatót](Felhasznaloi_utmutato.md),
-a belső működéshez és a parancssoros munkafolyamatokhoz az
-[Expert útmutatót](Expert_utmutato.md).
+elmagyarázza. A bővítmény vezérlői öt összecsukható szakaszra oszlanak: a tömör
+**spektrafilm** fejléc, a **Profilcsomagok**, a **Spektrafilm-motor**, a
+**Speciális beállítások** és a **Plugin információi**. Az ezután következő szakaszok a
+Lightroom saját területei. A mindennapi használathoz lásd a
+[felhasználói útmutatót](Felhasznaloi_utmutato.md), a belső működéshez és a
+parancssoros munkafolyamatokhoz az [Expert útmutatót](Expert_utmutato.md).
 
 Tartalom:
 
 1. [Egy pillantás alatt](#1-egy-pillantás-alatt)
-2. [Futtatókörnyezet vezérlői](#2-futtatókörnyezet-vezérlői)
-3. [A spektrafilm verziója és forrása](#3-a-spektrafilm-verziója-és-forrása)
-4. [Szakértői beállítások](#4-szakértői-beállítások)
+2. [Fejléc és profilcsomagok](#2-fejléc-és-profilcsomagok)
+3. [Spektrafilm-motor](#3-spektrafilm-motor)
+4. [Speciális beállítások és plugin információk](#4-speciális-beállítások-és-plugin-információk)
 5. [Status: a Lightroom bővítményadatai](#5-status-a-lightroom-bővítményadatai)
 6. [Plug-in Author Tools](#6-plug-in-author-tools)
 7. [Melyik mappa melyik?](#7-melyik-mappa-melyik)
@@ -25,15 +27,17 @@ Tartalom:
 
 | Mit szeretnél? | Mit használj? |
 |---|---|
-| Python telepítése vagy javítása, illetve a telepített forrás módosítása | **Telepítés / ellenőrzés** (*Setup / check runtime*) |
+| A film-motor telepítése vagy javítása, illetve a telepített forrás módosítása | **Film-motor beállítása** / **Film-motor javítása** a Plug-in Managerben, vagy **Motor beállítása / javítása…** a menüben |
 | Lépésenkénti útmutató olvasása | **Súgó** (*Help*) |
 | Ennek az ablaknak a vezérlőinek megértése | **?** (ez az útmutató) |
 | Helyi spektrafilm-tároló használata | **spektrafilm mappa tallózása...**, majd újratelepítés |
 | Visszatérés a stabil, tesztelt motorhoz | **Tesztelt verzió használata**, majd újratelepítés |
-| Meglévő Python/Conda környezet használata | **Python program** a Szakértői beállítások alatt |
+| Meglévő Python/Conda környezet használata | **Python program** a Speciális beállítások alatt |
 | Telepítési vagy renderelési hiba okának megtekintése | **Naplók megnyitása** |
 | A telepített motor csomagjának megkeresése | **Megjelenítés a Finderben** (Windows: **Megjelenítés az Intézőben**) |
 | Lightroom-bővítmény diagnosztikai üzeneteinek mentése | **Save Diagnostic Log to File...** |
+| A csomagolt fekete-fehér filmek be- vagy kikapcsolása | **Fekete-fehér filmek – FLX Film Lab** a Profilcsomagok alatt (alapból bekapcsolva) |
+| Az üdvözlőablak automatikus megjelenítésének beállítása | **Üdvözlő ablak › Automatikus megjelenítés** a Plugin információi alatt (Be, Mindig be, Ki) |
 
 A **?** gomb a leggyorsabb út vissza erre az oldalra. A **Súgó** a felhasználói
 útmutatót nyitja meg; a HTML-útmutatók navigációs sávja a beállítások és az Expert
@@ -41,7 +45,12 @@ A **?** gomb a leggyorsabb út vissza erre az oldalra. A **Súgó** a felhaszná
 
 ---
 
-## 2. Futtatókörnyezet vezérlői
+## 2. Fejléc és profilcsomagok
+
+A tömör fejléc csoportosítja a nyelvválasztót, a **Súgó** gombot, a beállítások
+útmutatójának **?** gombját, valamint a termék- és verziósort. Az elsődleges
+renderelési vezérlők a bővítmény saját ablakain maradnak; az alábbi szakaszok az itt
+található beállításokat ismertetik.
 
 ### Language / Nyelv
 
@@ -64,55 +73,57 @@ Ezt a **beállítások útmutatóját** nyitja meg. A Plug-in Manager bővítmé
 részében, a Súgó mellett található, így nem kell elhagynod a Lightroomot egy
 beállítás kikereséséhez.
 
-### Környezet mappája (Runtime folder)
+### Profilcsomagok
 
-Csak olvasható útvonal a bővítmény saját futtatókörnyezeti mappájához. Tartalma:
+A **Fekete-fehér filmek – FLX Film Lab** engedélyezi a bővítménybe csomagolt 18
+fekete-fehér filmprofilt és a hozzájuk tartozó három ezüst nyomóanyag-profilt. Alapból
+be van kapcsolva; kikapcsolva a lista marad a beépített 20 film és 8 nyomóanyag. A
+film- és papírlistában `[B&W]` jelölést kapnak. A változás a következő megnyitott
+renderelő, mintakártya- vagy creative-profile párbeszédben érvényesül. Nem telepít
+semmit és nem építi újra a Python-környezetet; a Lightroom saját profilböngészőjét sem
+módosítja.
 
-- `venv` — a kezelt Python virtuális környezet;
-- `uv` — a csomagkezelő, amelyet a Telepítés használ;
-- `logs` — telepítési és renderelési naplók.
+A papír a film `target_print` mezőjét követi: a 17 still film az Ilford Multigrade RC
+Deluxe papírt kapja, a Kodak Double-X 5222 a Kodak 2302 nyomófilmet, az Ilford
+Multigrade FB Classic pedig a still filmekhez kézzel választható. A profilok Felix
+Jablonka (FLX Film Lab) munkái, módosítatlanul, CC BY-SA 4.0 licenccel vannak
+csomagolva; a forrás és a licenc részletei a bővítmény
+`profile-packs/flx-bw/NOTICE.md` fájljában vannak. A FLX saját motorjának további
+B&W-funkciói (például a Multigrade-fokozatok kezelése és a gyártói szemcseadatok) nem
+részei a profiloknak.
 
-Ez nem a bővítmény kódjának mappája és nem a fotóid mappája. A pontos hely
-(a Lightroom telepítésétől függően eltérhet) az ablakban látható.
+---
 
-### Üdvözlő ablak megjelenítése (Show welcome window)
+## 3. Spektrafilm-motor
 
-Újra megnyitja az első indítási üdvözlőablakot: bemutatót, nyelvválasztót, első
-lépéseket és a Súgó hivatkozását tartalmazza. Az üdvözlőablak tájékoztató jellegű;
-a telepítés elindítása továbbra is külön döntés marad.
+### Motor beállítása / javítása
 
-### Telepítés / ellenőrzés (Setup / check runtime)
-
-Felépíti vagy újraépíti a bővítmény kezelt futtatókörnyezetét. Az „ellenőrzés”
-ellenére ez valódi telepítési lépés, nem csak olvasási művelet. A következőket teszi:
+Felépíti, javítja vagy frissíti a bővítmény kezelt film-motor futtatókörnyezetét. Ez
+valódi telepítési lépés, nem csak állapotellenőrzés. A Plug-in Managerben a gomb
+**Film-motor beállítása** feliratú, amíg nincs használható kezelt futtatókörnyezet,
+utána **Film-motor javítása**. Mindkettő ugyanezt a teljes telepítést futtatja. A
+Plug-in Extras menüben továbbra is a **Motor beállítása / javítása…** összevont
+megnevezés szerepel. A következőket teszi:
 
 1. megkeresi az `uv`-t, és szükség esetén telepíti;
 2. telepít egy megfelelő Python-kiadást;
 3. törli és újralétrehozza a kezelt `venv`-et;
-4. telepíti a kiválasztott spektrafilm-forrást és annak függőségeit;
+4. telepíti a rögzített spektrafilm engine-t és a híd lockolt core függőségeit
+   (a helyi vagy egyéni forrás a saját függőségeivel települ);
 5. törli az egyéni **Python program** felülírást;
 6. bemelegítést és teljes öntesztet futtat.
 
-Ez több percig tarthat, internetkapcsolatot igényel, és az első futáskor nagy mennyiségű
-adatot tölthet le. Az önteszt hibája külön jelenik meg a telepítés hibájától.
+Ez több percig tarthat, internetkapcsolatot igényel, és az első futáskor letölti a
+hiányzó futtatókörnyezeti elemeket (kb. 200 MB). Az önteszt hibája külön jelenik meg a
+telepítés hibájától.
 
-> Ha saját Python-környezetet tartasz fenn, ne a Telepítést használd az
-> „ellenőrzésére”. A Telepítés visszavált a bővítmény kezelt környezetére.
+Futás közben a Spektrafilm-motor szakasz az aktuális lépést és egy haladássávot mutat,
+a Lightroom saját folyamatjelzője pedig a főablakban jelenik meg. A gomb a futás
+végéig inaktív; az eredményt egy üzenet jelzi.
 
-### Környezet mappa megnyitása (Open runtime folder)
-
-Megnyitja a futtatókörnyezeti mappát a Finderben (Windows: Intéző). Hasznos a
-`venv`, az `uv` vagy a gyorsítótár tartalmának megtekintéséhez.
-
-### Naplók megnyitása (Open logs)
-
-Megnyitja a `logs` almappát. Ide kerülnek a telepítési, Python-indítási, renderelési
-és profilkészítési üzenetek. Hiba esetén először a legfrissebb idevágó naplót
-nézd meg.
-
----
-
-## 3. A spektrafilm verziója és forrása
+> Ha saját Python-környezetet tartasz fenn, ne a **Film-motor beállítása** vagy
+> **Film-motor javítása** műveletet futtasd rajta. Ez visszavált a bővítmény kezelt
+> környezetére.
 
 ### Használatban: spektrafilm ...
 
@@ -125,7 +136,7 @@ A **Megjelenítés a Finderben** / **Megjelenítés az Intézőben** gomb ezt a
 csomagmappát mutatja meg. Arra ad választ, hogy „honnan fut ez a kód?”, nem arra,
 hogy „hová van telepítve a bővítmény?”.
 
-### Kiválasztott forrás: ...
+### Forrás a következő telepítéshez
 
 Az a forrás, amelyet a Telepítés legközelebb telepíteni fog. Az újratelepítésig
 független a ténylegesen betöltött verziótól:
@@ -134,7 +145,7 @@ független a ténylegesen betöltött verziótól:
   stabil motor. Magától nem változik.
 - **a saját mappád** — egy szerkeszthető helyi tároló, amelyet a Tallózás gombbal
   választottál.
-- **egyedi forrás** — bármely más, pip-kompatibilis forrás a Szakértői beállításokból.
+- **egyedi forrás** — bármely más, pip-kompatibilis forrás a Speciális beállításokból.
 
 ### spektrafilm mappa tallózása... (Browse spektrafilm folder...)
 
@@ -160,7 +171,7 @@ azután változik meg ténylegesen.
 
 ---
 
-## 4. Szakértői beállítások
+## 4. Speciális beállítások és plugin információk
 
 Ezek a mezők haladó szintű felülírások. A normál, kezelt környezethez hagyd őket
 üresen.
@@ -210,6 +221,56 @@ Helyi tárolóhoz a **spektrafilm mappa tallózása...** biztonságosabb, mert e
 mappát, és előállítja a szükséges `-e ` előtagot. A mező közvetlen szerkesztése nem
 telepít újra semmit magától; zárd be a kezelőt, és utána futtasd a Telepítést.
 
+### Plugin információi
+
+Ez a szakasz a másodlagos adatokat és segédműveleteket gyűjti össze. Az eredetmegjelölés
+az upstream projektet, annak szerzőjét és licencét nevezi meg; az alatta látható verzió
+a plug-in verziója, nem a telepített spektrafilm-motoré.
+
+**Plugin mappája** a betöltött `.lrplugin` csomagot mutatja. A **Megjelenítés a
+Finderben** gomb (Windows: **Megjelenítés az Intézőben**) a Lua-kódot és a csomagolt
+útmutatókat jeleníti meg. Ez különálló a Spektrafilm-motor szakaszban látható
+engine-csomagtól.
+
+### Környezet mappája (Runtime folder)
+
+Csak olvasható útvonal a bővítmény saját futtatókörnyezeti mappájához. Tartalma:
+
+- `venv` — a kezelt Python virtuális környezet;
+- `uv` — a csomagkezelő, amelyet a Telepítés használ;
+- `logs` — telepítési és renderelési naplók.
+
+Ez nem a bővítmény kódjának mappája és nem a fotóid mappája. A pontos hely
+(a Lightroom telepítésétől függően eltérhet) az ablakban látható. A sor melletti
+**Megjelenítés a Finderben** gomb a Finderben nyitja meg a mappát (Windows: Intéző).
+
+### Üdvözlő ablak
+
+Az **Automatikus megjelenítés** menü az **Üdvözlő ablak** alatt szabályozza, mikor
+nyíljon meg az üdvözlőablak:
+
+- **Be** (alapértelmezés) — egyszer az első használatkor, és újra egy nagyobb
+  pluginfrissítés után;
+- **Mindig be** — minden spektrafilm-munkafolyamat elején;
+- **Ki** — csak akkor, ha a lenti gombbal megnyitod.
+
+A választást a plugin menti. Magában az üdvözlőablakban rövid bemutató, gyors kezdés,
+nyelvválasztó, a kimeneti **Renderprofil** beállítás (**Kiegyensúlyozott** az
+alapértelmezés) és egy **Motor beállítása / javítása** gomb van. Nincs benne „ne jelenjen
+meg többé” pipa: az automatikus megjelenítésről kizárólag ez a menü dönt.
+
+### Üdvözlő ablak megjelenítése (Show welcome window)
+
+Most megnyitja az üdvözlőablakot. Ez nem változtat az **Automatikus megjelenítés**
+beállításán. Ugyanez az ablak a filmmotor telepítését is elindítja, ezért az első futás
+után is hasznos.
+
+### Naplók megnyitása (Open logs)
+
+Megnyitja a `logs` almappát. Ide kerülnek a telepítési, Python-indítási, renderelési
+és profilkészítési üzenetek. Hiba esetén először a legfrissebb idevágó naplót
+nézd meg.
+
 ---
 
 ## 5. Status: a Lightroom bővítményadatai
@@ -246,8 +307,8 @@ A nevek hasonlónak tűnhetnek, de különböző dolgokat jelentenek:
 
 | A megjelenített hely | Mi van benne? | Hogyan nyitható meg? |
 |---|---|---|
-| Bővítmény **Path** | A Lightroom-bővítmény: Lua-kód, HTML-útmutatók és a Python bridge script | Status › Show in Finder / Show in Explorer |
-| **Környezet mappája** | A kezelt `venv`, az `uv` és a `logs` | Környezet mappa megnyitása |
+| **Plugin mappája** / **Path** | A Lightroom-bővítmény: Lua-kód, HTML-útmutatók és a Python bridge script | **Megjelenítés a Finderben** a Plugin mappája mellett a Plugin információi szakaszban, vagy Status › Show in Finder / Show in Explorer |
+| **Környezet mappája** | A kezelt `venv`, az `uv` és a `logs` | **Megjelenítés a Finderben** a Környezet mappája mellett a Plugin információi szakaszban |
 | **A spektrafilm innen töltődik be** | A telepített motor csomagja, amelyet a Python importál | A sor melletti Megjelenítés a Finderben / Intézőben gomb |
 | **Kiválasztott forrás** | A tároló vagy archívum, amelyet a Telepítés a következő újratelepítéskor telepít | Tallózás, vagy a forrássorban látható útvonal megtekintése |
 
@@ -260,8 +321,8 @@ rögzített motort, hacsak nem futtatod a Telepítést más forrással.
 
 ### A normál, kezelt telepítés használata
 
-Hagyd üresen az összes Szakértői beállítást, maradjon kiválasztva a tesztelt verzió,
-és egyszer futtasd a **Telepítés / ellenőrzés** műveletet. Munkafolyamat-kérdésekhez
+Hagyd üresen az összes Speciális beállítást, maradjon kiválasztva a tesztelt verzió,
+és egyszer futtasd a **Motor beállítása / javítása** műveletet. Munkafolyamat-kérdésekhez
 használd a **Súgót**, az ablakkal kapcsolatos kérdésekhez a **?** gombot.
 
 ### Munka a saját spektrafilm-tárolóddal
@@ -285,7 +346,7 @@ mezőt és futtasd a Telepítést, vagy válaszd a **Tesztelt verzió használat
 1. Nyisd meg a **Naplók megnyitása** mappát, és nézd meg a legfrissebb telepítési,
    bridge- vagy renderelési naplót.
 2. Javítsd a hálózati, útvonal- vagy forrásproblémát.
-3. Futtasd újra a **Telepítés / ellenőrzés** műveletet.
+3. Futtasd újra a **Motor beállítása / javítása** műveletet.
 4. Ha egy egyéni forrás rontott el valamit, használd a **Tesztelt verzió használata**
    lehetőséget, majd telepíts újra.
 5. A **Save Diagnostic Log to File...** csak a Lightroom-szintű SDK-üzenetekhez való.

@@ -17,7 +17,14 @@ body {
   max-width: 1080px; margin: 0 auto; padding: 12px 24px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
 }
-.brand { color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em; }
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em;
+}
+.brand-logo {
+  display: block; height: 42px; width: auto; background: #fff;
+  border-radius: 8px; padding: 3px 6px;
+}
 .brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs a, .lang {
@@ -85,13 +92,13 @@ h1, h2, h3 { scroll-margin-top: 20px; }
   .page { border: 0; box-shadow: none; padding: 0; }
   pre, table { break-inside: avoid; }
 }
-</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_hu.html">spektrafilm <span>Lightroom Classic dokumentáció</span></a><nav class="tabs" aria-label="Dokumentáció"><a href="help_hu.html">Felhasználói útmutató</a><a href="settings_hu.html">Beállítások</a><a href="expert_hu.html" aria-current="page">Expert útmutató</a></nav><a class="lang" href="expert_en.html" lang="en" title="Váltás angolra">English</a></div></header>
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_hu.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic dokumentáció</span></a><nav class="tabs" aria-label="Dokumentáció"><a href="help_hu.html">Felhasználói útmutató</a><a href="settings_hu.html">Beállítások</a><a href="expert_hu.html" aria-current="page">Expert útmutató</a></nav><a class="lang" href="expert_en.html" lang="en" title="Váltás angolra">English</a></div></header>
 <main><article class="page">
 <h1 id="spektrafilm-lightroom-classichoz-expert-útmutató">spektrafilm Lightroom Classichoz: Expert útmutató</h1>
 <p><strong>Magyar</strong> · <a href="expert_en.html">English</a></p>
 <p>Haladóknak, fejlesztőknek és hibakeresőknek. Az alapokat a
 <a href="help_hu.html">Felhasználói útmutató</a> írja le, a spektrafilm és a plugin
-működését a README.</p>
+működését a <a href="https://github.com/Tua52/spektrafilm-lightroom/blob/main/README.hu.md">README</a>.</p>
 <p>Tartalom:</p>
 <ol>
 <li><a href="#1-architekt%C3%BAra-r%C3%B6viden">Architektúra röviden</a></li>
@@ -178,7 +185,7 @@ A Python ezt képek között (rendernél) vagy profilok között (sütésnél) f
 </thead>
 <tbody>
 <tr>
-<td>Adatmappa (venv, uv, ACR3 görbe cache, logok)</td>
+<td>Adatmappa (venv, uv, logok)</td>
 <td><code>%APPDATA%\spektrafilm-lr\</code></td>
 <td><code>~/Library/Application Support/spektrafilm-lr/</code></td>
 </tr>
@@ -194,8 +201,6 @@ A Python ezt képek között (rendernél) vagy profilok között (sütésnél) f
 </tr>
 </tbody>
 </table>
-<p>A Python oldal adatmappáját (ACR3 görbe cache) a <code>SPEKTRAFILM_LR_DATA</code> környezeti változó
-felülírja.</p>
 <p><strong>Plugin preferenciák</strong> (<code>LrPrefs</code>, a Plug-in Managerben állíthatók):</p>
 <table>
 <thead>
@@ -227,6 +232,16 @@ felülírja.</p>
 <td>rögzített commit</td>
 </tr>
 <tr>
+<td><code>bwProfilePack</code></td>
+<td>A csomagolt FLX Film Lab fekete-fehér profilcsomag engedélyezése</td>
+<td>be</td>
+</tr>
+<tr>
+<td><code>welcomeMode</code></td>
+<td>Az üdvözlőablak automatikus megjelenítése: <code>on</code>, <code>always</code> vagy <code>off</code></td>
+<td><code>on</code></td>
+</tr>
+<tr>
 <td><code>welcomeShown</code></td>
 <td>Az üdvözlő ablak verziója, amit a felhasználó már látott</td>
 <td>–</td>
@@ -243,6 +258,14 @@ felülírja.</p>
 Saját Python esetén a Setupot ne futtasd, hanem a saját környezetedbe telepíts:
 <code>pip install -e &lt;spektrafilm&gt;</code>, és állítsd be a <code>pythonPath</code>-t.</p>
 </blockquote>
+<p>A csomagolt profilcsomagok a <code>&lt;plugin&gt;/profile-packs/&lt;id&gt;/</code> mappában vannak. A bővítmény
+az engedélyezett azonosítókat a vesszővel elválasztott
+<code>SPEKTRAFILM_LR_PROFILE_PACKS</code> környezeti változóban adja át a bridge-nek, amely a
+profil JSON-fájlokat közvetlenül a bővítmény mappájából olvassa, és nem másolja őket a
+venvbe. A csomagolt FLX csomag alapból be van kapcsolva, ezért a változó értéke
+<code>flx-bw</code>, kivéve ha a beállítást kikapcsolják (ilyenkor <code>false</code> érték van mentve). Kézi
+bridge-híváshoz állítsd be a változót te magad, például:
+<code>SPEKTRAFILM_LR_PROFILE_PACKS=flx-bw python sfbridge.py list-profiles</code>.</p>
 <p><strong>Saját Python környezet</strong> (pl. conda):</p>
 <pre><code class="language-powershell">conda create -n sflr python=3.13
 conda activate sflr
@@ -251,6 +274,11 @@ pip install -e C:\git\spektrafilm
 </code></pre>
 <p>A bridge-nek nincs saját függősége a spektrafilmen felül. A <code>sfbridge.py</code> maga teszi a
 <code>bridge/</code> mappát a <code>sys.path</code>-ra.</p>
+<p>A kezelt környezet csak a híd core függőségi lockját telepíti
+(<code>spektrafilm.lrplugin/requirements-core.lock</code>); az upstream GUI- és LUT-készítő
+stackje (PySide6, napari, Pillow stb.) kimarad. A felhasználó által választott helyi
+mappa vagy egyedi pip-forrás megtartja a korábbi viselkedést, és a forrás saját
+függőségeit telepíti.</p>
 <hr />
 <h2 id="3-spektrafilm-verzió">3. spektrafilm verzió</h2>
 <p>A plugin három forrásból tud telepíteni (<code>Runtime.spektrafilmSource()</code>):</p>
@@ -287,7 +315,7 @@ kiválasztani. Az ellenőrzés <code>pyproject.toml</code> fájlt és egy <code>
 <li>Az <code>-e</code> szerkeszthető telepítés: a venv csak hivatkozik a mappára.</li>
 <li>Újratelepítés (Setup › <em>Reinstall / update</em>) csak akkor kell, ha változtak a függőségek
 (<code>pyproject.toml</code>), vagy ha másik forrásra váltasz.</li>
-<li>A Plug-in Manager <strong>spektrafilm verzió</strong> szakasza, a <em>Setup / check</em> üzenet és a
+<li>A Plug-in Manager <strong>spektrafilm verzió</strong> szakasza, a <em>Set up / repair film engine</em> üzenet és a
 <code>doctor</code> kimenete (<code>spektrafilm_path</code>) mutatja, honnan töltődik be ténylegesen a
 csomag.</li>
 </ul>
@@ -300,6 +328,15 @@ csomag.</li>
 <li>a <code>data/profiles/*.json</code> fájlok <code>info</code> blokkja (film- és papírlista)</li>
 <li>a <code>RuntimePhotoParams</code> mezőnevei: a 43 UI vezérlő pontozott útvonalai a <code>Params.lua</code> fájlban</li>
 </ul>
+<p>Az egyes filmekhez ajánlott papír a filmprofilt leíró
+<code>data/profiles/&lt;film&gt;.json</code> fájl <code>info.target_print</code> mezője (például
+<code>kodak_portra_400</code> → <code>kodak_portra_endura</code>, <code>kodak_vision3_250d</code> → <code>kodak_2383</code>).
+A diafilmeknél <code>null</code>, mert a papírt nem veszik figyelembe. A bridge ezt a mezőt
+használja, ha a papír üres vagy null (<code>params_map.resolve_print</code>), a renderelő és a
+profilkészítő ablak pedig filmválasztáskor ebből állítja be a papír legördülő menüt.
+A többi filmfüggő beállítást (halation előbeállítások a <code>use</code>/<code>antihalation</code> mezőkből,
+DIR-coupler gamma-értékek, Velvia/Provia felülírások) az upstream spektrafilm alkalmazza
+a paraméterek feldolgozásakor; ezek nem külön filmenkénti felhasználói ajánlások.</p>
 <p>Ha upstreamen ezek közül valami megváltozik:</p>
 <ul>
 <li>egy átnevezett paraméter <code>unknown parameter '…'</code> hibát ad, ilyenkor a <code>Params.lua</code> útvonalát kell javítani;</li>
@@ -356,6 +393,18 @@ film_render.halation.halation_strength = [0.08, 0.02, 0.0]
 io.scan_film = true; enlarger.lens_blur = 0.8
 settings.rgb_to_raw_method = &quot;hanatos2025&quot;
 </code></pre>
+<p>A bridge saját opciói a <code>bridge.</code> előtagot használják. Ugyanebben a mezőben fogadhatók el,
+de nem engine-paraméterek, ezért nem szerepelnek a <code>list-params</code> listájában:</p>
+<pre><code>bridge.render_profile = quality | balanced | speed
+</code></pre>
+<p>Ugyanezt rendszerint a render ablak <strong>Renderprofil</strong> menüjében állítod be a Kimenet fülön
+(és az üdvözlőablakban). A <code>balanced</code> (alapértelmezés) csak akkor használ teljes képes
+fallbacket, ha a kért méret legalább fele megmarad. A <code>quality</code> sebességért sosem
+csökkenti a felbontást, és a nagy margós feladatokat teljes felbontáson csempézi. A
+<code>speed</code> a legnagyobb beférő teljes képes méretet használja (10%-ig), és jelzi a
+csökkentést. Az Advanced értéke felülírja a menüt és a
+<code>SPEKTRAFILM_LR_LARGE_EFFECT_POLICY</code> környezeti változót. A régebbi
+<code>bridge.large_effect_policy</code> <code>auto</code> értéke a <code>speed</code>, a <code>tile</code> a <code>quality</code> aliasa.</p>
 <ul>
 <li>Az értékek JSON-ként értelmeződnek: szám, <code>true</code>/<code>false</code>, lista, <code>&quot;szöveg&quot;</code>. Ami nem
 értelmezhető JSON-ként, az nyers szövegként megy tovább.</li>
@@ -440,9 +489,10 @@ Adobe Standardéval. Ha kikapcsolod, a film saját sűrűségét látod; ez soks
 Adobe Standard kinézetű, a kódolás vagy a telepítés hibás.</li>
 <li>A kódoló bit-pontosan egyezik egy LR-ben validált SpektraLR profillal. A sütött tábla
 átlagos eltérése tőlük ΔE76 ≈ 0,24.</li>
-<li>Az ACR3 görbe nincs a pluginban: első használatkor letöltődik a DNG SDK publikus
-<code>dng_render.cpp</code> fájljából, majd gyorsítótárba kerül. Offline gépre a fájl a
-<code>--curve</code> kapcsolóval vagy a spec <code>curve_source</code> kulcsával adható meg.</li>
+<li>Az ACR3 görbe a híddal együtt érkezik. A DNG SDK publikus <code>dng_render.cpp</code>
+fájljából (commit <code>7039dd5</code>) kinyert tábla kész lett, így az előnézethez és a
+renderhez nincs hálózati kapcsolat. Saját <code>dng_render.cpp</code> továbbra is megadható a
+<code>--curve</code> kapcsolóval vagy a spec <code>curve_source</code> kulcsával.</li>
 </ul>
 <hr />
 <h2 id="7-a-python-bridge-parancssorból">7. A Python bridge parancssorból</h2>
@@ -635,9 +685,9 @@ Szűrés filmre: Library Filter › Metadata › <em>spektrafilm film</em>.</p>
 <p>Minden render mellé kerül a TIFF mellé egy <code>&lt;kimeneti név&gt;.sfrecipe.json</code> oldalkártya:</p>
 <pre><code class="language-json">{
   &quot;format&quot;: &quot;spektrafilm-lr-recipe&quot;, &quot;version&quot;: 1,
-  &quot;plugin&quot;: &quot;0.2.0&quot;, &quot;engine&quot;: &quot;&lt;tényleges commit vagy verzió&gt;&quot;,
+  &quot;plugin&quot;: &quot;0.3.0&quot;, &quot;engine&quot;: &quot;&lt;tényleges commit vagy verzió&gt;&quot;,
   &quot;engine_info&quot;: { &quot;version&quot;: &quot;0.3.4&quot;, &quot;commit&quot;: &quot;&lt;commit&gt;&quot;, &quot;source&quot;: &quot;&lt;telepítési forrás URL vagy útvonal&gt;&quot; },
-  &quot;bridge&quot;: &quot;0.2.0&quot;, &quot;created&quot;: &quot;2027-01-01 10:00:00&quot;,
+  &quot;bridge&quot;: &quot;0.3.0&quot;, &quot;created&quot;: &quot;2027-01-01 10:00:00&quot;,
   &quot;source&quot;: { &quot;uuid&quot;: &quot;&lt;katalógus-UUID&gt;&quot;, &quot;path&quot;: &quot;/photos/IMG_0001.CR3&quot; },
   &quot;settings&quot;: { &quot;film&quot;: &quot;kodak_portra_400&quot;, &quot;print&quot;: &quot;&quot;, &quot;values&quot;: { }, &quot;advanced&quot;: &quot;&quot; }
 }
@@ -731,6 +781,16 @@ nyelvváltóval és az útmutatók közötti navigációval:</p>
 <li><code>docs/Expert_guide.md</code> → <code>help/expert_en.html</code>;
 <code>docs/Expert_utmutato.md</code> → <code>help/expert_hu.html</code>.</li>
 </ul>
+<h3 id="engine-wheel">Engine wheel</h3>
+<p>A kiadási munkafolyamat (<code>.github/workflows/engine-wheel.yml</code>) verziócímkéknél
+legyártja a rögzített engine wheeljét. Helyben:</p>
+<pre><code class="language-powershell">.venv\Scripts\python.exe tools\build_engine_wheel.py --output-dir dist
+</code></pre>
+<p>A szkript a commitot a <code>Runtime.lua</code> fájlból olvassa, letölti a GitHub-archívumot
+(vagy a <code>--archive</code> / <code>--source-dir</code> kapcsolót használja), belemásolja a
+<code>data/engine_build.json</code> build-stampet, és kiírja a <code>dist/engine-wheel.json</code>
+manifestet a SHA256-tal. A híd helyi wheelből való telepítésnél ebből olvassa ki a
+commitot, így a receptek továbbra is rögzítik az upstream commitot.</p>
 <h3 id="tesztek">Tesztek</h3>
 <pre><code class="language-powershell">uv venv --python 3.13
 uv pip install -r requirements-dev.txt      # -e ../spektrafilm
@@ -739,6 +799,10 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
 <ul>
 <li><code>tests/test_bridge.py</code>: színmatek (gamma, ACR3 inverz), paraméterleképezés, render,
 profil-kódolás (oda-vissza kódolás, identitás-tábla, kis sütés).</li>
+<li><code>tests/test_engine_wheel.py</code>: a rögzített engine wheel, build-stampje és manifestje.</li>
+<li><code>tests/test_bw_pack.py</code>: a csomagolt FLX B&amp;W profilcsomag (manifest, ellenőrzőösszegek,
+engedélyezett és kikapcsolt listázás, papírválasztás, valamint mind a 18 film véges,
+semleges renderje).</li>
 <li><code>tests/test_help_docs.py</code>: mind a hat HTML-útmutatót legenerálja, és ellenőrzi a
 nyelvüket, a navigációt, a helyi hivatkozásokat és a fejezetazonosítókat.</li>
 <li><code>tests/test_lua_plugin.py</code>: Lua 5.1 a <code>lupa</code> csomaggal, mockolt <code>Lr*</code> modulokkal. Ellenőrzi:
@@ -756,7 +820,7 @@ ellenőrzőlistáját kell végigjárni.</li>
 <ol>
 <li>Ha más spektrafilm verziót rögzítesz: írd át a <code>Runtime.SPEKTRAFILM_COMMIT</code> értékét, és futtasd a teszteket egy friss venvben.</li>
 <li><code>Info.lua</code> › <code>VERSION</code>.</li>
-<li>A <code>spektrafilm.lrplugin</code> mappát csomagold zipbe. Benne kell lennie a <code>help/</code> és a <code>bridge/</code> mappának;
-a <code>__pycache__</code> mappáknak nem.</li>
+<li>A <code>spektrafilm.lrplugin</code> mappát csomagold zipbe. Benne kell lennie a <code>help/</code>, a <code>bridge/</code>
+és a <code>profile-packs/</code> mappának; a <code>__pycache__</code> mappáknak nem.</li>
 </ol>
 </article></main></body></html>

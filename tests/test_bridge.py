@@ -71,6 +71,30 @@ def test_parse_acr3_table():
     assert len(color.parse_acr3_table(src)) == 1025
 
 
+def test_bundled_acr3_table_needs_no_network(monkeypatch):
+    def fail(*args, **kwargs):
+        raise AssertionError("the bundled ACR3 table must not use the network")
+
+    monkeypatch.setattr("urllib.request.urlopen", fail)
+    table = color.load_acr3_table()
+    assert len(table) == 1025
+    assert table[0] == 0.0 and table[-1] == 1.0
+    assert np.all(np.diff(table) >= 0)
+    assert color.BUNDLED_ACR3_PATH.is_file()
+    assert color.DNG_SDK_COMMIT in color.DNG_RENDER_URL
+
+
+def test_local_dng_render_overrides_the_bundled_table(tmp_path):
+    expected = np.linspace(0, 1, 1025) ** 0.7
+    values = ", ".join(f"{v:.8f}f" for v in expected)
+    src = ("real64 dng_tone_curve_acr3_default::Evaluate (real64 x) const\n{\n"
+           f"static const real32 kTable [] =\n{{\n{values}\n}};\n}}")
+    cpp = tmp_path / "dng_render.cpp"
+    cpp.write_text(src, encoding="utf-8")
+    loaded = color.load_acr3_table(str(cpp))
+    assert np.allclose(loaded, expected, atol=1e-7)
+
+
 # ---------------------------------------------------------------- RGBTable codec
 
 def test_table_codec_roundtrip():
@@ -271,6 +295,19 @@ def test_preview_server_renders_latest_request(tmp_path):
     assert not server.is_alive()
 
 
+def test_preview_zoom_reaches_detailed_quality_crop():
+    from spektrafilm_lr_bridge import preview
+
+    assert preview.MAX_ZOOM == 16
+    image = np.zeros((960, 1440, 3), dtype=np.float32)
+    view = preview.zoom_view(image, preview.MAX_ZOOM, 0.5, 0.5)
+    assert view.shape == (60, 90, 3)
+    # Larger requests are clamped to the detailed-quality maximum instead of cropping
+    # further than the highest zoom preset.
+    assert preview.zoom_view(image, 99, 0.5, 0.5).shape == (60, 90, 3)
+    assert preview.zoom_view(image, 1.0, 0.5, 0.5).shape == image.shape
+
+
 def test_preview_raw_is_decoded_at_half_size(monkeypatch):
     from spektrafilm.utils import raw_file_processor as rfp
     from spektrafilm_lr_bridge import preview
@@ -356,6 +393,28 @@ def test_engine_info_reports_the_loaded_package():
     assert info["commit"] is None or isinstance(info["commit"], str)
 
 
+def test_engine_build_info_fills_commit_and_source(tmp_path):
+    from spektrafilm_lr_bridge import engine
+
+    package = tmp_path / "spektrafilm"
+    data = package / "data"
+    data.mkdir(parents=True)
+    sha = "3bb2c2d2801ff68b92019cf1dbcbb133d60832bc"
+    url = f"https://github.com/andreavolpato/spektrafilm/archive/{sha}.zip"
+    (data / "engine_build.json").write_text(json.dumps({
+        "format": "spektrafilm-lr-engine-build",
+        "version": "0.3.4", "commit": sha, "source": url,
+    }), encoding="utf-8")
+    info = {"version": "0.3.4", "path": str(package), "commit": None,
+            "source": "file:///tmp/spektrafilm-0.3.4-py3-none-any.whl"}
+    engine._apply_build_info(info, str(package))
+    assert info["commit"] == sha and info["source"] == url
+    # A stamp for another installed version must not be trusted.
+    other = {"version": "0.4.0", "path": str(package), "commit": None, "source": None}
+    engine._apply_build_info(other, str(package))
+    assert other["commit"] is None and other["source"] is None
+
+
 def test_archive_commit_parsing():
     from spektrafilm_lr_bridge.engine import _archive_commit
 
@@ -363,3 +422,426 @@ def test_archive_commit_parsing():
     assert _archive_commit(f"https://github.com/a/b/archive/{sha}.zip") == sha
     assert _archive_commit(f"https://github.com/a/b/archive/refs/tags/{sha}.zip") == sha
     assert _archive_commit("https://github.com/a/b/archive/refs/tags/v0.3.4.zip") is None
+
+
+# ---------------------------------------------------------------- sample sheet
+
+def test_sample_sheet_columns_and_grid_layout(tmp_path):
+    from PIL import Image
+
+    from spektrafilm_lr_bridge import samples
+
+    assert [samples.sheet_columns(n) for n in (1, 2, 4, 5, 9, 10, 21)] == [1, 2, 2, 3, 3, 4, 5]
+    assert samples.sheet_columns(5, 2) == 2
+    assert samples.sheet_columns(5, 99) == 5
+    assert samples.sheet_columns(0) == 1
+
+    tiles = [{"id": f"f{i}", "label": f"Film {i}", "img": np.full((40, 60, 3), 0.2 + 0.1 * i)}
+             for i in range(5)]
+    sheet = samples.compose_sheet(tiles, columns=2, title="grid test")
+    arr = np.asarray(sheet)
+    assert sheet.size == (arr.shape[1], arr.shape[0]) and sheet.mode == "RGB"
+    # 2 columns x 3 rows: the grid is wider than two tiles and taller than two tiles.
+    assert sheet.width > 2 * 60 and sheet.height > 2 * 40
+    colors = {tuple(int(v) for v in px) for px in arr.reshape(-1, 3)}
+    for i in range(5):
+        value = int((0.2 + 0.1 * i) * 255 + 0.5)
+        assert (value, value, value) in colors, i
+
+    output = tmp_path / "sheet.jpg"
+    samples.save_sheet(sheet, output)
+    with Image.open(output) as im:
+        assert im.format == "JPEG" and im.size == sheet.size
+    assert not list(tmp_path.glob("*.sftmp*"))
+    with pytest.raises(ValueError):
+        samples.compose_sheet([])
+    with pytest.raises(ValueError):
+        samples.compose_sheet([{"id": "a", "label": "a", "img": np.zeros((4, 4, 3))},
+                               {"id": "b", "label": "b", "img": np.zeros((5, 4, 3))}])
+
+
+def _write_sample_input(tmp_path):
+    from spektrafilm.utils.io import save_image_oiio
+
+    y, x = np.mgrid[0:60, 0:90].astype(float)
+    img = np.dstack([0.15 + 0.5 * x / 90, 0.1 + 0.4 * y / 60, 0.2 + 0.3 * np.sin(x / 20)])
+    src = tmp_path / "in.tif"
+    save_image_oiio(str(src), img, 16, color_space="ProPhoto RGB", cctf_encoding=True)
+    return src
+
+
+def _sample_spec(tmp_path, name, films, include_original=True, cancel=False):
+    src = _write_sample_input(tmp_path) if not (tmp_path / "in.tif").exists() else tmp_path / "in.tif"
+    spec = {
+        "input": str(src), "films": films, "include_original": include_original, "size": 160,
+        "output": str(tmp_path / f"{name}.jpg"), "title": "in.tif",
+        "original_label": "Original (no film)",
+        "progress_file": str(tmp_path / f"{name}.progress.json"),
+        "cancel_file": str(tmp_path / f"{name}.cancel"),
+        "result_file": str(tmp_path / f"{name}.result.json"),
+    }
+    if cancel:
+        Path(spec["cancel_file"]).write_text("cancel")
+    spec_path = tmp_path / f"{name}.json"
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    return spec, spec_path
+
+
+def test_sample_sheet_cli_generates_grid_and_reports_partial(tmp_path):
+    from PIL import Image
+
+    from spektrafilm_lr_bridge import samples
+
+    spec, spec_path = _sample_spec(tmp_path, "full", ["kodak_portra_400", "fujifilm_velvia_100"])
+    assert cli.main(["sample-sheet", "--spec", str(spec_path)]) == 0
+    result = json.loads(Path(spec["result_file"]).read_text(encoding="utf-8"))
+    assert result["status"] == "ok" and result["failed"] == [] and "error" not in result
+    assert [t["id"] for t in result["tiles"]] == ["original", "kodak_portra_400", "fujifilm_velvia_100"]
+    assert [t["label"] for t in result["tiles"]] == ["Original (no film)", "Kodak Portra 400",
+                                                     "Fujifilm Velvia 100"]
+    with Image.open(result["output"]) as im:
+        assert im.format == "JPEG" and im.size == (result["width"], result["height"])
+        arr = np.asarray(im)
+    assert arr.shape[2] == 3
+    assert arr.std() > 0
+    assert json.loads(Path(spec["progress_file"]).read_text(encoding="utf-8"))["fraction"] == 1.0
+
+    # An unknown film is reported per film and the rest of the sheet is still written.
+    spec, spec_path = _sample_spec(tmp_path, "partial", ["kodak_portra_400", "no_such_film"])
+    assert cli.main(["sample-sheet", "--spec", str(spec_path)]) == 2
+    result = json.loads(Path(spec["result_file"]).read_text(encoding="utf-8"))
+    assert result["status"] == "partial"
+    assert [f["id"] for f in result["failed"]] == ["no_such_film"]
+    assert [t["id"] for t in result["tiles"]] == ["original", "kodak_portra_400"]
+    assert Path(result["output"]).is_file()
+
+
+def test_sample_sheet_cli_cancel_and_complete_failure(tmp_path):
+    spec, spec_path = _sample_spec(tmp_path, "cancel", ["kodak_portra_400"], cancel=True)
+    assert cli.main(["sample-sheet", "--spec", str(spec_path)]) == 0
+    result = json.loads(Path(spec["result_file"]).read_text(encoding="utf-8"))
+    assert result["status"] == "cancelled"
+    assert not Path(spec["output"]).exists()
+
+    spec, spec_path = _sample_spec(tmp_path, "failed", ["no_such_film"], include_original=False)
+    assert cli.main(["sample-sheet", "--spec", str(spec_path)]) == 1
+    result = json.loads(Path(spec["result_file"]).read_text(encoding="utf-8"))
+    assert result["status"] == "failed" and result["error"]
+    assert not Path(spec["output"]).exists()
+
+    # Validation errors are reported through the CLI's JSON error path as well.
+    assert cli.main(["sample-sheet", "--spec", str(tmp_path / "missing.json")]) == 1
+
+
+def test_every_film_label_names_the_profile_loaded_by_the_engine():
+    """The sample sheet's tile label comes from the catalog; the engine must load the same film."""
+    films = [p for p in params_map.list_profile_infos() if p["stage"] == "filming"]
+    assert len(films) == 20
+    for p in films:
+        params = params_map.build_params({"film": p["id"]}, render.RENDER_DEFAULTS)
+        assert params.film.info.name == p["name"], p["id"]
+        assert params.print.info.name
+        # Slides are scanned directly; the (ignored) default print must say so via scan_film.
+        assert params.io.scan_film is (p["type"] == "positive"), p["id"]
+
+
+# ---------------------------------------------------------------- tile threading / batch pool
+
+def test_tile_worker_count_scales_with_room():
+    from spektrafilm_lr_bridge import tiled
+
+    labels = ["filming.expose", "filming.develop", "scanning.scan_print"]
+    assert tiled.tile_worker_count(1.0, labels, 8) == 6
+    assert tiled.tile_worker_count(0.5, labels, 8) == 3
+    assert tiled.tile_worker_count(0.5, labels, 2) == 2
+    assert tiled.tile_worker_count(0.1, labels, 8) == 1
+    assert tiled.tile_worker_count(1.0, labels, 1) == 1
+
+
+def test_tile_workers_account_for_margins():
+    from spektrafilm_lr_bridge import tiled
+
+    per_mp = tiled.NODE_GB_PER_MP["scanning.scan_print"]
+    tile0 = per_mp * tiled.MIN_CORE ** 2 / 1e6
+    assert tiled.node_worker_limit(tile0, "scanning.scan_print", 0, 8) == 1
+    assert tiled.node_worker_limit(tile0 * 3.5, "scanning.scan_print", 0, 3) == 3
+    # A huge spatial margin makes even one minimum-core tile far too large to multiply.
+    assert tiled.node_worker_limit(tile0 * 3.5, "scanning.scan_print", 1000, 8) == 1
+    assert tiled.tile_margins_ok({"filming.expose": 100})
+    assert not tiled.tile_margins_ok({"filming.expose": 10_000})
+
+
+def test_threadsafe_install_and_thread_local_colour_scale():
+    import threading
+    import time
+
+    from spektrafilm_lr_bridge import threadsafe
+
+    threadsafe.install()
+    threadsafe.install()  # idempotent
+    assert threadsafe.is_installed()
+    import colour.utilities.array as colour_array
+
+    barrier = threading.Barrier(2)
+    seen = {}
+
+    def worker(scale):
+        with colour_array.domain_range_scale(scale):
+            barrier.wait(timeout=10)
+            time.sleep(0.05)
+            seen[scale] = colour_array.get_domain_range_scale()
+
+    threads = [threading.Thread(target=worker, args=(scale,)) for scale in ("1", "ignore")]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10)
+    assert seen == {"1": "1", "ignore": "ignore"}
+    assert colour_array.get_domain_range_scale() == "reference"
+
+
+def test_threadsafe_grain_stream_matches_upstream_with_tile_offset():
+    from spektrafilm_lr_bridge import threadsafe
+
+    threadsafe.install()
+    from spektrafilm.model import grain
+
+    density = np.abs(np.random.RandomState(0).normal(0.8, 0.1, size=(40, 40)))
+    kwargs = dict(density_max=2.2, n_particles_per_pixel=8.0, grain_uniformity=0.98, seed=7)
+    try:
+        threadsafe.set_tile_seed(0)
+        reference = threadsafe._orig_layer_particle_model(density.copy(), **kwargs)
+        got = grain.layer_particle_model(density.copy(), **kwargs)
+        assert np.array_equal(reference, got)
+
+        threadsafe.set_tile_seed(7919)
+        shifted = grain.layer_particle_model(density.copy(), **kwargs)
+        shifted_reference = threadsafe._orig_layer_particle_model(density.copy(), **kwargs)
+        assert not np.allclose(reference, shifted)
+        assert np.array_equal(shifted_reference, shifted)
+    finally:
+        threadsafe.clear_tile_seed()
+
+
+def test_threaded_tiles_match_full_render(monkeypatch):
+    from spektrafilm import simulate
+    from spektrafilm_lr_bridge import params_map, tiled
+    from spektrafilm_lr_bridge.render import RENDER_DEFAULTS
+
+    y, x = np.mgrid[0:300, 0:420] / 300
+    img = np.dstack([0.05 + 0.3 * x, 0.05 + 0.3 * y, 0.1 + 0.1 * np.sin(20 * x)])
+    img[140:150, 200:210] = 20.0
+
+    def params(grain=False):
+        p = params_map.build_params({"film": "kodak_portra_400", "overrides": {
+            "film_render.grain.active": grain,
+            "film_render.grain.micro_structure": [0.0, 0.0],
+            "print_render.glare.active": False}}, RENDER_DEFAULTS)
+        p.io.input_color_space = "ProPhoto RGB"
+        p.io.input_cctf_decoding = False
+        return p
+
+    monkeypatch.setattr(tiled, "MIN_CORE", 32)
+    monkeypatch.setattr(tiled, "node_side", lambda room, label: 140)
+    monkeypatch.setenv(tiled.TILE_THREADS_ENV, "4")
+
+    reference = simulate(img.copy(), params())
+    seen = []
+    out = tiled.simulate_tiled([img.copy()], params(), 1.0,
+                               progress=lambda fraction, text: seen.append(fraction))
+    assert np.abs(out - reference).max() < 1e-4
+    assert seen and seen[-1] == 1.0
+
+    # With grain on (and the numba-RNG micro structure/glare off) two runs with the same
+    # worker count must be identical: every tile gets a deterministic seed offset.
+    first = tiled.simulate_tiled([img.copy()], params(grain=True), 1.0)
+    second = tiled.simulate_tiled([img.copy()], params(grain=True), 1.0)
+    assert np.array_equal(first, second)
+
+
+def test_batch_workers_need_full_render_headroom(monkeypatch):
+    from spektrafilm_lr_bridge import render as render_mod, tiled
+
+    monkeypatch.delenv(render_mod.BATCH_WORKERS_ENV, raising=False)
+    monkeypatch.setattr(render_mod, "_probe_input_size", lambda job: tuple(job["size"]))
+    monkeypatch.setattr(tiled, "_cpu_count", lambda: 8)
+    # Small images (below the tile-preference threshold) and a batch large enough to pay for
+    # worker startup.
+    jobs = [{"size": (400, 300), "params": {}} for _ in range(20)]
+    assert render_mod._batch_worker_count(jobs, 5.0) == 3
+    assert render_mod._batch_worker_count(jobs, 2.0) == 1
+    monkeypatch.setenv(render_mod.BATCH_WORKERS_ENV, "2")
+    assert render_mod._batch_worker_count(jobs, 3.0) == 2
+
+    monkeypatch.delenv(render_mod.BATCH_WORKERS_ENV, raising=False)
+    big = [{"size": (6000, 4000), "params": {}} for _ in range(2)]
+    assert render_mod._batch_worker_count(big, 12.0) == 1
+    # A job that would use tile threads already saturates the cores in one process.
+    tiles = [{"size": (1500, 1000), "params": {}} for _ in range(2)]
+    assert render_mod._batch_worker_count(tiles, 5.0) == 1
+
+
+def _write_tiny_batch(tmp_path, count=2, missing=False):
+    from spektrafilm.utils.io import save_image_oiio
+
+    img = np.dstack([*np.meshgrid(np.linspace(0, 1, 48), np.linspace(0, 1, 32)),
+                     np.full((32, 48), 0.4)])
+    src = tmp_path / "in.tif"
+    save_image_oiio(str(src), img, 16, color_space="ProPhoto RGB")
+    jobs = []
+    for i in range(count):
+        jobs.append({
+            "id": str(i), "input": str(src), "input_transform": "linear",
+            "output": str(tmp_path / f"out{i}.tif"), "output_color_space": "sRGB",
+            "params": {"film": "kodak_gold_200", "overrides": {
+                "film_render.grain.active": False, "print_render.glare.active": False}},
+        })
+    if missing:
+        jobs.append({"id": "missing", "input": str(tmp_path / "missing.tif"),
+                     "output": str(tmp_path / "missing_out.tif"),
+                     "params": {"film": "kodak_gold_200"}})
+    spec = {"progress_file": str(tmp_path / "progress.json"),
+            "cancel_file": str(tmp_path / "cancel.flag"),
+            "result_file": str(tmp_path / "result.json"), "jobs": jobs}
+    jobs_file = tmp_path / "jobs.json"
+    jobs_file.write_text(json.dumps(spec), encoding="utf-8")
+    return spec, jobs_file
+
+
+def test_pipeline_is_reused_between_jobs(tmp_path, monkeypatch):
+    import spektrafilm.runtime.pipeline as upstream_pipeline
+    from spektrafilm_lr_bridge import memory
+
+    spec, jobs_file = _write_tiny_batch(tmp_path)
+    monkeypatch.setenv(render.BATCH_WORKERS_ENV, "1")
+    monkeypatch.setattr(memory, "budget_gb", lambda: 50.0)
+    original = upstream_pipeline.SimulationPipeline
+    created = []
+
+    class CountingPipeline(original):
+        def __init__(self, *args, **kwargs):
+            created.append(1)
+            super().__init__(*args, **kwargs)
+
+    render._clear_pipeline_cache()
+    monkeypatch.setattr(upstream_pipeline, "SimulationPipeline", CountingPipeline)
+    try:
+        assert cli.main(["render", "--jobs", str(jobs_file)]) == 0
+    finally:
+        render._clear_pipeline_cache()
+    result = json.loads(Path(spec["result_file"]).read_text(encoding="utf-8"))
+    assert result["status"] == "ok" and all(r["ok"] for r in result["results"])
+    assert len(created) == 1
+
+
+def test_huge_spatial_margin_auto_downscales_to_fit(tmp_path, monkeypatch):
+    from spektrafilm.utils.io import load_image_oiio, save_image_oiio
+    from spektrafilm_lr_bridge import memory, tiled
+
+    img = np.dstack([
+        np.linspace(0, 1, 700, dtype=np.float64)[None, :].repeat(700, axis=0),
+        np.linspace(0, 1, 700, dtype=np.float64)[:, None].repeat(700, axis=1),
+        np.full((700, 700), 0.4),
+    ])
+    src = tmp_path / "in.tif"
+    save_image_oiio(str(src), img, 16, color_space="ProPhoto RGB")
+    monkeypatch.delenv(render.BATCH_SHARE_ENV, raising=False)
+    monkeypatch.delenv(render.LARGE_EFFECT_POLICY_ENV, raising=False)
+    # Simulate a filter whose PSF needs a margin far larger than the tile core.
+    monkeypatch.setattr(tiled, "node_margins", lambda params, px, long_edge: {
+        "filming.expose": 5000, "filming.develop": 5000, "printing.expose": 5000,
+        "printing.develop": 5000, "scanning.scan_film": 5000, "scanning.scan_print": 5000,
+    })
+    job = {
+        "input": str(src), "input_transform": "linear", "output": str(tmp_path / "auto.tif"),
+        "output_color_space": "sRGB",
+        "render_profile": "speed",
+        "params": {"film": "kodak_gold_200", "overrides": {
+            "film_render.grain.active": False, "print_render.glare.active": False}},
+    }
+    result = render.render_job(job, budget_gb=1.0)
+    assert result["downscaled"]["percent"] < 100
+    assert result["width"] < 700 and result["height"] < 700
+    assert "tiled" not in result
+    assert load_image_oiio(str(tmp_path / "auto.tif")).shape[:2] == (result["height"], result["width"])
+
+    # The Quality profile keeps full resolution and accepts slow tiles.
+    job["render_profile"] = "quality"
+    job["output"] = str(tmp_path / "quality.tif")
+    result = render.render_job(job, budget_gb=1.0)
+    assert "downscaled" not in result
+    assert result["width"] == 700 and result["tiled"]
+
+
+def test_bridge_options_are_not_engine_params(monkeypatch):
+    from spektrafilm_lr_bridge import params_map, render as render_mod
+
+    params = params_map.build_params({
+        "film": "kodak_portra_400",
+        "advanced": "camera.auto_exposure = false\nbridge.render_profile = balanced",
+    })
+    assert params.camera.auto_exposure is False
+    assert params_map.bridge_options({
+        "advanced": "bridge.render_profile = balanced",
+    }) == {"render_profile": "balanced"}
+    assert params_map.bridge_options({
+        "overrides": {"bridge.large_effect_policy": "auto"},
+    }) == {"large_effect_policy": "auto"}
+
+    monkeypatch.delenv(render_mod.LARGE_EFFECT_POLICY_ENV, raising=False)
+    assert render_mod._job_render_profile({"params": {}}) == "balanced"
+    assert render_mod._job_render_profile({
+        "render_profile": "speed",
+    }) == "speed"
+    monkeypatch.setenv(render_mod.LARGE_EFFECT_POLICY_ENV, "tile")
+    assert render_mod._job_render_profile({"params": {}}) == "quality"
+    monkeypatch.setenv(render_mod.LARGE_EFFECT_POLICY_ENV, "auto")
+    assert render_mod._job_render_profile({"params": {}}) == "speed"
+    monkeypatch.setenv(render_mod.LARGE_EFFECT_POLICY_ENV, "balanced")
+    assert render_mod._job_render_profile({"render_profile": "speed"}) == "speed"
+    assert render_mod._job_render_profile({
+        "render_profile": "speed",
+        "params": {"advanced": "bridge.render_profile = quality"},
+    }) == "quality"
+    assert render_mod._job_render_profile({
+        "params": {"advanced": "bridge.large_effect_policy = auto"},
+    }) == "speed"
+    assert render_mod._job_render_profile({
+        "params": {"advanced": "bridge.large_effect_policy = tile"},
+    }) == "quality"
+    with pytest.raises(ValueError):
+        render_mod._job_render_profile({
+            "params": {"advanced": "bridge.render_profile = fastest"},
+        })
+
+    assert render_mod._large_effect_downscale("quality", 1.0, 0.4) is None
+    assert render_mod._large_effect_downscale("speed", 1.0, 0.4) == 0.4
+    assert render_mod._large_effect_downscale("balanced", 1.0, 0.4) is None
+    assert render_mod._large_effect_downscale("balanced", 1.0, 0.6) == 0.6
+    assert render_mod._large_effect_downscale("speed", 1.0, 1.0) is None
+
+
+def test_batch_pool_renders_jobs_in_order(tmp_path, monkeypatch):
+    from spektrafilm.utils.io import load_image_oiio
+
+    spec, jobs_file = _write_tiny_batch(tmp_path, count=2, missing=True)
+    monkeypatch.setenv(render.BATCH_WORKERS_ENV, "2")
+    monkeypatch.setenv("SPEKTRAFILM_LR_MAX_MEMORY_GB", "5.0")
+    assert cli.main(["render", "--jobs", str(jobs_file)]) == 2
+    result = json.loads(Path(spec["result_file"]).read_text(encoding="utf-8"))
+    assert result["status"] == "partial"
+    assert [r["index"] for r in result["results"]] == [0, 1, 2]
+    assert [r["ok"] for r in result["results"]] == [True, True, False]
+    assert load_image_oiio(str(tmp_path / "out0.tif")).shape[:2] == (32, 48)
+    progress = json.loads(Path(spec["progress_file"]).read_text(encoding="utf-8"))
+    assert progress["fraction"] == 1.0
+
+
+def test_batch_pool_cancels_before_rendering(tmp_path, monkeypatch):
+    spec, jobs_file = _write_tiny_batch(tmp_path)
+    Path(spec["cancel_file"]).write_text("cancel", encoding="utf-8")
+    monkeypatch.setenv(render.BATCH_WORKERS_ENV, "2")
+    monkeypatch.setenv("SPEKTRAFILM_LR_MAX_MEMORY_GB", "5.0")
+    assert cli.main(["render", "--jobs", str(jobs_file)]) == 0
+    result = json.loads(Path(spec["result_file"]).read_text(encoding="utf-8"))
+    assert result["status"] == "cancelled"

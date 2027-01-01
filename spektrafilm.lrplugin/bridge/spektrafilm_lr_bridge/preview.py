@@ -16,7 +16,7 @@ request::
       "input_mode": "tiff" | "raw",        # raw: "input" is the original raw file
       "input_transform": "adobe_inverse" | "linear" | "none",
       "raw": {...},
-      "size": 480,
+      "size": 480,                        # 480 = fast, 1440 = detailed quality
       "params": {"film": ..., "print": ..., "overrides": {...}, "advanced": "..."},
       "match_mid_gray": true, "identity": false,  # profile mode
       "zoom": 1.0, "pan_x": 0.5, "pan_y": 0.5,    # view-only crop of the finished preview
@@ -50,6 +50,7 @@ from . import color, params_map
 from .protocol import write_json_atomic
 
 DEFAULT_SIZE = 480
+MAX_ZOOM = 16.0  # 4x actual pixels for the 1440 px detailed preview
 IDLE_TIMEOUT_S = 15 * 60
 POLL_S = 0.15
 KEEP_OUTPUTS = 3
@@ -85,7 +86,7 @@ def zoom_view(img: np.ndarray, zoom: float | None = 1.0, pan_x: float | None = 0
         z = 1.0
     if not math.isfinite(z) or z <= 1.0001:
         return img
-    z = min(z, 8.0)
+    z = min(z, MAX_ZOOM)
     h, w = img.shape[:2]
     cw = max(1, min(w, int(round(w / z))))
     ch = max(1, min(h, int(round(h / z))))

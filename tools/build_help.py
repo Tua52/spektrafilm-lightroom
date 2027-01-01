@@ -3,6 +3,7 @@
     python tools/build_help.py [--repo https://github.com/<user>/<repo>]
 
 Each guide becomes a standalone HTML page with shared navigation and a language switch.
+The spektrafilm logo is copied next to the pages so the offline guides keep their branding.
 Links between bundled guides point to the generated HTML pages. Links to other Markdown
 files point to the GitHub repository (taken from --repo or the ``origin`` git remote);
 without a repository they are rendered as plain text.
@@ -13,6 +14,7 @@ import argparse
 import html
 import posixpath
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -21,6 +23,8 @@ from markdown_it import MarkdownIt
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 OUT = ROOT / "spektrafilm.lrplugin" / "help"
+LOGO = "spektrafilm_lr_logo.png"
+LOGO_SRC = ROOT / "spektrafilm.lrplugin" / "resources" / LOGO
 GUIDES = {
     "help": {"en": "User_guide.md", "hu": "Felhasznaloi_utmutato.md"},
     "settings": {"en": "Settings_guide.md", "hu": "Settings_utmutato.md"},
@@ -72,7 +76,14 @@ body {
   max-width: 1080px; margin: 0 auto; padding: 12px 24px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
 }
-.brand { color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em; }
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em;
+}
+.brand-logo {
+  display: block; height: 42px; width: auto; background: #fff;
+  border-radius: 8px; padding: 3px 6px;
+}
 .brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs a, .lang {
@@ -210,7 +221,8 @@ def navigation(lang: str, guide: str) -> str:
     ui = UI_TEXT[lang]
     return (
         '<header class="topbar"><div class="topbar-inner">'
-        f'<a class="brand" href="{PAGES[("help", lang)]}">spektrafilm '
+        f'<a class="brand" href="{PAGES[("help", lang)]}">'
+        f'<img class="brand-logo" src="{LOGO}" alt="spektrafilm" width="200" height="81">'
         f'<span>{ui["subtitle"]}</span></a>'
         f'<nav class="tabs" aria-label="{ui["nav"]}">' + "".join(tabs) + "</nav>"
         f'<a class="lang" href="{PAGES[(guide, other)]}" lang="{other}" title="{ui["switch_title"]}">'
@@ -232,6 +244,7 @@ def build(guide: str, lang: str, repo: str | None) -> Path:
            f"{navigation(lang, guide)}\n<main><article class=\"page\">\n{body}"
            "</article></main></body></html>\n")
     OUT.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(LOGO_SRC, OUT / LOGO)
     out = OUT / PAGES[(guide, lang)]
     out.write_text(doc, encoding="utf-8")
     return out

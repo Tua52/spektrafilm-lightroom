@@ -17,7 +17,14 @@ body {
   max-width: 1080px; margin: 0 auto; padding: 12px 24px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
 }
-.brand { color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em; }
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em;
+}
+.brand-logo {
+  display: block; height: 42px; width: auto; background: #fff;
+  border-radius: 8px; padding: 3px 6px;
+}
 .brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs a, .lang {
@@ -85,7 +92,7 @@ h1, h2, h3 { scroll-margin-top: 20px; }
   .page { border: 0; box-shadow: none; padding: 0; }
   pre, table { break-inside: avoid; }
 }
-</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_hu.html">spektrafilm <span>Lightroom Classic dokumentáció</span></a><nav class="tabs" aria-label="Dokumentáció"><a href="help_hu.html" aria-current="page">Felhasználói útmutató</a><a href="settings_hu.html">Beállítások</a><a href="expert_hu.html">Expert útmutató</a></nav><a class="lang" href="help_en.html" lang="en" title="Váltás angolra">English</a></div></header>
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_hu.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic dokumentáció</span></a><nav class="tabs" aria-label="Dokumentáció"><a href="help_hu.html" aria-current="page">Felhasználói útmutató</a><a href="settings_hu.html">Beállítások</a><a href="expert_hu.html">Expert útmutató</a></nav><a class="lang" href="help_en.html" lang="en" title="Váltás angolra">English</a></div></header>
 <main><article class="page">
 <h1 id="spektrafilm-lightroom-classichoz-felhasználói-útmutató">spektrafilm Lightroom Classichoz: Felhasználói útmutató</h1>
 <p><strong>Magyar</strong> · <a href="help_en.html">English</a></p>
@@ -156,12 +163,20 @@ kedvenc képeidet <strong>rendereld</strong> a teljes hatásért.</p>
 <li><strong>Üdvözlő ablak</strong>: az első menühasználatkor megjelenik egy rövid bemutató.
 <ul>
 <li>Itt választhatsz nyelvet (alapból angol).</li>
-<li>A <strong>Run setup now / Telepítés most</strong> gombbal elindíthatod a telepítést.</li>
+<li>Itt választhatsz <strong>Renderprofilt</strong> is; alapértelmezésben <strong>Kiegyensúlyozott</strong>.</li>
+<li>A <strong>Motor beállítása most</strong> (<em>Set up film engine now</em>) gombbal elindíthatod a telepítést.</li>
+<li>A főgomb <strong>Kezdhetjük a beállítással</strong> feliratú, amíg a motor nincs telepítve;
+utána <strong>Kezdhetjük</strong>.</li>
+<li>A <strong>File › Plug-in Manager › spektrafilm › Üdvözlő ablak › Automatikus megjelenítés</strong>
+szabályozza az automatikus megjelenést: <strong>Be</strong> (első indítás és frissítés után,
+alapértelmezés), <strong>Mindig be</strong> (minden munkafolyamat) vagy <strong>Ki</strong>.
+Az <strong>Üdvözlő ablak megjelenítése</strong> ettől függetlenül mindig megnyitja, és nem
+változtat ezen a beállításon.</li>
 </ul>
 </li>
-<li><strong>Python környezet telepítése</strong>: <strong>Library › Plug-in Extras › spektrafilm: Setup / check Python runtime</strong>.
+<li><strong>A film-motor beállítása</strong>: <strong>Library › Plug-in Extras › spektrafilm: Set up / repair film engine…</strong>.
 <ul>
-<li>Egyszer kell, kb. 1 GB-ot tölt le, és néhány percig tart. Internet kell hozzá.</li>
+<li>Egyszer kell, kb. 200 MB-ot tölt le, és néhány percig tart. Internet kell hozzá.</li>
 <li>A végén „spektrafilm is ready” üzenet jelenik meg.</li>
 </ul>
 </li>
@@ -192,24 +207,43 @@ kedvenc képeidet <strong>rendereld</strong> a teljes hatásért.</p>
 <li><strong>Library › Plug-in Extras › spektrafilm: Render film simulation…</strong></li>
 <li>Az <strong>Általános</strong> (<em>General</em>) fülön válaszd ki a filmet, a papírt és a bemenetet:
 <ul>
-<li><strong>Film</strong> (<em>Film stock</em>): válassz filmet. A <code>[dia]</code> / <code>[slide]</code> jelűek diafilmek.</li>
-<li><strong>Nagyítópapír</strong> (<em>Print paper</em>): hagyd <em>Auto</em>-n, ez a filmhez ajánlott papírt használja.</li>
+<li><strong>Film</strong> (<em>Film stock</em>): válassz filmet. A <code>[dia]</code> / <code>[slide]</code> jelűek diafilmek.
+A bővítményhez csomagolt FLX fekete-fehér csomag alapból be van kapcsolva (a
+Plug-in Managerben kikapcsolható): a 18 B&amp;W film <code>[B&amp;W]</code> jelöléssel jelenik meg, és
+a hozzájuk ajánlott ezüst papír is elérhető.</li>
+<li><strong>Nagyítópapír</strong> (<em>Print paper</em>): a film kiválasztásakor a plugin automatikusan a
+hozzá ajánlott papírt jelöli ki (például a Portra filmekhez Portra Endurát, a
+Vision3 filmekhez Vision 2383-at, a Fujifilm negatívokhoz Crystal Archive Type II-t).
+Később felülírhatod; az <em>Auto</em> rendereléskor a film ajánlott párosítását oldja fel.
+A diafilmeknél a papírnak nincs hatása.</li>
 <li><strong>Bemenet</strong> (<em>Input</em>): hagyd <em>Lightroom render</em>-en, így a Lightroomban végzett
 szerkesztéseid (vágás, expozíció, retus) megmaradnak.
 A <strong>Kimenet</strong> (<em>Output</em>) fülön:</li>
 <li><strong>Kimeneti méret</strong> (<em>Output size</em>): próbához válaszd a <strong>25 %</strong>-ot, mert sokkal gyorsabb.</li>
+<li><strong>Renderprofil</strong> (<em>Render profile</em>): a <strong>Minőség</strong> sebességért sosem
+csökkenti a felbontást; a <strong>Kiegyensúlyozott</strong> (alapértelmezés) csak akkor használ
+kisebb teljes képes utat, ha a kért méret legalább 50%-a megmarad; a <strong>Sebesség</strong>
+tovább csökkenthet, hogy
+beférjen a memóriába. Csak nagyon nagy sugarú effekteknél (például kameradiffúziós
+szűrőnél) számít. Normál rendernél minden profil teljes méretű marad; a csökkentést a
+záró összefoglaló jelzi.</li>
 <li><strong>Kimeneti színtér</strong>, <strong>Stack</strong>, <strong>Kimeneti mappa</strong> (<em>Output folder</em>) és a
 <strong>JPEG másolat</strong> (<em>Also export a JPEG copy</em>) beállításai.</li>
 <li>A jobb oldali <strong>Eredeti</strong> (<em>Original</em>) és <strong>Eredmény</strong> (<em>Result</em>) előnézet minden
 változtatás után kb. fél másodperccel magától frissül (az első tovább tart, amíg a
 motor elindul). Nagy, egymással szinkronban lévő paneleken látszanak; az előnézet
-még mindig kicsi a teljes méretű renderhez képest, ezért Teljes képen a szemcse
-finomabbnak látszik. A <strong>Nagyítás</strong> (<em>Zoom</em>) eszköztáron <strong>Teljes kép</strong>, <strong>1:1</strong>,
-<strong>2×</strong>, <strong>3×</strong>, <strong>4×</strong>, valamint <strong>−/+</strong> léptetés érhető el. A kész előnézet
-körülvágása nem renderel újra; <strong>1:1</strong> esetén a 480 px-es előnézet valódi
-képpontjai látszanak. A nyilak mozgatnak, a <strong>Középre</strong> (<em>Center</em>) visszaigazít, a
-<strong>Navigáció szinkronizálása</strong> (<em>Sync navigation</em>) pedig együtt tartja a két panelt
-(kikapcsolva csak az Eredmény mozog).</li>
+Gyors minőségben még mindig kicsi a teljes méretű renderhez képest, ezért Teljes
+képen a szemcse finomabbnak látszik. Az <strong>Előnézet minősége</strong> (<em>Preview quality</em>)
+választó a render felbontását állítja: a <strong>Gyors (480 px)</strong> az alapértelmezett, és
+gyors marad, a <strong>Részletes (1440 px)</strong> kilencszer annyi képpontot renderel, így
+nagyítva élesebb marad a részlet (de tovább tart és több memóriát használ). A
+választás a következő ablakokban is megmarad. A <strong>Nagyítás</strong> (<em>Zoom</em>) eszköztáron
+<strong>Teljes kép</strong>, <strong>1:1</strong>, <strong>2×</strong>, <strong>3×</strong>, <strong>4×</strong>, valamint <strong>−/+</strong> léptetés érhető
+el. A kész előnézet körülvágása nem renderel újra; <strong>1:1</strong> esetén a választott
+minőségű, renderelt előnézet valódi képpontjai látszanak. A nyilak mozgatnak, a
+<strong>Középre</strong> (<em>Center</em>) visszaigazít, a <strong>Navigáció szinkronizálása</strong>
+(<em>Sync navigation</em>) pedig együtt tartja a két panelt (kikapcsolva csak az Eredmény
+mozog).</li>
 </ul>
 </li>
 <li>Nyomd meg a <strong>Renderelés</strong> (<em>Render</em>) gombot. A folyamat a bal felső sávban látszik, és az „X”-szel
@@ -288,27 +322,49 @@ Alapból a kijelölt render cserélődik (lásd <em>A kijelölt render cseréje<
 </tbody>
 </table>
 <ul>
-<li>Minden csúszka mellett van egy <strong>Alap</strong> (<em>Reset</em>) gomb, amely visszaállítja az alapértéket.
-A <strong>Minden alapra</strong> (<em>Reset all</em>) gomb mindent visszaállít.</li>
+<li>Minden csúszka mellett van egy <strong>Alap</strong> (<em>Reset</em>) gomb, amely visszaállítja az alapértéket.</li>
 </ul>
 <h3 id="presetek">Presetek</h3>
-<p>Ha egy beállítás tetszik, a fenti <strong>Presetek</strong> sorban írj be egy nevet, és nyomd meg a
-<strong>Mentés</strong> (<em>Save</em>) gombot. Később a listából választva a <strong>Betöltés</strong> (<em>Load</em>) gombbal visszatöltheted.</p>
 <p>Ha tetszik egy beállítás, nyomd meg a <strong>Mentés…</strong> (<strong>Save...</strong>) gombot, és írd be a nevét
-a megnyíló sorba. Később válaszd ki a <strong>Preset</strong> listából, majd nyomd meg a <strong>Betöltés…</strong>
-(<em>Load...</em>) gombot. A <strong>Presetek keresése...</strong> (<em>Search presets...</em>) mező gépelés közben
-szűri a listát; a <strong>Törlés…</strong> (<em>Delete...</em>) törli a kiválasztott presetet, a <strong>Minden
-alapra</strong> (<em>Reset All</em>) pedig visszaállítja az alapértékeket.</p>
-<p>Az <strong>Importálás…</strong> (<em>Import...</em>) és <strong>Exportálás…</strong> (<em>Export...</em>) gombokkal egy presetet
-megosztható <code>.json</code> fájlba menthetsz, illetve ilyen fájlból tölthetsz be. A fájl csak a
-kinézetet tartalmazza (film, papír, paraméterek); a kimeneti mappa és a JPEG-beállítás nem
-kerül bele. Ha már van azonos nevű preset, az importált <code>(2)</code>, <code>(3)</code> … utótagot kap.</p>
+a megnyíló párbeszédablakba. Később válaszd ki a <strong>Preset</strong> listából; a kiválasztás
+azonnal alkalmazza a mentett kinézetet minden fülre.</p>
+<p>A <strong>Továbbiak…</strong> (<em>More...</em>) menü kínálja az <strong>Átnevezés…</strong> (<em>Rename...</em>),
+<strong>Duplikálás…</strong> (<em>Duplicate...</em>) és <strong>Törlés…</strong> (<em>Delete...</em>) műveleteket a kiválasztott
+presethez, valamint az <strong>Importálás…</strong> (<em>Import...</em>) és <strong>Exportálás…</strong> (<em>Export...</em>)
+parancsokat egy presetet megosztható <code>.json</code> fájlba mentéséhez, illetve ilyen fájlból való
+betöltéséhez. A fájl csak a kinézetet tartalmazza (film, papír, paraméterek); a kimeneti
+mappa és a JPEG-beállítás nem kerül bele. Ha már van azonos nevű preset, az importált
+<code>(2)</code>, <code>(3)</code> … utótagot kap. Átnevezéskor vagy duplikáláskor, ha a megadott név már
+létezik, a plugin megkérdezi, hogy felülírd-e.</p>
+<p><a id="samples"></a></p>
+<h3 id="mintaképek-filmek-összehasonlítása-egy-fotón">Mintaképek: filmek összehasonlítása egy fotón</h3>
+<p>Szeretnéd látni, melyik film illik egy fotóhoz, teljes méretű TIFF-ek renderelése nélkül?</p>
+<ol>
+<li>Jelölj ki egy fotót (ha többet jelöltél ki, csak az elsőt használja).</li>
+<li><strong>Library › Plug-in Extras › spektrafilm: Generate samples…</strong></li>
+<li>Pipáld ki az összehasonlítandó filmeket, vagy használd az <strong>Összes</strong> / <strong>Egyik sem</strong>
+gombokat. Minden film alapbeállításokkal és az ajánlott papírjával készül. Az <strong>Az
+eredeti is (film nélkül)</strong> opció egy referencia-csempét tesz a kártyára.</li>
+<li>Válaszd ki a <strong>Csempe mérete</strong> értéket (400, 600 vagy 800 pixel a hosszabb élen), majd
+nyomd meg a <strong>Generálás</strong> gombot.</li>
+<li>A folyamatjelző a készülő filmet mutatja; az „X” megszakítja. Ha elkészült, a kártya az
+eredeti mellé mentődik <code>&lt;eredeti neve&gt;_samples.jpg</code> néven, és a plugin felajánlja, hogy
+megjelenítse a mappában.</li>
+</ol>
+<p>A kártya a fotót úgy használja, ahogy a Lightroom rendereli, a jelenlegi Develop
+szerkesztéseiddel: ugyanúgy készül, mint a <strong>Lightroom render</strong> bemenet. Kis méretű
+kinézet-összehasonlítás, ezért a szemcse és a halation is ezen a méreten szimulálódik; a
+végleges képhez használj normál rendert. A meglévő kártyát nem írja felül — a következő
+<code>-1</code>, <code>-2</code>… utótagot kap.</p>
 <p><a id="profile"></a></p>
 <h2 id="3-creative-profile-élő-előnézet-a-develop-modulban">3. Creative profile: élő előnézet a Develop modulban</h2>
 <ol>
 <li><strong>Library › Plug-in Extras › spektrafilm: Build creative profile (live preview)…</strong></li>
 <li>Válassz filmet és papírt, vagy pipáld be a <strong>Profil készítése minden filmhez</strong>
 (<em>Build one profile for every film stock</em>) opciót. Ez az összes filmből készít profilt, kb. 5 perc alatt.
+A film kiválasztásakor a plugin a hozzá ajánlott papírt jelöli ki. A <strong>Minden film</strong>
+bepipálásakor a papír <em>Automatikus</em>-ra áll vissza, így minden profil a saját filmjéhez
+ajánlott papírral készül; utána is kiválaszthatsz közös papírt valamennyihez.
 <ul>
 <li>Az ablak megnyitása előtt jelölj ki egy fotót: a jobb oldali <strong>előnézet</strong> a profil
 színét és tónusát mutatja rajta (szemcse és halation nélkül, ahogy a valódi profil).</li>
@@ -357,7 +413,7 @@ használni:
 <tbody>
 <tr>
 <td>„spektrafilm is not set up yet”</td>
-<td>Futtasd a <em>Setup / check Python runtime</em> menüpontot.</td>
+<td>Futtasd a <em>Set up / repair film engine…</em> menüpontot.</td>
 </tr>
 <tr>
 <td>A telepítés hibával leáll</td>
@@ -369,7 +425,7 @@ használni:
 </tr>
 <tr>
 <td>Nagyon lassú</td>
-<td>Használd a 25 % vagy 50 % méretet. A teljes felbontás percekig is tarthat.</td>
+<td>Használd a 25 % vagy 50 % méretet, vagy állítsd a <strong>Renderprofilt</strong> <strong>Sebesség</strong>-re. Nagy sugarú diffúziós szűrőnél a Minőség teljes felbontáson, lassan csempézik; a Sebesség kisebb méretben renderelhet.</td>
 </tr>
 <tr>
 <td>Túl világos vagy túl sötét</td>

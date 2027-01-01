@@ -3,3 +3,5 @@ pytest
 lupa
 tifffile
 markdown-it-py
+setuptools>=68
+wheel

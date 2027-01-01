@@ -58,12 +58,9 @@ LrC Lua plugin ──(jobs.json / spec.json)──► .cmd/.sh wrapper ──►
 
 | | Windows | macOS |
 |---|---|---|
-| Adatmappa (venv, uv, ACR3 görbe cache, logok) | `%APPDATA%\spektrafilm-lr\` | `~/Library/Application Support/spektrafilm-lr/` |
+| Adatmappa (venv, uv, logok) | `%APPDATA%\spektrafilm-lr\` | `~/Library/Application Support/spektrafilm-lr/` |
 | Munkamappák (jobs/progress/result, LR export) | `%TEMP%\spektrafilm-lr\` | `$TMPDIR/spektrafilm-lr/` |
 | Profilok | `%APPDATA%\Adobe\CameraRaw\Settings\<csoport>\` | `~/Library/Application Support/Adobe/CameraRaw/Settings/<csoport>/` |
-
-A Python oldal adatmappáját (ACR3 görbe cache) a `SPEKTRAFILM_LR_DATA` környezeti változó
-felülírja.
 
 **Plugin preferenciák** (`LrPrefs`, a Plug-in Managerben állíthatók):
 
@@ -73,12 +70,23 @@ felülírja.
 | `pythonPath` | Saját Python futtatható; ha meg van adva, a kezelt venv helyett ez fut | üres (kezelt venv) |
 | `uvPath` | uv futtatható | automatikus keresés, szükség esetén telepítés |
 | `spektrafilmSource` | A telepítendő spektrafilm forrása (lásd 3. pont) | rögzített commit |
+| `bwProfilePack` | A csomagolt FLX Film Lab fekete-fehér profilcsomag engedélyezése | be |
+| `welcomeMode` | Az üdvözlőablak automatikus megjelenítése: `on`, `always` vagy `off` | `on` |
 | `welcomeShown` | Az üdvözlő ablak verziója, amit a felhasználó már látott | – |
 | `lastSettings`, `lastProfileSettings`, `presets` | A dialógusok mentett állapota, JSON | – |
 
 > A `Setup` lefutása törli a `pythonPath` értékét, hogy a kezelt venvet használja.
 > Saját Python esetén a Setupot ne futtasd, hanem a saját környezetedbe telepíts:
 > `pip install -e <spektrafilm>`, és állítsd be a `pythonPath`-t.
+
+A csomagolt profilcsomagok a `<plugin>/profile-packs/<id>/` mappában vannak. A bővítmény
+az engedélyezett azonosítókat a vesszővel elválasztott
+`SPEKTRAFILM_LR_PROFILE_PACKS` környezeti változóban adja át a bridge-nek, amely a
+profil JSON-fájlokat közvetlenül a bővítmény mappájából olvassa, és nem másolja őket a
+venvbe. A csomagolt FLX csomag alapból be van kapcsolva, ezért a változó értéke
+`flx-bw`, kivéve ha a beállítást kikapcsolják (ilyenkor `false` érték van mentve). Kézi
+bridge-híváshoz állítsd be a változót te magad, például:
+`SPEKTRAFILM_LR_PROFILE_PACKS=flx-bw python sfbridge.py list-profiles`.
 
 **Saját Python környezet** (pl. conda):
 
@@ -91,6 +99,12 @@ pip install -e C:\git\spektrafilm
 
 A bridge-nek nincs saját függősége a spektrafilmen felül. A `sfbridge.py` maga teszi a
 `bridge/` mappát a `sys.path`-ra.
+
+A kezelt környezet csak a híd core függőségi lockját telepíti
+(`spektrafilm.lrplugin/requirements-core.lock`); az upstream GUI- és LUT-készítő
+stackje (PySide6, napari, Pillow stb.) kimarad. A felhasználó által választott helyi
+mappa vagy egyedi pip-forrás megtartja a korábbi viselkedést, és a forrás saját
+függőségeit telepíti.
 
 ---
 
@@ -110,7 +124,7 @@ A plugin három forrásból tud telepíteni (`Runtime.spektrafilmSource()`):
 - Az `-e` szerkeszthető telepítés: a venv csak hivatkozik a mappára.
 - Újratelepítés (Setup › *Reinstall / update*) csak akkor kell, ha változtak a függőségek
   (`pyproject.toml`), vagy ha másik forrásra váltasz.
-- A Plug-in Manager **spektrafilm verzió** szakasza, a *Setup / check* üzenet és a
+- A Plug-in Manager **spektrafilm verzió** szakasza, a *Set up / repair film engine* üzenet és a
   `doctor` kimenete (`spektrafilm_path`) mutatja, honnan töltődik be ténylegesen a
   csomag.
 
@@ -122,6 +136,16 @@ A plugin három forrásból tud telepíteni (`Runtime.spektrafilmSource()`):
 - `spektrafilm.utils.raw_file_processor.load_and_process_raw_file`
 - a `data/profiles/*.json` fájlok `info` blokkja (film- és papírlista)
 - a `RuntimePhotoParams` mezőnevei: a 43 UI vezérlő pontozott útvonalai a `Params.lua` fájlban
+
+Az egyes filmekhez ajánlott papír a filmprofilt leíró
+`data/profiles/<film>.json` fájl `info.target_print` mezője (például
+`kodak_portra_400` → `kodak_portra_endura`, `kodak_vision3_250d` → `kodak_2383`).
+A diafilmeknél `null`, mert a papírt nem veszik figyelembe. A bridge ezt a mezőt
+használja, ha a papír üres vagy null (`params_map.resolve_print`), a renderelő és a
+profilkészítő ablak pedig filmválasztáskor ebből állítja be a papír legördülő menüt.
+A többi filmfüggő beállítást (halation előbeállítások a `use`/`antihalation` mezőkből,
+DIR-coupler gamma-értékek, Velvia/Provia felülírások) az upstream spektrafilm alkalmazza
+a paraméterek feldolgozásakor; ezek nem külön filmenkénti felhasználói ajánlások.
 
 Ha upstreamen ezek közül valami megváltozik:
 
@@ -164,6 +188,22 @@ film_render.halation.halation_strength = [0.08, 0.02, 0.0]
 io.scan_film = true; enlarger.lens_blur = 0.8
 settings.rgb_to_raw_method = "hanatos2025"
 ```
+
+A bridge saját opciói a `bridge.` előtagot használják. Ugyanebben a mezőben fogadhatók el,
+de nem engine-paraméterek, ezért nem szerepelnek a `list-params` listájában:
+
+```
+bridge.render_profile = quality | balanced | speed
+```
+
+Ugyanezt rendszerint a render ablak **Renderprofil** menüjében állítod be a Kimenet fülön
+(és az üdvözlőablakban). A `balanced` (alapértelmezés) csak akkor használ teljes képes
+fallbacket, ha a kért méret legalább fele megmarad. A `quality` sebességért sosem
+csökkenti a felbontást, és a nagy margós feladatokat teljes felbontáson csempézi. A
+`speed` a legnagyobb beférő teljes képes méretet használja (10%-ig), és jelzi a
+csökkentést. Az Advanced értéke felülírja a menüt és a
+`SPEKTRAFILM_LR_LARGE_EFFECT_POLICY` környezeti változót. A régebbi
+`bridge.large_effect_policy` `auto` értéke a `speed`, a `tile` a `quality` aliasa.
 
 - Az értékek JSON-ként értelmeződnek: szám, `true`/`false`, lista, `"szöveg"`. Ami nem
   értelmezhető JSON-ként, az nyers szövegként megy tovább.
@@ -246,9 +286,10 @@ Adobe által renderelt ProPhoto γ1.8 rácspont (32³)
   Adobe Standard kinézetű, a kódolás vagy a telepítés hibás.
 - A kódoló bit-pontosan egyezik egy LR-ben validált SpektraLR profillal. A sütött tábla
   átlagos eltérése tőlük ΔE76 ≈ 0,24.
-- Az ACR3 görbe nincs a pluginban: első használatkor letöltődik a DNG SDK publikus
-  `dng_render.cpp` fájljából, majd gyorsítótárba kerül. Offline gépre a fájl a
-  `--curve` kapcsolóval vagy a spec `curve_source` kulcsával adható meg.
+- Az ACR3 görbe a híddal együtt érkezik. A DNG SDK publikus `dng_render.cpp`
+  fájljából (commit `7039dd5`) kinyert tábla kész lett, így az előnézethez és a
+  renderhez nincs hálózati kapcsolat. Saját `dng_render.cpp` továbbra is megadható a
+  `--curve` kapcsolóval vagy a spec `curve_source` kulcsával.
 
 ---
 
@@ -353,9 +394,9 @@ Minden render mellé kerül a TIFF mellé egy `<kimeneti név>.sfrecipe.json` ol
 ```json
 {
   "format": "spektrafilm-lr-recipe", "version": 1,
-  "plugin": "0.2.0", "engine": "<tényleges commit vagy verzió>",
+  "plugin": "0.3.0", "engine": "<tényleges commit vagy verzió>",
   "engine_info": { "version": "0.3.4", "commit": "<commit>", "source": "<telepítési forrás URL vagy útvonal>" },
-  "bridge": "0.2.0", "created": "2027-01-01 10:00:00",
+  "bridge": "0.3.0", "created": "2027-01-01 10:00:00",
   "source": { "uuid": "<katalógus-UUID>", "path": "/photos/IMG_0001.CR3" },
   "settings": { "film": "kodak_portra_400", "print": "", "values": { }, "advanced": "" }
 }
@@ -441,6 +482,21 @@ nyelvváltóval és az útmutatók közötti navigációval:
 - `docs/Expert_guide.md` → `help/expert_en.html`;
   `docs/Expert_utmutato.md` → `help/expert_hu.html`.
 
+### Engine wheel
+
+A kiadási munkafolyamat (`.github/workflows/engine-wheel.yml`) verziócímkéknél
+legyártja a rögzített engine wheeljét. Helyben:
+
+```powershell
+.venv\Scripts\python.exe tools\build_engine_wheel.py --output-dir dist
+```
+
+A szkript a commitot a `Runtime.lua` fájlból olvassa, letölti a GitHub-archívumot
+(vagy a `--archive` / `--source-dir` kapcsolót használja), belemásolja a
+`data/engine_build.json` build-stampet, és kiírja a `dist/engine-wheel.json`
+manifestet a SHA256-tal. A híd helyi wheelből való telepítésnél ebből olvassa ki a
+commitot, így a receptek továbbra is rögzítik az upstream commitot.
+
 ### Tesztek
 
 ```powershell
@@ -451,6 +507,10 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
 
 - `tests/test_bridge.py`: színmatek (gamma, ACR3 inverz), paraméterleképezés, render,
   profil-kódolás (oda-vissza kódolás, identitás-tábla, kis sütés).
+- `tests/test_engine_wheel.py`: a rögzített engine wheel, build-stampje és manifestje.
+- `tests/test_bw_pack.py`: a csomagolt FLX B&W profilcsomag (manifest, ellenőrzőösszegek,
+  engedélyezett és kikapcsolt listázás, papírválasztás, valamint mind a 18 film véges,
+  semleges renderje).
 - `tests/test_help_docs.py`: mind a hat HTML-útmutatót legenerálja, és ellenőrzi a
   nyelvüket, a navigációt, a helyi hivatkozásokat és a fejezetazonosítókat.
 - `tests/test_lua_plugin.py`: Lua 5.1 a `lupa` csomaggal, mockolt `Lr*` modulokkal. Ellenőrzi:
@@ -465,5 +525,5 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
 
 1. Ha más spektrafilm verziót rögzítesz: írd át a `Runtime.SPEKTRAFILM_COMMIT` értékét, és futtasd a teszteket egy friss venvben.
 2. `Info.lua` › `VERSION`.
-3. A `spektrafilm.lrplugin` mappát csomagold zipbe. Benne kell lennie a `help/` és a `bridge/` mappának;
-   a `__pycache__` mappáknak nem.
+3. A `spektrafilm.lrplugin` mappát csomagold zipbe. Benne kell lennie a `help/`, a `bridge/`
+   és a `profile-packs/` mappának; a `__pycache__` mappáknak nem.

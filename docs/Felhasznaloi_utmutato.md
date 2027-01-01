@@ -42,9 +42,17 @@ kedvenc képeidet **rendereld** a teljes hatásért.
    - Lightroom: **File › Plug-in Manager… › Add**, és válaszd ki a mappát.
 2. **Üdvözlő ablak**: az első menühasználatkor megjelenik egy rövid bemutató.
    - Itt választhatsz nyelvet (alapból angol).
-   - A **Run setup now / Telepítés most** gombbal elindíthatod a telepítést.
-3. **Python környezet telepítése**: **Library › Plug-in Extras › spektrafilm: Setup / check Python runtime**.
-   - Egyszer kell, kb. 1 GB-ot tölt le, és néhány percig tart. Internet kell hozzá.
+   - Itt választhatsz **Renderprofilt** is; alapértelmezésben **Kiegyensúlyozott**.
+   - A **Motor beállítása most** (*Set up film engine now*) gombbal elindíthatod a telepítést.
+   - A főgomb **Kezdhetjük a beállítással** feliratú, amíg a motor nincs telepítve;
+     utána **Kezdhetjük**.
+   - A **File › Plug-in Manager › spektrafilm › Üdvözlő ablak › Automatikus megjelenítés**
+     szabályozza az automatikus megjelenést: **Be** (első indítás és frissítés után,
+     alapértelmezés), **Mindig be** (minden munkafolyamat) vagy **Ki**.
+     Az **Üdvözlő ablak megjelenítése** ettől függetlenül mindig megnyitja, és nem
+     változtat ezen a beállításon.
+3. **A film-motor beállítása**: **Library › Plug-in Extras › spektrafilm: Set up / repair film engine…**.
+   - Egyszer kell, kb. 200 MB-ot tölt le, és néhány percig tart. Internet kell hozzá.
    - A végén „spektrafilm is ready” üzenet jelenik meg.
 4. **Az első render lassabb**: kb. 1 percet vesz igénybe, mert a program előkészíti
    (lefordítja) a számoló részeit. Utána gyorsabb.
@@ -70,23 +78,42 @@ kedvenc képeidet **rendereld** a teljes hatásért.
 2. **Library › Plug-in Extras › spektrafilm: Render film simulation…**
 3. Az **Általános** (*General*) fülön válaszd ki a filmet, a papírt és a bemenetet:
    - **Film** (*Film stock*): válassz filmet. A `[dia]` / `[slide]` jelűek diafilmek.
-   - **Nagyítópapír** (*Print paper*): hagyd *Auto*-n, ez a filmhez ajánlott papírt használja.
+     A bővítményhez csomagolt FLX fekete-fehér csomag alapból be van kapcsolva (a
+     Plug-in Managerben kikapcsolható): a 18 B&W film `[B&W]` jelöléssel jelenik meg, és
+     a hozzájuk ajánlott ezüst papír is elérhető.
+   - **Nagyítópapír** (*Print paper*): a film kiválasztásakor a plugin automatikusan a
+     hozzá ajánlott papírt jelöli ki (például a Portra filmekhez Portra Endurát, a
+     Vision3 filmekhez Vision 2383-at, a Fujifilm negatívokhoz Crystal Archive Type II-t).
+     Később felülírhatod; az *Auto* rendereléskor a film ajánlott párosítását oldja fel.
+     A diafilmeknél a papírnak nincs hatása.
    - **Bemenet** (*Input*): hagyd *Lightroom render*-en, így a Lightroomban végzett
      szerkesztéseid (vágás, expozíció, retus) megmaradnak.
    A **Kimenet** (*Output*) fülön:
    - **Kimeneti méret** (*Output size*): próbához válaszd a **25 %**-ot, mert sokkal gyorsabb.
+   - **Renderprofil** (*Render profile*): a **Minőség** sebességért sosem
+     csökkenti a felbontást; a **Kiegyensúlyozott** (alapértelmezés) csak akkor használ
+     kisebb teljes képes utat, ha a kért méret legalább 50%-a megmarad; a **Sebesség**
+     tovább csökkenthet, hogy
+     beférjen a memóriába. Csak nagyon nagy sugarú effekteknél (például kameradiffúziós
+     szűrőnél) számít. Normál rendernél minden profil teljes méretű marad; a csökkentést a
+     záró összefoglaló jelzi.
    - **Kimeneti színtér**, **Stack**, **Kimeneti mappa** (*Output folder*) és a
      **JPEG másolat** (*Also export a JPEG copy*) beállításai.
    - A jobb oldali **Eredeti** (*Original*) és **Eredmény** (*Result*) előnézet minden
      változtatás után kb. fél másodperccel magától frissül (az első tovább tart, amíg a
      motor elindul). Nagy, egymással szinkronban lévő paneleken látszanak; az előnézet
-     még mindig kicsi a teljes méretű renderhez képest, ezért Teljes képen a szemcse
-     finomabbnak látszik. A **Nagyítás** (*Zoom*) eszköztáron **Teljes kép**, **1:1**,
-     **2×**, **3×**, **4×**, valamint **−/+** léptetés érhető el. A kész előnézet
-     körülvágása nem renderel újra; **1:1** esetén a 480 px-es előnézet valódi
-     képpontjai látszanak. A nyilak mozgatnak, a **Középre** (*Center*) visszaigazít, a
-     **Navigáció szinkronizálása** (*Sync navigation*) pedig együtt tartja a két panelt
-     (kikapcsolva csak az Eredmény mozog).
+     Gyors minőségben még mindig kicsi a teljes méretű renderhez képest, ezért Teljes
+     képen a szemcse finomabbnak látszik. Az **Előnézet minősége** (*Preview quality*)
+     választó a render felbontását állítja: a **Gyors (480 px)** az alapértelmezett, és
+     gyors marad, a **Részletes (1440 px)** kilencszer annyi képpontot renderel, így
+     nagyítva élesebb marad a részlet (de tovább tart és több memóriát használ). A
+     választás a következő ablakokban is megmarad. A **Nagyítás** (*Zoom*) eszköztáron
+     **Teljes kép**, **1:1**, **2×**, **3×**, **4×**, valamint **−/+** léptetés érhető
+     el. A kész előnézet körülvágása nem renderel újra; **1:1** esetén a választott
+     minőségű, renderelt előnézet valódi képpontjai látszanak. A nyilak mozgatnak, a
+     **Középre** (*Center*) visszaigazít, a **Navigáció szinkronizálása**
+     (*Sync navigation*) pedig együtt tartja a két panelt (kikapcsolva csak az Eredmény
+     mozog).
 4. Nyomd meg a **Renderelés** (*Render*) gombot. A folyamat a bal felső sávban látszik, és az „X”-szel
    megszakítható.
 5. Kész: az új kép `<eredeti név>_sf_<film>.tif` néven a kiválasztott kimeneti mappába
@@ -135,23 +162,43 @@ kedvenc képeidet **rendereld** a teljes hatásért.
 | „Mist” szűrős, álomszerű kép | *Optika és kémia* › **Diffúziós szűrő (gép)** (*Camera diffusion filter*) |
 
 - Minden csúszka mellett van egy **Alap** (*Reset*) gomb, amely visszaállítja az alapértéket.
-  A **Minden alapra** (*Reset all*) gomb mindent visszaállít.
 
 ### Presetek
 
-Ha egy beállítás tetszik, a fenti **Presetek** sorban írj be egy nevet, és nyomd meg a
-**Mentés** (*Save*) gombot. Később a listából választva a **Betöltés** (*Load*) gombbal visszatöltheted.
-
 Ha tetszik egy beállítás, nyomd meg a **Mentés…** (**Save...**) gombot, és írd be a nevét
-a megnyíló sorba. Később válaszd ki a **Preset** listából, majd nyomd meg a **Betöltés…**
-(*Load...*) gombot. A **Presetek keresése...** (*Search presets...*) mező gépelés közben
-szűri a listát; a **Törlés…** (*Delete...*) törli a kiválasztott presetet, a **Minden
-alapra** (*Reset All*) pedig visszaállítja az alapértékeket.
+a megnyíló párbeszédablakba. Később válaszd ki a **Preset** listából; a kiválasztás
+azonnal alkalmazza a mentett kinézetet minden fülre.
 
-Az **Importálás…** (*Import...*) és **Exportálás…** (*Export...*) gombokkal egy presetet
-megosztható `.json` fájlba menthetsz, illetve ilyen fájlból tölthetsz be. A fájl csak a
-kinézetet tartalmazza (film, papír, paraméterek); a kimeneti mappa és a JPEG-beállítás nem
-kerül bele. Ha már van azonos nevű preset, az importált `(2)`, `(3)` … utótagot kap.
+A **Továbbiak…** (*More...*) menü kínálja az **Átnevezés…** (*Rename...*),
+**Duplikálás…** (*Duplicate...*) és **Törlés…** (*Delete...*) műveleteket a kiválasztott
+presethez, valamint az **Importálás…** (*Import...*) és **Exportálás…** (*Export...*)
+parancsokat egy presetet megosztható `.json` fájlba mentéséhez, illetve ilyen fájlból való
+betöltéséhez. A fájl csak a kinézetet tartalmazza (film, papír, paraméterek); a kimeneti
+mappa és a JPEG-beállítás nem kerül bele. Ha már van azonos nevű preset, az importált
+`(2)`, `(3)` … utótagot kap. Átnevezéskor vagy duplikáláskor, ha a megadott név már
+létezik, a plugin megkérdezi, hogy felülírd-e.
+
+<a id="samples"></a>
+### Mintaképek: filmek összehasonlítása egy fotón
+
+Szeretnéd látni, melyik film illik egy fotóhoz, teljes méretű TIFF-ek renderelése nélkül?
+
+1. Jelölj ki egy fotót (ha többet jelöltél ki, csak az elsőt használja).
+2. **Library › Plug-in Extras › spektrafilm: Generate samples…**
+3. Pipáld ki az összehasonlítandó filmeket, vagy használd az **Összes** / **Egyik sem**
+   gombokat. Minden film alapbeállításokkal és az ajánlott papírjával készül. Az **Az
+   eredeti is (film nélkül)** opció egy referencia-csempét tesz a kártyára.
+4. Válaszd ki a **Csempe mérete** értéket (400, 600 vagy 800 pixel a hosszabb élen), majd
+   nyomd meg a **Generálás** gombot.
+5. A folyamatjelző a készülő filmet mutatja; az „X” megszakítja. Ha elkészült, a kártya az
+   eredeti mellé mentődik `<eredeti neve>_samples.jpg` néven, és a plugin felajánlja, hogy
+   megjelenítse a mappában.
+
+A kártya a fotót úgy használja, ahogy a Lightroom rendereli, a jelenlegi Develop
+szerkesztéseiddel: ugyanúgy készül, mint a **Lightroom render** bemenet. Kis méretű
+kinézet-összehasonlítás, ezért a szemcse és a halation is ezen a méreten szimulálódik; a
+végleges képhez használj normál rendert. A meglévő kártyát nem írja felül — a következő
+`-1`, `-2`… utótagot kap.
 
 <a id="profile"></a>
 ## 3. Creative profile: élő előnézet a Develop modulban
@@ -159,6 +206,9 @@ kerül bele. Ha már van azonos nevű preset, az importált `(2)`, `(3)` … ut�
 1. **Library › Plug-in Extras › spektrafilm: Build creative profile (live preview)…**
 2. Válassz filmet és papírt, vagy pipáld be a **Profil készítése minden filmhez**
    (*Build one profile for every film stock*) opciót. Ez az összes filmből készít profilt, kb. 5 perc alatt.
+   A film kiválasztásakor a plugin a hozzá ajánlott papírt jelöli ki. A **Minden film**
+   bepipálásakor a papír *Automatikus*-ra áll vissza, így minden profil a saját filmjéhez
+   ajánlott papírral készül; utána is kiválaszthatsz közös papírt valamennyihez.
    - Az ablak megnyitása előtt jelölj ki egy fotót: a jobb oldali **előnézet** a profil
      színét és tónusát mutatja rajta (szemcse és halation nélkül, ahogy a valódi profil).
 3. Nyomd meg a **Profil készítése** (*Build profile*) gombot.
@@ -194,10 +244,10 @@ Tudnivalók:
 
 | Mit látsz? | Mit tegyél? |
 |---|---|
-| „spektrafilm is not set up yet” | Futtasd a *Setup / check Python runtime* menüpontot. |
+| „spektrafilm is not set up yet” | Futtasd a *Set up / repair film engine…* menüpontot. |
 | A telepítés hibával leáll | Ellenőrizd az internetkapcsolatot. A Plug-in Managerben az **Open logs** gomb megmutatja a naplókat. |
 | Nem látom a profilt | Indítsd újra a Lightroomot, és **RAW** fotón keresd. |
-| Nagyon lassú | Használd a 25 % vagy 50 % méretet. A teljes felbontás percekig is tarthat. |
+| Nagyon lassú | Használd a 25 % vagy 50 % méretet, vagy állítsd a **Renderprofilt** **Sebesség**-re. Nagy sugarú diffúziós szűrőnél a Minőség teljes felbontáson, lassan csempézik; a Sebesség kisebb méretben renderelhet. |
 | Túl világos vagy túl sötét | Állítsd a *Nagyítási expozíció* értéket, vagy kapcsold az *Automatikus expozíció*-t **Be** állásba. |
 | Nem került be a kép a katalógusba | Az eredeti fotó mappájának írhatónak kell lennie. |
 | Csak néhány kép készült el | A futás végén válaszd az **Újrapróbálás** (*Retry*) gombot; az elkészült képek megmaradnak. |

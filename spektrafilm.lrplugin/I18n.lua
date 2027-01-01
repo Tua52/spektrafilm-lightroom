@@ -24,32 +24,43 @@ S.en = {
     ['lang.label'] = 'Language:',
     ['lang.tip'] = 'Interface language of the plugin dialogs and messages.',
     ['lang.changed'] = 'Language changed. It applies the next time a dialog opens.',
-    ['err.profiles'] = 'Could not load the film profiles. Run "Setup / check Python runtime" first.\n\n%s',
+    ['err.profiles'] = 'Could not load the film profiles. Run "Set up / repair film engine..." first.\n\n%s',
     ['help.tip'] = 'Open the user guide in your web browser.',
     ['help.settings.tip'] = 'Open the Plug-in Manager settings guide in your web browser.',
 
     -- presets
     ['preset.label'] = 'Preset:',
     ['preset.none'] = '(no presets yet)',
-    ['preset.noMatches'] = 'No matching presets',
-    ['preset.tip'] = 'Your saved settings. Choose one and press Load.',
-    ['preset.load'] = 'Load...',
-    ['preset.load.tip'] = 'Apply the selected preset to all tabs.',
+    ['preset.choose'] = 'Choose a preset...',
+    ['preset.tip'] = 'Your saved settings. Choosing one applies it.',
+    ['preset.more'] = 'More...',
+    ['preset.more.tip'] = 'Rename, duplicate, delete, import or export presets.',
+    ['preset.rename'] = 'Rename...',
+    ['preset.rename.title'] = 'Rename preset',
+    ['preset.rename.prompt'] = 'New name:',
+    ['preset.rename.verb'] = 'Rename',
+    ['preset.rename.exists'] = 'A preset named "%s" already exists. Replace it?',
+    ['preset.rename.overwrite'] = 'Replace',
+    ['preset.renamed'] = 'Preset renamed: %s',
+    ['preset.duplicate'] = 'Duplicate...',
+    ['preset.duplicate.title'] = 'Duplicate preset',
+    ['preset.duplicate.prompt'] = 'Name of the copy:',
+    ['preset.duplicate.verb'] = 'Duplicate',
+    ['preset.duplicate.copy'] = '%s copy',
+    ['preset.duplicated'] = 'Preset duplicated: %s',
     ['preset.delete'] = 'Delete...',
-    ['preset.delete.tip'] = 'Delete the selected preset.',
-    ['preset.name'] = 'Preset name:',
+    ['preset.delete.confirmTitle'] = 'Delete preset',
+    ['preset.delete.confirm'] = 'Delete the preset "%s"?',
+    ['preset.delete.verb'] = 'Delete',
+    ['preset.deleted'] = 'Preset deleted: %s',
     ['preset.name.ph'] = 'new preset name',
-    ['preset.name.tip'] = 'Type a name, then press Save preset to store the current settings '
-        .. '(an existing name is overwritten).',
     ['preset.save'] = 'Save...',
+    ['preset.save.title'] = 'Save preset',
+    ['preset.save.prompt'] = 'Preset name:',
     ['preset.save.confirm'] = 'Save preset',
     ['preset.save.tip'] = 'Store the current settings of every tab under a preset name.',
     ['preset.saved'] = 'Preset saved: %s',
     ['preset.nameRequired'] = 'Type a preset name first.',
-    ['preset.resetAll'] = 'Reset All',
-    ['preset.resetAll.tip'] = 'Set every option back to the spektrafilm defaults.',
-    ['preset.search.placeholder'] = 'Search presets...',
-    ['preset.search.tip'] = 'Filter the preset list as you type. Every word must occur in the name.',
 
     -- general tab
     ['tab.general'] = 'General',
@@ -60,13 +71,15 @@ S.en = {
     ['tab.advanced'] = 'Advanced',
     ['tag.slide'] = '[slide]',
     ['tag.printfilm'] = '[print film]',
+    ['tag.bw'] = '[B&W]',
     ['g.film'] = 'Film stock:',
     ['g.film.tip'] = 'The film that is simulated. Colour negatives are printed on the paper below; '
         .. 'slide films ([slide]) are scanned directly, the paper is ignored.',
     ['g.print'] = 'Print paper:',
     ['g.print.auto'] = "Auto (film's recommended paper)",
     ['g.print.tip'] = 'Photographic paper (or cinema print film) the negative is enlarged onto. '
-        .. 'It strongly affects contrast and colour. Auto uses the pairing recommended for the film.',
+        .. 'It strongly affects contrast and colour. Choosing a film selects its recommended paper; '
+        .. 'you can override it. Auto resolves the recommended pairing again.',
     ['g.ae'] = 'Auto exposure:',
     ['g.ae.auto'] = 'Automatic (on for RAW input, off for Lightroom render)',
     ['g.ae.on'] = 'On',
@@ -102,15 +115,21 @@ S.en = {
     ['g.size.50'] = '50 % (fast preview)',
     ['g.size.25'] = '25 % (very fast)',
     ['g.size.tip'] = 'Smaller sizes render much faster: ideal for trying out films and settings.',
+    ['g.renderProfile'] = 'Render profile:',
+    ['g.renderProfile.quality'] = 'Quality (full resolution, even if slower)',
+    ['g.renderProfile.balanced'] = 'Balanced (full resolution, or at least 50 % of requested size)',
+    ['g.renderProfile.speed'] = 'Speed (largest size that fits memory, down to 10 %)',
+    ['g.renderProfile.tip'] = 'Only affects very large-radius effects such as a camera diffusion filter. Quality never reduces resolution for speed. Balanced allows a whole-image fallback only if at least 50 % of the requested size remains. Speed uses the largest size that fits in memory (down to 10 %); if that is not possible it still tiles at full resolution. The chosen film, paper and effects are always kept; only resolution may be reduced. The render summary reports any downscale.',
     ['g.stack'] = 'Stack the result above the original',
     ['g.stack.tip'] = 'Put the new TIFF into a stack with the original photo so they stay together.',
 
     -- advanced tab
     ['adv.text'] = 'Any spektrafilm parameter as "path = value" (one per line or separated by ";").\n'
         .. 'Values are JSON: 0.5, true, [1, 2], "text". These win over the other tabs.\n'
-        .. 'Example: film_render.halation.halation_strength = [0.08, 0.02, 0.0]',
-    ['adv.tip'] = 'Expert overrides. Lines starting with # are comments. See the expert guide for the full list.',
-    ['adv.list'] = 'Full list: python sfbridge.py list-params (see the expert guide).',
+        .. 'Engine example: film_render.halation.halation_strength = [0.08, 0.02, 0.0]\n'
+        .. 'Bridge override: bridge.render_profile = quality | balanced | speed',
+    ['adv.tip'] = 'Expert overrides. Lines starting with # are comments. See the expert guide for the engine list and bridge options.',
+    ['adv.list'] = 'Render profile is on the Output tab. Engine list: python sfbridge.py list-params. Bridge override: bridge.render_profile = quality | balanced | speed.',
 
     -- render dialog / task
     ['render.header'] = '%d photo(s) selected, %d of them RAW/DNG.',
@@ -118,14 +137,16 @@ S.en = {
     ['render.titleRe'] = 'spektrafilm - Re-render',
     ['render.verb'] = 'Render',
     ['setup.ask.title'] = 'spektrafilm is not set up yet',
-    ['setup.ask.msg'] = 'The plugin needs its own Python environment with spektrafilm (about 1 GB, downloaded once).\n'
+    ['setup.ask.msg'] = 'The plugin needs its own Python environment with spektrafilm (about 200 MB download, set up once).\n'
         .. 'Set it up now? This can take several minutes.',
     ['setup.ask.ok'] = 'Set up',
     ['pv.loading'] = 'Preview: loading the photo...',
     ['pv.noPhoto'] = 'Preview: select a photo in the Library to see a preview.',
     ['pv.starting'] = 'Preview: starting the engine (the first time can take up to a minute)...',
     ['pv.rendering'] = 'Preview: rendering...',
+    ['pv.preparing'] = 'Preview: loading a higher-resolution source image...',
     ['pv.done'] = 'Preview updated (%.1f s). Small size: grain looks finer than at 100%%.',
+    ['pv.doneDetailed'] = 'Preview updated (%.1f s). Detailed quality: check grain and sharpness at 1:1.',
     ['pv.error'] = 'Preview failed: %s',
     ['pv.failed'] = 'The preview engine stopped. See preview.log in the log folder.',
     ['pv.outdated'] = 'Settings changed - click Update preview.',
@@ -140,6 +161,7 @@ S.en = {
     ['setup.update.msg'] = 'This plugin version needs a refreshed Python environment (different engine pin, engine source, Python or packages).\nIt is rebuilt from the download cache, usually in a few minutes.',
     ['r.importFailed'] = 'Adding the rendered files to the catalog failed: %s\nThe TIFF files are next to the originals; you can import them manually.',
     ['setup.progress'] = 'spektrafilm setup',
+    ['setup.starting'] = 'Starting setup...',
     ['setup.failed'] = 'spektrafilm setup failed',
     ['setup.ready.title'] = 'spektrafilm is ready',
     ['setup.ready.msg'] = 'spektrafilm %s, Python %s\n%s\n\n%d film/paper profiles available.',
@@ -172,7 +194,7 @@ S.en = {
         .. 'for live preview in Develop (Profile browser). Grain, halation, glare and other spatial effects\n'
         .. 'cannot be part of a profile: use "Render film simulation" for those.',
     ['prof.all'] = 'Build one profile for every film stock (uses the settings below)',
-    ['prof.all.tip'] = 'Creates about 20 profiles in one go (roughly 15 seconds each).',
+    ['prof.all.tip'] = 'Creates one profile for every available film in one go (roughly 15 seconds each).',
     ['prof.name'] = 'Profile name:',
     ['prof.name.auto'] = 'automatic',
     ['prof.name.tip'] = 'Name shown in the Profile Browser. Empty = film / paper name. An existing profile with '
@@ -200,28 +222,60 @@ S.en = {
     ['rt.findUv'] = 'Looking for uv...',
     ['rt.installUv'] = 'Installing uv (Python package manager)...',
     ['rt.venv'] = 'Creating Python %s environment (downloads Python if needed)...',
-    ['rt.install'] = 'Installing spektrafilm and dependencies (a few minutes on first run)...',
+    ['rt.install'] = 'Installing spektrafilm and its core dependencies (a few minutes on first run)...',
     ['rt.installFailed'] = 'Installing spektrafilm failed\n\n%s',
+    ['rt.coreLockMissing'] = 'The plugin is missing requirements-core.lock. Reinstall the plugin.',
     ['rt.warmup'] = 'Warming up (compiling numerical kernels, about a minute)...',
     ['rt.selftestFailed'] = 'Environment installed, but the self test failed:\n%s',
     ['rt.ready'] = 'Ready',
     ['rt.readyMsg'] = 'spektrafilm %s ready (Python %s).',
 
     -- plug-in manager
+    ['pm.tagline'] = 'Film simulation for Adobe Lightroom Classic',
+    ['pm.header.synopsis'] = 'Version %s',
+    ['pm.section.packs'] = 'Profile Packs',
+    ['pm.section.engine'] = 'Spektrafilm Engine',
+    ['pm.section.advanced'] = 'Advanced Configuration',
+    ['pm.section.info'] = 'Plugin Information',
     ['pm.ready'] = 'Python runtime installed',
     ['pm.missing'] = 'Python runtime not installed',
-    ['pm.about'] = 'Film simulation by spektrafilm (Andrea Volpato, GPLv3). Library menu > Plug-in Extras.',
+    ['pm.about'] = 'Powered by spektrafilm (Andrea Volpato) · GPLv3',
     ['pm.folder'] = 'Runtime folder: %s',
     ['pm.openRuntime'] = 'Open runtime folder',
     ['pm.openLogs'] = 'Open logs',
-    ['pm.setup'] = 'Setup / check runtime',
-    ['pm.setupMsg'] = 'Use Library > Plug-in Extras > spektrafilm: Setup / check Python runtime.',
+    ['pm.setup.install'] = 'Setup film engine',
+    ['pm.setup.repair'] = 'Repair film engine',
+    ['pm.setup'] = 'Set up / repair film engine',
+    ['pm.setupMsg'] = 'Use Library > Plug-in Extras > spektrafilm: Set up / repair film engine...',
     ['pm.welcome'] = 'Show welcome window',
-    ['pm.welcome.tip'] = 'Reopen the first-run introduction and quick-start window.',
-    ['pm.setup.tip'] = 'Install or rebuild the managed Python environment (may take several minutes). Clears a custom Python executable.',
+    ['pm.welcome.tip'] = 'Open the welcome window now. This does not change the automatic-show setting.',
+    ['pm.welcome.heading'] = 'Welcome window',
+    ['pm.welcome.mode'] = 'Show automatically:',
+    ['pm.welcome.mode.on'] = 'On (first run and after updates)',
+    ['pm.welcome.mode.always'] = 'Always on',
+    ['pm.welcome.mode.off'] = 'Off',
+    ['pm.welcome.mode.tip'] = 'On shows the welcome window once on first use and again after a major update. '
+        .. 'Always on shows it at the start of every spektrafilm workflow. Off disables automatic opening. '
+        .. 'The button below still opens the window manually.',
+    ['pm.welcome.mode.detail'] = 'The button below always opens the window manually without changing this setting.',
+    ['pm.setup.install.tip'] = 'Install the managed Python film engine (may take several minutes on first run).',
+    ['pm.setup.repair.tip'] = 'Reinstall or rebuild the managed Python film engine (may take several minutes). Clears a custom Python executable.',
     ['pm.openRuntime.tip'] = 'Show the managed venv, uv, and logs folder in Finder/Explorer.',
     ['pm.openLogs.tip'] = 'Show setup, bridge, render, and profile logs.',
-    ['pm.expert'] = 'Expert settings (leave empty for the managed environment):',
+    ['pm.packs.heading'] = 'Profile packs',
+    ['pm.packs.count'] = '18 profiles',
+    ['pm.packs.bw'] = 'Black & white films – FLX Film Lab',
+    ['pm.packs.enable'] = 'Enable this profile pack',
+    ['pm.packs.summary'] = '18 film profiles · 3 printing papers · CC BY-SA 4.0',
+    ['pm.packs.enabled'] = 'Enabled',
+    ['pm.packs.disabled'] = 'Off',
+    ['pm.packs.bw.tip'] = 'Adds 18 black-and-white film profiles and their three silver printing media to the '
+        .. 'film and paper lists. On by default. Profiles by Felix Jablonka (FLX Film Lab), CC BY-SA 4.0. '
+        .. 'Takes effect the next time a dialog opens; no runtime reinstall is needed.',
+    ['pm.packs.bw.detail'] = 'Bundled with the plug-in. Changes apply the next time you open a render or '
+        .. 'profile dialog.',
+    ['pm.expert'] = 'Optional overrides for custom Python environments and development. Leave these empty '
+        .. 'to use the managed environment.',
     ['pm.python'] = 'Python executable:',
     ['pm.python.ph'] = 'managed venv',
     ['pm.python.tip'] = 'Custom Python interpreter. Leave empty to use the managed venv; Setup clears this override.',
@@ -231,10 +285,20 @@ S.en = {
     ['pm.source'] = 'spektrafilm source:',
     ['pm.source.ph'] = 'pinned GitHub archive; e.g. -e C:/git/spektrafilm',
     ['pm.source.tip'] = 'Installation source used by Setup: empty = pinned tested version; use Browse for a local checkout.',
+    ['pm.source.heading'] = 'Source for next setup',
+    ['pm.advanced.synopsis'] = 'Optional overrides',
+    ['pm.info.synopsis'] = 'Version %s',
+    ['pm.info.version'] = 'Plug-in version %s',
+    ['pm.info.pluginFolder'] = 'Plug-in folder',
+    ['pm.info.runtimeFolder'] = 'Runtime folder',
+    ['pm.info.pluginReveal.tip'] = 'Show the installed plug-in folder in Finder or Explorer.',
+    ['pm.info.runtimeReveal.tip'] = 'Show the runtime folder (venv, uv, and logs) in Finder or Explorer.',
+    ['src.status.ready'] = 'Ready',
+    ['src.status.missing'] = 'Setup required',
     ['src.heading'] = 'spektrafilm version',
     ['src.actual'] = 'In use: spektrafilm %s',
     ['src.checking'] = 'Checking the installed spektrafilm version...',
-    ['src.unknown'] = 'In use: spektrafilm version not available (run Setup / check runtime).',
+    ['src.unknown'] = 'In use: spektrafilm version not available (run Set up / repair film engine).',
     ['src.selected'] = 'Selected source: %s',
     ['src.pinned'] = 'tested version (commit %s, downloaded from GitHub)',
     ['src.local'] = 'your local folder\n%s',
@@ -243,9 +307,8 @@ S.en = {
     ['src.revealFinder'] = 'Show in Finder',
     ['src.revealExplorer'] = 'Show in Explorer',
     ['src.reveal.tip'] = 'Show the folder that the installed spektrafilm is actually loaded from.',
-    ['src.explain'] = 'Pick your own spektrafilm folder (e.g. a git clone) to use its current code. After a\n'
-        .. '"git pull" the new code is used right away; reinstall only if its dependencies changed.\n'
-        .. 'If something breaks, switch back to the tested version or update the plugin.',
+    ['src.explain'] = 'Use a local checkout to test its current code immediately; reinstall only when '
+        .. 'dependencies change. If something breaks, switch back to the tested version.',
     ['src.browse'] = 'Browse spektrafilm folder...',
     ['src.browse.tip'] = 'Choose the folder that contains pyproject.toml (the root of the spektrafilm repository).',
     ['src.browseTitle'] = 'Choose the spektrafilm folder (contains pyproject.toml)',
@@ -262,21 +325,36 @@ S.en = {
 
     -- welcome
     ['w.title'] = 'Welcome to spektrafilm',
-    ['w.intro'] = 'spektrafilm simulates analog colour film physically: the negative, the enlarger and the\n'
-        .. 'photographic paper, including grain and halation.',
+    ['w.tagline'] = 'Analog film simulation for Lightroom Classic',
+    ['w.about.heading'] = 'What is spektrafilm?',
+    ['w.intro'] = 'spektrafilm physically simulates analog colour film: the negative, the enlarger and the\n'
+        .. 'photographic paper, including grain and halation. Your Lightroom edits can be kept as the input.',
     ['w.modes'] = 'Two ways to use it (Library > Plug-in Extras, or File > Plug-in Extras):\n'
-        .. '  1. Render film simulation: full simulation with grain and halation. Creates a new\n'
-        .. '     16-bit TIFF next to the original and stacks it. Takes seconds to minutes per photo.\n'
-        .. '  2. Build creative profile: live preview in Develop > Profile Browser (colour and tone\n'
-        .. '     only, RAW photos only, restart Lightroom after building).',
-    ['w.steps'] = 'First steps:\n'
-        .. '  1. Run the setup once (downloads about 1 GB, takes a few minutes).\n'
-        .. '  2. Select a photo and try Render film simulation at 25 % size.\n'
-        .. '  3. Hover over any option to see what it does; press Help for the guide.',
-    ['w.dontShow'] = "Don't show this window again",
-    ['w.setup'] = 'Run setup now',
+        .. '  - Render film simulation: the full look with grain and halation. It creates a new 16-bit TIFF\n'
+        .. '    next to the original and stacks it. Use 25 % size for a quick first try.\n'
+        .. '  - Build creative profile: colour and tone as a live preview in Develop > Profile Browser\n'
+        .. '    (RAW photos only; restart Lightroom after building).',
+    ['w.steps'] = 'Quick start:\n'
+        .. '  1. Set up the film engine once with the button below (about 200 MB, a few minutes).\n'
+        .. '  2. Select a photo and run Render film simulation.\n'
+        .. '  3. Hover over any option for a tip; Help opens the full guide.',
+    ['w.settings.heading'] = 'Settings',
+    ['w.renderProfile.note'] = 'The render profile only matters for very large-radius effects, such as a camera\n'
+        .. 'diffusion filter. The chosen film, paper and look are always kept; only resolution may be reduced.',
+    ['w.setup.heading'] = 'Film engine',
+    ['w.status.ready'] = 'Film engine: ready',
+    ['w.status.missing'] = 'Film engine: setup required',
+    ['w.setup.explain'] = 'The plug-in needs its own Python environment with spektrafilm. Setup downloads about\n'
+        .. '200 MB and takes a few minutes; an internet connection is required.',
+    ['w.setup'] = 'Set up film engine now',
+    ['w.setup.tip'] = 'Install spektrafilm into the managed Python environment. It can also be used later to '
+        .. 'repair or update the engine.',
+    ['w.settings.note'] = 'Change the automatic-show setting, language and these options later in\n'
+        .. 'File > Plug-in Manager > spektrafilm.',
     ['w.start'] = 'Get started',
+    ['w.startSetup'] = 'Get started with setup',
     ['w.help'] = 'Open help',
+    ['w.help.tip'] = 'Open the user guide in your web browser.',
     ['w.close'] = 'Close',
 
     -- auto exposure methods
@@ -402,10 +480,8 @@ S.en = {
 
     -- shareable presets
     ['preset.import'] = 'Import...',
-    ['preset.import.tip'] = 'Load a shared preset from a .json file into your preset list.',
     ['preset.import.title'] = 'Import spektrafilm preset',
     ['preset.export'] = 'Export...',
-    ['preset.export.tip'] = 'Save the selected preset as a shareable .json file.',
     ['preset.export.title'] = 'Export spektrafilm preset',
     ['preset.err.read'] = 'Could not read the preset file:\n\n%s',
     ['preset.err.bad'] = 'The preset file could not be imported: %s',
@@ -440,8 +516,9 @@ S.en = {
     ['pv.compare'] = 'A/B comparison',
     ['pv.compare.tip'] = 'Show the original and the simulated result side by side.',
     ['pv.zoom'] = 'Zoom:',
-    ['pv.zoom.tip'] = 'Zoom the finished preview. Fit shows the whole frame; 1:1 shows the 480 px preview '
-        .. 'at actual pixels. Zooming crops the preview and does not render again.',
+    ['pv.zoom.tip'] = 'Zoom the finished preview. Fit shows the whole frame; 1:1 shows the rendered '
+        .. 'preview at actual pixels (480 or 1440 px, depending on Preview quality). Zooming crops '
+        .. 'the finished preview and does not render again; choose Detailed quality for more detail.',
     ['pv.zoom.fit'] = 'Fit',
     ['pv.zoom.one'] = '1:1',
     ['pv.zoom.2'] = '2×',
@@ -458,6 +535,12 @@ S.en = {
     ['pv.sync'] = 'Sync navigation',
     ['pv.sync.tip'] = 'Keep Original and Result at the same position and zoom. '
         .. 'Uncheck to navigate the Result panel on its own.',
+    ['pv.quality'] = 'Preview quality:',
+    ['pv.quality.tip'] = 'The resolution of the rendered preview. Fast (480 px) is the default and '
+        .. 'stays quick. Detailed (1440 px) renders nine times as many pixels so zoomed detail '
+        .. 'stays sharp, but takes longer and uses more memory. Changing it renders again.',
+    ['pv.quality.fast'] = 'Fast (480 px)',
+    ['pv.quality.detailed'] = 'Detailed (1440 px)',
 
     -- batch preflight
     ['preflight.title'] = 'Render %d photo(s)?',
@@ -481,6 +564,41 @@ S.en = {
     ['r.retry.ok'] = 'Retry',
     ['r.close'] = 'Close',
 
+    -- generate samples
+    ['samples.title'] = 'spektrafilm – Generate samples',
+    ['samples.verb'] = 'Generate',
+    ['samples.intro'] = 'Sample sheet for %s. Tick the films to include; every tile shows the same photo '
+        .. 'simulated with that film and its recommended paper.',
+    ['samples.firstOnly'] = 'Only the first selected photo is used.',
+    ['samples.all'] = 'Select all',
+    ['samples.all.tip'] = 'Tick every film in the list.',
+    ['samples.none'] = 'Clear',
+    ['samples.none.tip'] = 'Untick every film in the list.',
+    ['samples.film.tip'] = 'Include this film on the sample sheet (default settings, film with its recommended paper).',
+    ['samples.original'] = 'Include the original (no film)',
+    ['samples.original.tip'] = 'Add a reference tile: the photo as Lightroom renders it, without a film simulation.',
+    ['samples.originalLabel'] = 'Original (no film)',
+    ['samples.size'] = 'Tile size:',
+    ['samples.size.tip'] = 'Long edge of every tile in pixels. Larger tiles show grain and detail better but take longer.',
+    ['samples.note'] = 'Saved next to the original as <name>_samples.jpg. This is a small-size comparison; '
+        .. 'use Render for the final full-size image.',
+    ['samples.noFilms'] = 'No film profiles are available. Run "Set up / repair film engine..." first.',
+    ['samples.selectAtLeast'] = 'Tick at least one film or "Include the original".',
+    ['samples.video'] = 'Videos cannot be used for samples. Select a photo instead.',
+    ['samples.progress'] = 'spektrafilm samples',
+    ['samples.exporting'] = 'Preparing the Lightroom render...',
+    ['samples.running'] = 'Generating %d sample(s)...',
+    ['samples.exportFailed'] = 'Could not create the Lightroom render for the sample sheet:\n%s',
+    ['samples.cancelled'] = 'Sample sheet generation cancelled.',
+    ['samples.failed'] = 'Could not generate the sample sheet',
+    ['samples.exitCode'] = 'Exit code: %s\n\n%s',
+    ['samples.failedGeneric'] = 'The engine stopped without an error message.',
+    ['samples.partial'] = 'Sample sheet created, but some films failed',
+    ['samples.doneTitle'] = 'Sample sheet ready',
+    ['samples.done'] = 'Sample sheet saved:\n%s\n\n%d × %d pixels',
+    ['samples.show'] = 'Show in Folder',
+    ['samples.close'] = 'Close',
+
     -- support bundle
     ['support.title'] = 'spektrafilm support bundle',
     ['support.done'] = 'Support bundle created:\n%s',
@@ -495,32 +613,43 @@ S.hu = {
     ['lang.label'] = 'Nyelv:',
     ['lang.tip'] = 'A plugin ablakainak és üzeneteinek nyelve.',
     ['lang.changed'] = 'Nyelv módosítva. A következő ablaknyitástól érvényes.',
-    ['err.profiles'] = 'Nem sikerült betölteni a filmprofilokat. Előbb futtasd a „Setup / check Python runtime” '
+    ['err.profiles'] = 'Nem sikerült betölteni a filmprofilokat. Előbb futtasd a „spektrafilm: Set up / repair film engine...” '
         .. 'menüpontot.\n\n%s',
     ['help.tip'] = 'A felhasználói útmutató megnyitása a böngészőben.',
     ['help.settings.tip'] = 'A Plug-in Manager beállításainak útmutatójának megnyitása a böngészőben.',
 
     ['preset.label'] = 'Preset:',
     ['preset.none'] = '(még nincs preset)',
-    ['preset.noMatches'] = 'Nincs egyező preset',
-    ['preset.tip'] = 'Elmentett beállításaid. Válassz egyet, majd nyomd meg a Betöltés gombot.',
-    ['preset.load'] = 'Betöltés…',
-    ['preset.load.tip'] = 'A kiválasztott preset alkalmazása minden fülre.',
+    ['preset.choose'] = 'Válassz presetet…',
+    ['preset.tip'] = 'Elmentett beállításaid. Kiválasztva azonnal alkalmazódik.',
+    ['preset.more'] = 'Továbbiak…',
+    ['preset.more.tip'] = 'Preset átnevezése, duplikálása, törlése, importálása vagy exportálása.',
+    ['preset.rename'] = 'Átnevezés…',
+    ['preset.rename.title'] = 'Preset átnevezése',
+    ['preset.rename.prompt'] = 'Új név:',
+    ['preset.rename.verb'] = 'Átnevezés',
+    ['preset.rename.exists'] = 'Már létezik „%s” nevű preset. Felülírod?',
+    ['preset.rename.overwrite'] = 'Felülírás',
+    ['preset.renamed'] = 'Preset átnevezve: %s',
+    ['preset.duplicate'] = 'Duplikálás…',
+    ['preset.duplicate.title'] = 'Preset duplikálása',
+    ['preset.duplicate.prompt'] = 'A másolat neve:',
+    ['preset.duplicate.verb'] = 'Duplikálás',
+    ['preset.duplicate.copy'] = '%s másolat',
+    ['preset.duplicated'] = 'Preset duplikálva: %s',
     ['preset.delete'] = 'Törlés…',
-    ['preset.delete.tip'] = 'A kiválasztott preset törlése.',
-    ['preset.name'] = 'Preset neve:',
+    ['preset.delete.confirmTitle'] = 'Preset törlése',
+    ['preset.delete.confirm'] = 'Törlöd a(z) „%s” presetet?',
+    ['preset.delete.verb'] = 'Törlés',
+    ['preset.deleted'] = 'Preset törölve: %s',
     ['preset.name.ph'] = 'új preset neve',
-    ['preset.name.tip'] = 'Írj be egy nevet, majd a Preset mentése gombbal eltárolod a jelenlegi '
-        .. 'beállításokat (azonos név esetén felülírja).',
     ['preset.save'] = 'Mentés…',
+    ['preset.save.title'] = 'Preset mentése',
+    ['preset.save.prompt'] = 'Preset neve:',
     ['preset.save.confirm'] = 'Preset mentése',
     ['preset.save.tip'] = 'Az összes fül jelenlegi beállításainak eltárolása egy preset néven.',
     ['preset.saved'] = 'Preset elmentve: %s',
     ['preset.nameRequired'] = 'Előbb adj meg egy preset nevet.',
-    ['preset.resetAll'] = 'Minden alapra',
-    ['preset.resetAll.tip'] = 'Minden beállítás visszaállítása a spektrafilm alapértékeire.',
-    ['preset.search.placeholder'] = 'Presetek keresése...',
-    ['preset.search.tip'] = 'A preset-lista szűrése gépelés közben. Minden szónak szerepelnie kell a névben.',
 
     ['tab.general'] = 'Általános',
     ['tab.exposure'] = 'Expozíció és nagyítás',
@@ -530,13 +659,15 @@ S.hu = {
     ['tab.advanced'] = 'Haladó',
     ['tag.slide'] = '[dia]',
     ['tag.printfilm'] = '[print film]',
+    ['tag.bw'] = '[B&W]',
     ['g.film'] = 'Film:',
     ['g.film.tip'] = 'A szimulált film. A színes negatívot a lenti papírra nagyítja; a diafilmeket ([dia]) '
         .. 'közvetlenül szkenneli, ilyenkor a papír nem számít.',
     ['g.print'] = 'Nagyítópapír:',
     ['g.print.auto'] = 'Automatikus (a filmhez ajánlott papír)',
     ['g.print.tip'] = 'A fotópapír (vagy mozi print film), amire a negatívot nagyítja. Erősen befolyásolja a '
-        .. 'kontrasztot és a színeket. Az Automatikus a filmhez ajánlott párosítást használja.',
+        .. 'kontrasztot és a színeket. A film kiválasztásakor a hozzá ajánlott papír lesz kijelölve; '
+        .. 'később felülírható. Az Automatikus újra a filmhez ajánlott párosítást használja.',
     ['g.ae'] = 'Automatikus expozíció:',
     ['g.ae.auto'] = 'Automatikus (RAW bemenetnél be, Lightroom rendernél ki)',
     ['g.ae.on'] = 'Be',
@@ -572,28 +703,36 @@ S.hu = {
     ['g.size.50'] = '50 % (gyors előnézet)',
     ['g.size.25'] = '25 % (nagyon gyors)',
     ['g.size.tip'] = 'Kisebb méretben sokkal gyorsabb: ideális filmek és beállítások kipróbálásához.',
+    ['g.renderProfile'] = 'Renderprofil:',
+    ['g.renderProfile.quality'] = 'Minőség (teljes felbontás, még ha lassúbb is)',
+    ['g.renderProfile.balanced'] = 'Kiegyensúlyozott (teljes felbontás, vagy legalább a kért méret 50%-a)',
+    ['g.renderProfile.speed'] = 'Sebesség (a legnagyobb memóriába beférő méret, 10 százalékig)',
+    ['g.renderProfile.tip'] = 'Csak a nagyon nagy sugarú effektekre hat, például a kameradiffúziós szűrőre. A Minőség sosem csökkenti a felbontást a sebességért. A Kiegyensúlyozott csak akkor engedi a teljes képes utat, ha a kért méret legalább 50%-a megmarad. A Sebesség a legnagyobb memóriába beférő méretet használja (10 százalékig); ha ez sem lehetséges, teljes felbontáson csempézik. A kiválasztott film, papír és effektek mindig megmaradnak; csak a felbontás csökkenhet. A záró összefoglaló jelzi a csökkentést.',
     ['g.stack'] = 'Az eredmény stackelése az eredeti fölé',
     ['g.stack.tip'] = 'Az új TIFF egy stackbe kerül az eredeti fotóval, így együtt maradnak.',
 
     ['adv.text'] = 'Bármely spektrafilm paraméter „útvonal = érték” formában (soronként vagy „;”-vel elválasztva).\n'
         .. 'Az értékek JSON-ok: 0.5, true, [1, 2], "szöveg". Ezek felülírják a többi fül beállításait.\n'
-        .. 'Példa: film_render.halation.halation_strength = [0.08, 0.02, 0.0]',
-    ['adv.tip'] = 'Haladó felülírások. A # jellel kezdődő sorok megjegyzések. A teljes lista az Expert útmutatóban.',
-    ['adv.list'] = 'Teljes lista: python sfbridge.py list-params (lásd az Expert útmutatót).',
+        .. 'Engine-példa: film_render.halation.halation_strength = [0.08, 0.02, 0.0]\n'
+        .. 'Bridge-felülírás: bridge.render_profile = quality | balanced | speed',
+    ['adv.tip'] = 'Haladó felülírások. A # jellel kezdődő sorok megjegyzések. Az engine-listát és a bridge-opciókat lásd az Expert útmutatóban.',
+    ['adv.list'] = 'A renderprofil a Kimenet fülön van. Engine-lista: python sfbridge.py list-params. Bridge-felülírás: bridge.render_profile = quality | balanced | speed.',
 
     ['render.header'] = '%d fotó kijelölve, ebből %d RAW/DNG.',
     ['render.title'] = 'spektrafilm – Filmszimuláció',
     ['render.titleRe'] = 'spektrafilm – Újrarenderelés',
     ['render.verb'] = 'Renderelés',
     ['setup.ask.title'] = 'A spektrafilm még nincs telepítve',
-    ['setup.ask.msg'] = 'A pluginnak saját Python környezet kell a spektrafilmmel (kb. 1 GB, egyszeri letöltés).\n'
+    ['setup.ask.msg'] = 'A pluginnak saját Python környezet kell a spektrafilmmel (kb. 200 MB letöltés, egyszeri).\n'
         .. 'Telepítsem most? Ez néhány percig tarthat.',
     ['setup.ask.ok'] = 'Telepítés',
     ['pv.loading'] = 'Előnézet: a fotó betöltése...',
     ['pv.noPhoto'] = 'Előnézet: jelölj ki egy fotót a Library-ben az előnézethez.',
     ['pv.starting'] = 'Előnézet: a motor indul (első alkalommal akár egy percig is tarthat)...',
     ['pv.rendering'] = 'Előnézet: renderelés...',
+    ['pv.preparing'] = 'Előnézet: nagyobb felbontású forrás betöltése...',
     ['pv.done'] = 'Előnézet frissítve (%.1f s). Kis méret: a szemcse finomabbnak látszik, mint 100%%-on.',
+    ['pv.doneDetailed'] = 'Előnézet frissítve (%.1f s). Részletes minőség: a szemcsét és az élességet 1:1-ben ellenőrizheted.',
     ['pv.error'] = 'Az előnézet hibát adott: %s',
     ['pv.failed'] = 'Az előnézet-motor leállt. Lásd a preview.log fájlt a log mappában.',
     ['pv.outdated'] = 'A beállítások változtak - kattints az Előnézet frissítése gombra.',
@@ -608,6 +747,7 @@ S.hu = {
     ['setup.update.msg'] = 'Ez a pluginverzió frissített Python környezetet igényel (más engine pin, engine-forrás, Python vagy csomagok).\nA letöltési gyorsítótárból épül újra, általában néhány perc alatt.',
     ['r.importFailed'] = 'A renderelt fájlok katalógusba vétele nem sikerült: %s\nA TIFF fájlok az eredetik mellett vannak, kézzel is importálhatod őket.',
     ['setup.progress'] = 'spektrafilm telepítés',
+    ['setup.starting'] = 'Telepítés indítása...',
     ['setup.failed'] = 'A spektrafilm telepítése nem sikerült',
     ['setup.ready.title'] = 'A spektrafilm használatra kész',
     ['setup.ready.msg'] = 'spektrafilm %s, Python %s\n%s\n\n%d film/papír profil érhető el.',
@@ -639,7 +779,7 @@ S.hu = {
         .. 'modulban (Profile Browser) élőben látszik. A szemcse, a halation, a szórt fény és más térbeli\n'
         .. 'hatások nem lehetnek egy profil részei: ezekhez használd a „Render film simulation” menüpontot.',
     ['prof.all'] = 'Profil készítése minden filmhez (a lenti beállításokkal)',
-    ['prof.all.tip'] = 'Kb. 20 profilt készít egyszerre (darabonként nagyjából 15 másodperc).',
+    ['prof.all.tip'] = 'Minden elérhető filmhez készít profilt egyszerre (darabonként nagyjából 15 másodperc).',
     ['prof.name'] = 'Profil neve:',
     ['prof.name.auto'] = 'automatikus',
     ['prof.name.tip'] = 'A Profile Browserben megjelenő név. Üresen hagyva film / papír név lesz. Az azonos nevű '
@@ -666,27 +806,61 @@ S.hu = {
     ['rt.findUv'] = 'uv keresése...',
     ['rt.installUv'] = 'uv telepítése (Python csomagkezelő)...',
     ['rt.venv'] = 'Python %s környezet létrehozása (szükség esetén letölti a Pythont)...',
-    ['rt.install'] = 'A spektrafilm és függőségeinek telepítése (első alkalommal néhány perc)...',
+    ['rt.install'] = 'A spektrafilm és core függőségeinek telepítése (első alkalommal néhány perc)...',
     ['rt.installFailed'] = 'A spektrafilm telepítése nem sikerült\n\n%s',
+    ['rt.coreLockMissing'] = 'A pluginból hiányzik a requirements-core.lock fájl. Telepítsd újra a plugint.',
     ['rt.warmup'] = 'Bemelegítés (numerikus kernelek fordítása, kb. egy perc)...',
     ['rt.selftestFailed'] = 'A környezet települt, de az önteszt nem sikerült:\n%s',
     ['rt.ready'] = 'Kész',
     ['rt.readyMsg'] = 'A spektrafilm %s használatra kész (Python %s).',
 
+    ['pm.tagline'] = 'Film szimuláció az Adobe Lightroom Classic-hoz',
+    ['pm.header.synopsis'] = 'Verzió %s',
+    ['pm.section.packs'] = 'Profilcsomagok',
+    ['pm.section.engine'] = 'Spektrafilm-motor',
+    ['pm.section.advanced'] = 'Speciális beállítások',
+    ['pm.section.info'] = 'Plugin információi',
     ['pm.ready'] = 'Python környezet telepítve',
     ['pm.missing'] = 'Python környezet nincs telepítve',
-    ['pm.about'] = 'Filmszimuláció a spektrafilm alapján (Andrea Volpato, GPLv3). Library menü > Plug-in Extras.',
+    ['pm.about'] = 'A spektrafilm (Andrea Volpato) alapján · GPLv3',
     ['pm.folder'] = 'Környezet mappája: %s',
     ['pm.openRuntime'] = 'Környezet mappa megnyitása',
     ['pm.openLogs'] = 'Naplók megnyitása',
-    ['pm.setup'] = 'Telepítés / ellenőrzés',
-    ['pm.setupMsg'] = 'Használd a Library > Plug-in Extras > spektrafilm: Setup / check Python runtime menüpontot.',
+    ['pm.setup.install'] = 'Film-motor beállítása',
+    ['pm.setup.repair'] = 'Film-motor javítása',
+    ['pm.setup'] = 'Motor beállítása / javítása',
+    ['pm.setupMsg'] = 'Használd a Library > Plug-in Extras > spektrafilm: Set up / repair film engine... menüpontot.',
     ['pm.welcome'] = 'Üdvözlő ablak megjelenítése',
-    ['pm.welcome.tip'] = 'Az első indítási bemutató és gyors kezdőablak újranyitása.',
-    ['pm.setup.tip'] = 'A kezelt Python-környezet telepítése vagy újraépítése (több percig tarthat). Törli az egyéni Python programot.',
+    ['pm.welcome.tip'] = 'Az üdvözlőablak megnyitása most. Ez nem változtat az automatikus megjelenítés beállításán.',
+    ['pm.welcome.heading'] = 'Üdvözlő ablak',
+    ['pm.welcome.mode'] = 'Automatikus megjelenítés:',
+    ['pm.welcome.mode.on'] = 'Be (első indításkor és frissítés után)',
+    ['pm.welcome.mode.always'] = 'Mindig be',
+    ['pm.welcome.mode.off'] = 'Ki',
+    ['pm.welcome.mode.tip'] = 'A Be mód egyszer megjeleníti az üdvözlőablakot az első használatkor, és újra egy '
+        .. 'nagyobb frissítés után. A Mindig be mód minden spektrafilm-munkafolyamat elején megjeleníti. '
+        .. 'A Ki mód kikapcsolja az automatikus megnyitást. A lenti gomb ettől függetlenül manuálisan '
+        .. 'mindig megnyitja.',
+    ['pm.welcome.mode.detail'] = 'A lenti gomb mindig manuálisan nyitja meg az ablakot, és nem változtat ezen a beállításon.',
+    ['pm.setup.install.tip'] = 'A kezelt Python film-motor telepítése (első alkalommal több percig tarthat).',
+    ['pm.setup.repair.tip'] = 'A kezelt Python film-motor újratelepítése vagy újraépítése (több percig tarthat). Törli az egyéni Python programot.',
     ['pm.openRuntime.tip'] = 'A kezelt venv, az uv és a naplók mappájának megjelenítése a Finderben/Intézőben.',
     ['pm.openLogs.tip'] = 'Telepítési, bridge-, renderelési és profilkészítési naplók megjelenítése.',
-    ['pm.expert'] = 'Szakértői beállítások (hagyd üresen a kezelt környezethez):',
+    ['pm.packs.heading'] = 'Profilcsomagok',
+    ['pm.packs.count'] = '18 profil',
+    ['pm.packs.bw'] = 'Fekete-fehér filmek – FLX Film Lab',
+    ['pm.packs.enable'] = 'Profilcsomag engedélyezése',
+    ['pm.packs.summary'] = '18 filmprofil · 3 fotópapír · CC BY-SA 4.0',
+    ['pm.packs.enabled'] = 'Engedélyezve',
+    ['pm.packs.disabled'] = 'Kikapcsolva',
+    ['pm.packs.bw.tip'] = '18 fekete-fehér filmprofilt és három ezüst nyomóanyag-profilját adja a film- és '
+        .. 'papírlistákhoz. Alapból be van kapcsolva. A profilok Felix Jablonka (FLX Film Lab) munkái, '
+        .. 'CC BY-SA 4.0 licenccel. A következő dialógus megnyitásakor lép életbe; nincs szükség runtime '
+        .. 'újratelepítésre.',
+    ['pm.packs.bw.detail'] = 'A plug-in része. A módosítás a következő renderelő vagy profilkészítő ablak '
+        .. 'megnyitásakor lép életbe.',
+    ['pm.expert'] = 'Opcionális felülírások egyéni Python-környezetekhez és fejlesztéshez. Hagyd üresen a '
+        .. 'kezelt környezethez.',
     ['pm.python'] = 'Python program:',
     ['pm.python.ph'] = 'kezelt venv',
     ['pm.python.tip'] = 'Egyéni Python-értelmező. Hagyd üresen a kezelt venvhez; a Telepítés törli ezt a felülírást.',
@@ -696,10 +870,20 @@ S.hu = {
     ['pm.source'] = 'spektrafilm forrás:',
     ['pm.source.ph'] = 'rögzített GitHub archívum; pl. -e C:/git/spektrafilm',
     ['pm.source.tip'] = 'A Telepítés által használt telepítési forrás: üres = rögzített tesztelt verzió; helyi tárolóhoz használd a Tallózást.',
+    ['pm.source.heading'] = 'Forrás a következő telepítéshez',
+    ['pm.advanced.synopsis'] = 'Opcionális felülírások',
+    ['pm.info.synopsis'] = 'Verzió %s',
+    ['pm.info.version'] = 'Plugin verzió: %s',
+    ['pm.info.pluginFolder'] = 'Plugin mappája',
+    ['pm.info.runtimeFolder'] = 'Környezet mappája',
+    ['pm.info.pluginReveal.tip'] = 'A telepített plugin mappájának megjelenítése a Finderben vagy az Intézőben.',
+    ['pm.info.runtimeReveal.tip'] = 'A környezet mappájának (venv, uv és naplók) megjelenítése a Finderben vagy az Intézőben.',
+    ['src.status.ready'] = 'Kész',
+    ['src.status.missing'] = 'Telepítés szükséges',
     ['src.heading'] = 'spektrafilm verzió',
     ['src.actual'] = 'Használatban: spektrafilm %s',
     ['src.checking'] = 'A telepített spektrafilm verzió ellenőrzése...',
-    ['src.unknown'] = 'Használatban: a spektrafilm verzió nem állapítható meg (futtasd a Telepítés / ellenőrzést).',
+    ['src.unknown'] = 'Használatban: a spektrafilm verzió nem állapítható meg (futtasd a Motor beállítása / javítása műveletet).',
     ['src.selected'] = 'Kiválasztott forrás: %s',
     ['src.pinned'] = 'tesztelt verzió (commit %s, GitHubról letöltve)',
     ['src.local'] = 'a saját mappád:\n%s',
@@ -708,9 +892,8 @@ S.hu = {
     ['src.revealFinder'] = 'Megjelenítés a Finderben',
     ['src.revealExplorer'] = 'Megjelenítés az Intézőben',
     ['src.reveal.tip'] = 'Annak a mappának a megjelenítése, ahonnan a telepített spektrafilm ténylegesen betöltődik.',
-    ['src.explain'] = 'Válaszd ki a saját spektrafilm mappádat (pl. git klón), és annak aktuális kódja fut. Egy\n'
-        .. '"git pull" után azonnal az új kód működik; újratelepíteni csak függőségváltozáskor kell.\n'
-        .. 'Ha valami elromlik, válts vissza a tesztelt verzióra, vagy frissítsd a plugint.',
+    ['src.explain'] = 'A helyi tároló aktuális kódját azonnal használja; újratelepíteni csak '
+        .. 'függőségváltozáskor kell. Ha valami elromlik, válts vissza a tesztelt verzióra.',
     ['src.browse'] = 'spektrafilm mappa tallózása...',
     ['src.browse.tip'] = 'Azt a mappát válaszd, amelyikben a pyproject.toml van (a spektrafilm repó gyökere).',
     ['src.browseTitle'] = 'Válaszd ki a spektrafilm mappát (benne a pyproject.toml)',
@@ -726,21 +909,37 @@ S.hu = {
     ['src.applyLater'] = 'Később',
 
     ['w.title'] = 'Üdv a spektrafilmben',
+    ['w.tagline'] = 'Analóg film szimuláció a Lightroom Classichoz',
+    ['w.about.heading'] = 'Mi az a spektrafilm?',
     ['w.intro'] = 'A spektrafilm fizikailag szimulálja a színes analóg filmet: a negatívot, a nagyítót és a\n'
-        .. 'fotópapírt, a szemcsével és a halationnel együtt.',
+        .. 'fotópapírt, a szemcsével és a halationnel együtt. A Lightroomban végzett szerkesztéseid\n'
+        .. 'bemenetként megőrizhetők.',
     ['w.modes'] = 'Kétféleképpen használhatod (Library > Plug-in Extras vagy File > Plug-in Extras):\n'
-        .. '  1. Render film simulation: teljes szimuláció szemcsével és halationnel. Új 16 bites\n'
-        .. '     TIFF készül az eredeti mellé, stackelve. Fotónként másodpercektől percekig tart.\n'
-        .. '  2. Build creative profile: élő előnézet a Develop > Profile Browserben (csak szín és\n'
-        .. '     tónus, csak RAW fotókon, elkészítés után újra kell indítani a Lightroomot).',
-    ['w.steps'] = 'Első lépések:\n'
-        .. '  1. Futtasd le egyszer a telepítést (kb. 1 GB letöltés, néhány perc).\n'
-        .. '  2. Jelölj ki egy fotót, és próbáld ki a Render film simulation-t 25 %-os méretben.\n'
-        .. '  3. Vidd az egeret bármely beállítás fölé a magyarázatért; a Súgó gomb megnyitja az útmutatót.',
-    ['w.dontShow'] = 'Ne jelenjen meg többé ez az ablak',
-    ['w.setup'] = 'Telepítés most',
+        .. '  - Render film simulation: a teljes hatás szemcsével és halationnel. Új 16 bites TIFF készül\n'
+        .. '    az eredeti mellé, stackelve. Első próbához válassz 25%-os méretet.\n'
+        .. '  - Build creative profile: szín és tónus élő előnézete a Develop > Profile Browserben\n'
+        .. '    (csak RAW fotókon; készítés után indítsd újra a Lightroomot).',
+    ['w.steps'] = 'Gyors kezdés:\n'
+        .. '  1. Állítsd be egyszer a film-motort a lenti gombbal (kb. 200 MB, néhány perc).\n'
+        .. '  2. Jelölj ki egy fotót, és futtasd a Render film simulation parancsot.\n'
+        .. '  3. Vidd az egeret a beállítások fölé a tippekért; a Súgó megnyitja a teljes útmutatót.',
+    ['w.settings.heading'] = 'Beállítások',
+    ['w.renderProfile.note'] = 'A renderprofil csak a nagyon nagy sugarú effekteknél számít, például a kameradiffúziós\n'
+        .. 'szűrőnél. A kiválasztott film, papír és kinézet mindig megmarad; csak a felbontás csökkenhet.',
+    ['w.setup.heading'] = 'Film-motor',
+    ['w.status.ready'] = 'Film-motor: kész',
+    ['w.status.missing'] = 'Film-motor: telepítés szükséges',
+    ['w.setup.explain'] = 'A pluginnak saját Python környezet kell a spektrafilmmel. A telepítés kb. 200 MB-ot tölt\n'
+        .. 'le, és néhány percig tart; internetkapcsolat kell hozzá.',
+    ['w.setup'] = 'Motor beállítása most',
+    ['w.setup.tip'] = 'A spektrafilm telepítése a kezelt Python környezetbe. Később a motor javítására vagy '
+        .. 'frissítésére is használható.',
+    ['w.settings.note'] = 'Az automatikus megjelenítést, a nyelvet és ezeket a beállításokat később a\n'
+        .. 'File > Plug-in Manager > spektrafilm alatt módosíthatod.',
     ['w.start'] = 'Kezdhetjük',
+    ['w.startSetup'] = 'Kezdhetjük a beállítással',
     ['w.help'] = 'Súgó megnyitása',
+    ['w.help.tip'] = 'A felhasználói útmutató megnyitása a böngészőben.',
     ['w.close'] = 'Bezárás',
 
     ['ae.center_weighted'] = 'Középre súlyozott',
@@ -865,10 +1064,8 @@ S.hu = {
     ['p.scanner.black_correction.tip'] = 'Úgy nyújtja a szkennelt képet, hogy a legmélyebb fekete tiszta fekete legyen.',
 
     ['preset.import'] = 'Importálás…',
-    ['preset.import.tip'] = 'Megosztott preset betöltése .json fájlból a preset-listádba.',
     ['preset.import.title'] = 'spektrafilm preset importálása',
     ['preset.export'] = 'Exportálás…',
-    ['preset.export.tip'] = 'A kiválasztott preset mentése megosztható .json fájlba.',
     ['preset.export.title'] = 'spektrafilm preset exportálása',
     ['preset.err.read'] = 'Nem sikerült beolvasni a preset fájlt:\n\n%s',
     ['preset.err.bad'] = 'A preset fájlt nem sikerült importálni: %s',
@@ -902,7 +1099,8 @@ S.hu = {
     ['pv.compare.tip'] = 'Az eredeti és a szimulált eredmény megjelenítése egymás mellett.',
     ['pv.zoom'] = 'Nagyítás:',
     ['pv.zoom.tip'] = 'Az elkészült előnézet nagyítása. A Teljes kép a teljes keretet mutatja, a 1:1 a '
-        .. '480 px-es előnézetet valódi képpontokon. A nagyítás körülvágja az előnézetet, és nem renderel újra.',
+        .. 'renderelt előnézetet valódi képpontokon (480 vagy 1440 px, az Előnézet minőségétől függően). '
+        .. 'A nagyítás körülvágja a kész előnézetet, és nem renderel újra; nagyobb részlethez válaszd a Részletes minőséget.',
     ['pv.zoom.fit'] = 'Teljes kép',
     ['pv.zoom.one'] = '1:1',
     ['pv.zoom.2'] = '2×',
@@ -919,6 +1117,12 @@ S.hu = {
     ['pv.sync'] = 'Navigáció szinkronizálása',
     ['pv.sync.tip'] = 'Az Eredeti és az Eredmény azonos helyen és nagyításban marad. '
         .. 'Kikapcsolva csak az Eredmény mozog.',
+    ['pv.quality'] = 'Előnézet minősége:',
+    ['pv.quality.tip'] = 'A renderelt előnézet felbontása. A Gyors (480 px) az alapbeállítás, és gyors marad. '
+        .. 'A Részletes (1440 px) kilencszer annyi képpontot renderel, így nagyítva élesebb marad a részlet, '
+        .. 'de tovább tart és több memóriát használ. Váltás után az előnézet újrarenderelődik.',
+    ['pv.quality.fast'] = 'Gyors (480 px)',
+    ['pv.quality.detailed'] = 'Részletes (1440 px)',
 
     ['preflight.title'] = '%d fotó renderelése?',
     ['preflight.body'] = 'Becsült kimeneti méret: %s\nBecsült idő: %s\nSzabad lemezterület: %s',
@@ -939,6 +1143,41 @@ S.hu = {
     ['r.retry.msg'] = '%d fotó sikertelen vagy nem fejeződött be. Újrapróbálod őket ugyanazokkal a beállításokkal?',
     ['r.retry.ok'] = 'Újrapróbálás',
     ['r.close'] = 'Bezárás',
+
+    ['samples.title'] = 'spektrafilm – Mintaképek készítése',
+    ['samples.verb'] = 'Generálás',
+    ['samples.intro'] = 'Mintaképkártya ehhez: %s. Pipáld ki a filmeket; minden csempe ugyanazt a fotót mutatja '
+        .. 'az adott filmmel és annak ajánlott papírjával szimulálva.',
+    ['samples.firstOnly'] = 'Csak az első kijelölt fotó kerül felhasználásra.',
+    ['samples.all'] = 'Összes',
+    ['samples.all.tip'] = 'Minden film bepipálása a listában.',
+    ['samples.none'] = 'Egyik sem',
+    ['samples.none.tip'] = 'Minden film kipipálásának törlése.',
+    ['samples.film.tip'] = 'A film felvétele a mintaképkártyára (alapbeállításokkal, a film ajánlott papírjával).',
+    ['samples.original'] = 'Az eredeti is (film nélkül)',
+    ['samples.original.tip'] = 'Referenciacsempe: a fotó úgy, ahogy a Lightroom rendereli, filmszimuláció nélkül.',
+    ['samples.originalLabel'] = 'Eredeti (film nélkül)',
+    ['samples.size'] = 'Csempe mérete:',
+    ['samples.size.tip'] = 'Minden csempe hosszabb éle pixelben. A nagyobb csempén jobban látszik a szemcse és a részletek, '
+        .. 'de lassabban készül.',
+    ['samples.note'] = 'Az eredeti mellé menti <név>_samples.jpg néven. Kis méretű összehasonlítás; '
+        .. 'a végleges, teljes méretű képhez használd a Render menüpontot.',
+    ['samples.noFilms'] = 'Nincsenek elérhető filmprofilok. Előbb futtasd a „spektrafilm: Set up / repair film engine...” menüpontot.',
+    ['samples.selectAtLeast'] = 'Pipálj ki legalább egy filmet vagy az „Az eredeti is (film nélkül)” opciót.',
+    ['samples.video'] = 'Videó nem használható mintához. Válassz helyette fotót.',
+    ['samples.progress'] = 'spektrafilm mintaképek',
+    ['samples.exporting'] = 'A Lightroom-render előkészítése...',
+    ['samples.running'] = '%d minta generálása...',
+    ['samples.exportFailed'] = 'Nem sikerült elkészíteni a Lightroom-rendert a mintaképkártyához:\n%s',
+    ['samples.cancelled'] = 'A mintakép generálása megszakítva.',
+    ['samples.failed'] = 'Nem sikerült a mintakép generálása',
+    ['samples.exitCode'] = 'Kilépési kód: %s\n\n%s',
+    ['samples.failedGeneric'] = 'A motor hibaüzenet nélkül állt le.',
+    ['samples.partial'] = 'A mintakép elkészült, de néhány film nem sikerült',
+    ['samples.doneTitle'] = 'A mintakép elkészült',
+    ['samples.done'] = 'Mintakép mentve:\n%s\n\n%d × %d pixel',
+    ['samples.show'] = 'Megjelenítés mappában',
+    ['samples.close'] = 'Bezárás',
 
     ['support.title'] = 'spektrafilm támogatási csomag',
     ['support.done'] = 'A támogatási csomag elkészült:\n%s',

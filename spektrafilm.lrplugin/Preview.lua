@@ -1,9 +1,9 @@
 --[[ Live preview panel for the dialogs.
 
-A background bridge process ("preview-serve") renders a small version of the selected
-photo whenever the settings change (debounced). Communication goes through files in a
-temporary folder: request-<seq>.json -> preview-<seq>.jpg + status.json. The process is
-stopped when the dialog closes. ]]
+The bridge process ("preview-serve") renders the selected photo whenever the settings
+change (debounced), at 480 px by default or 1440 px in detailed quality. Communication
+goes through files in a temporary folder: request-<seq>.json -> preview-<seq>.jpg +
+status.json. The process is stopped when the dialog closes. ]]
 
 local LrDate = import 'LrDate'
 local LrFileUtils = import 'LrFileUtils'
@@ -20,27 +20,22 @@ local Preview = {}
 local T = I18n.t
 local bind = LrView.bind
 
--- The bridge renders a 480 px long edge.  The larger compare panels show it at
--- 360 px, so "1:1" is a real 100 % view and the numeric zooms are multiples of
--- actual pixels, while Fit always shows the whole frame.
+-- The bridge renders 480 px by default and 1440 px in detailed quality. The compare
+-- panels show the result at 360 px, so "1:1" always means one rendered preview pixel
+-- per screen pixel and the numeric zooms are multiples of actual pixels. Fit always
+-- shows the whole frame.
 Preview.SIZE = 480
+Preview.DETAILED_SIZE = 1440
+Preview.QUALITY_FAST = 'fast'
+Preview.QUALITY_DETAILED = 'detailed'
+Preview.QUALITIES = {
+    { value = Preview.QUALITY_FAST, titleKey = 'pv.quality.fast', size = Preview.SIZE },
+    { value = Preview.QUALITY_DETAILED, titleKey = 'pv.quality.detailed', size = Preview.DETAILED_SIZE },
+}
 Preview.PANEL = 360
 Preview.GUTTER = 16
 Preview.COMPARE_WIDTH = Preview.PANEL * 2 + Preview.GUTTER
 Preview.ZOOM_FIT = 1
-Preview.ZOOM_ACTUAL = Preview.SIZE / Preview.PANEL
-Preview.ZOOM_1_1 = Preview.ZOOM_ACTUAL
-Preview.ZOOM_2 = Preview.ZOOM_ACTUAL * 2
-Preview.ZOOM_3 = Preview.ZOOM_ACTUAL * 3
-Preview.ZOOM_4 = Preview.ZOOM_ACTUAL * 4
-Preview.ZOOM_LEVELS = {
-    { titleKey = 'pv.zoom.fit', value = Preview.ZOOM_FIT },
-    { titleKey = 'pv.zoom.one', value = Preview.ZOOM_1_1 },
-    { titleKey = 'pv.zoom.2', value = Preview.ZOOM_2 },
-    { titleKey = 'pv.zoom.3', value = Preview.ZOOM_3 },
-    { titleKey = 'pv.zoom.4', value = Preview.ZOOM_4 },
-}
-Preview.ZOOM_MAX = Preview.ZOOM_LEVELS[#Preview.ZOOM_LEVELS].value
 Preview.PAN_STEP = 0.1
 local ZOOM_EPS = 1e-6
 local DEBOUNCE_S = 0.5
@@ -48,6 +43,49 @@ local POLL_S = 0.2
 local MAX_RESTARTS = 2
 local THUMB_RETRY_S = 2
 local THUMB_FALLBACK_S = 4
+
+function Preview.normalizeQuality(value)
+    for _, item in ipairs(Preview.QUALITIES) do
+        if item.value == value then return value end
+    end
+    return Preview.QUALITY_FAST
+end
+
+function Preview.qualitySize(value)
+    value = Preview.normalizeQuality(value)
+    for _, item in ipairs(Preview.QUALITIES) do
+        if item.value == value then return item.size end
+    end
+    return Preview.SIZE
+end
+
+-- Zoom presets depend on the rendered resolution: "1:1" is one preview pixel per panel
+-- pixel, and the larger sizes consequently support larger numeric zooms.
+function Preview.zoomLevels(size)
+    size = tonumber(size) or Preview.SIZE
+    if size <= 0 then size = Preview.SIZE end
+    local actual = size / Preview.PANEL
+    return {
+        { titleKey = 'pv.zoom.fit', value = Preview.ZOOM_FIT },
+        { titleKey = 'pv.zoom.one', value = actual },
+        { titleKey = 'pv.zoom.2', value = actual * 2 },
+        { titleKey = 'pv.zoom.3', value = actual * 3 },
+        { titleKey = 'pv.zoom.4', value = actual * 4 },
+    }
+end
+
+Preview.ZOOM_LEVELS = Preview.zoomLevels(Preview.SIZE)
+Preview.ZOOM_ACTUAL = Preview.ZOOM_LEVELS[2].value
+Preview.ZOOM_1_1 = Preview.ZOOM_ACTUAL
+Preview.ZOOM_2 = Preview.ZOOM_LEVELS[3].value
+Preview.ZOOM_3 = Preview.ZOOM_LEVELS[4].value
+Preview.ZOOM_4 = Preview.ZOOM_LEVELS[5].value
+Preview.ZOOM_MAX = Preview.ZOOM_LEVELS[#Preview.ZOOM_LEVELS].value
+
+function Preview.maxZoom(size)
+    local levels = Preview.zoomLevels(size)
+    return levels[#levels].value
+end
 
 -- Clamp the crop centre so the zoomed view stays inside the image.
 function Preview.clampPan(v, zoom)
@@ -60,17 +98,18 @@ function Preview.clampPan(v, zoom)
     return v
 end
 
-local function normalZoom(v)
+local function normalZoom(v, size)
     v = tonumber(v) or Preview.ZOOM_FIT
+    local maxZoom = Preview.maxZoom(size)
     if v < Preview.ZOOM_FIT then return Preview.ZOOM_FIT end
-    if v > 8 then return 8 end
+    if v > maxZoom then return maxZoom end
     return v
 end
 
 --[[ The view sent to the bridge.  Navigation is shared by default.  With sync
      disabled the Result panel can be inspected while Original stays at Fit. ]]
-function Preview.viewRequest(zoom, panX, panY, sync)
-    local z = normalZoom(zoom)
+function Preview.viewRequest(zoom, panX, panY, sync, size)
+    local z = normalZoom(zoom, size)
     local x = Preview.clampPan(panX, z)
     local y = Preview.clampPan(panY, z)
     local beforeZoom, beforeX, beforeY = Preview.ZOOM_FIT, 0.5, 0.5
@@ -87,10 +126,10 @@ function Preview.isZoomed(zoom)
     return (tonumber(zoom) or Preview.ZOOM_FIT) > Preview.ZOOM_FIT + ZOOM_EPS
 end
 
-local function nearestZoomIndex(zoom)
+local function nearestZoomIndex(levels, zoom)
     zoom = tonumber(zoom) or Preview.ZOOM_FIT
     local best, bestDistance = 1, math.huge
-    for i, item in ipairs(Preview.ZOOM_LEVELS) do
+    for i, item in ipairs(levels) do
         local distance = math.abs(item.value - zoom)
         if distance < bestDistance then best, bestDistance = i, distance end
     end
@@ -98,11 +137,12 @@ local function nearestZoomIndex(zoom)
 end
 
 -- Next/previous preset zoom for the minus and plus buttons.
-function Preview.stepZoom(zoom, direction)
-    local index = nearestZoomIndex(zoom) + direction
+function Preview.stepZoom(zoom, direction, size)
+    local levels = Preview.zoomLevels(size)
+    local index = nearestZoomIndex(levels, zoom) + direction
     if index < 1 then index = 1 end
-    if index > #Preview.ZOOM_LEVELS then index = #Preview.ZOOM_LEVELS end
-    return Preview.ZOOM_LEVELS[index].value
+    if index > #levels then index = #levels end
+    return levels[index].value
 end
 
 function Preview.placeholder()
@@ -122,7 +162,11 @@ end
 function Preview.attach(context, props, opts)
     local prefs = LrPrefs.prefsForPlugin()
     local dir = Runtime.newWorkDir('preview')
-    local state = { seq = 0, closed = false, running = false, restarts = 0, ready = false }
+    local initialQuality = Preview.normalizeQuality(prefs.previewQuality)
+    local state = {
+        seq = 0, closed = false, running = false, restarts = 0, ready = false,
+        quality = initialQuality, sourceSince = LrDate.currentTime(), sentQualities = {},
+    }
     if opts.photo and opts.photo.getDevelopSettings then
         local ok, develop = pcall(opts.photo.getDevelopSettings, opts.photo)
         if ok and type(develop) == 'table' and type(develop.orientation) == 'string' then
@@ -131,6 +175,7 @@ function Preview.attach(context, props, opts)
     end
 
     props.pvLive = prefs.previewLive ~= false
+    props.pvQuality = initialQuality
     props.pvSync = true
     props.pvBefore = Preview.placeholder()
     props.pvAfter = Preview.placeholder()
@@ -142,6 +187,7 @@ function Preview.attach(context, props, opts)
     context:addCleanupHandler(function()
         state.closed = true
         prefs.previewLive = props.pvLive
+        prefs.previewQuality = Preview.normalizeQuality(props.pvQuality)
         pcall(Runtime.writeFile, Runtime.join(dir, 'stop'), 'stop')
         LrTasks.startAsyncTask(function()
             for _ = 1, 60 do
@@ -154,24 +200,38 @@ function Preview.attach(context, props, opts)
 
     -- Lightroom's thumbnail callback sometimes never fires (seen on macOS when no preview is
     -- cached yet), so it is retried and, after a few seconds, the original file is used instead.
-    local function requestThumb()
+    local function requestThumb(size)
         state.thumbAsked = LrDate.currentTime()
+        state.thumbGen = (state.thumbGen or 0) + 1
+        local generation = state.thumbGen
         -- Keep the request object referenced, otherwise Lightroom may cancel it.
-        state.thumbRequest = opts.photo:requestJpegThumbnail(Preview.SIZE, Preview.SIZE, function(data)
-            if state.closed or type(data) ~= 'string' or #data == 0 then return end
+        -- A callback for an older quality is ignored when the user switches size.
+        state.thumbRequest = opts.photo:requestJpegThumbnail(size, size, function(data)
+            if state.closed or generation ~= state.thumbGen then return end
+            if type(data) ~= 'string' or #data == 0 then return end
             state.thumbN = (state.thumbN or 0) + 1
             local path = Runtime.join(dir, 'before-' .. state.thumbN .. '.jpg')
             Runtime.writeFile(path, data)
             state.thumb = path
+            state.thumbSize = size
         end)
     end
 
     local function updateThumb()
-        if not opts.photo or state.thumb then return end
+        if not opts.photo then return end
         local now = LrDate.currentTime()
-        state.started = state.started or now
-        if not state.thumbAsked or now - state.thumbAsked >= THUMB_RETRY_S then requestThumb() end
-        if not state.fileInput and now - state.started >= THUMB_FALLBACK_S then
+        local target = Preview.qualitySize(props.pvQuality)
+        if state.thumbTarget ~= target then
+            state.thumbTarget = target
+            state.thumbAsked = nil
+            state.thumbGen = (state.thumbGen or 0) + 1
+            state.sourceSince = now
+        end
+        local haveThumb = state.thumb and (state.thumbSize or 0) >= target
+        if not haveThumb and (not state.thumbAsked or now - state.thumbAsked >= THUMB_RETRY_S) then
+            requestThumb(target)
+        end
+        if not state.fileInput and now - (state.sourceSince or now) >= THUMB_FALLBACK_S then
             local path = opts.photo:getRawMetadata('path')
             if path and LrFileUtils.exists(path) == 'file' then state.fileInput = path end
         end
@@ -191,6 +251,7 @@ function Preview.attach(context, props, opts)
     local function send(req)
         startServer()
         state.seq = state.seq + 1
+        state.sentQualities[state.seq] = Preview.normalizeQuality(props.pvQuality)
         req.seq = state.seq
         local tmp = Runtime.join(dir, 'request-' .. state.seq .. '.tmp')
         Runtime.writeJson(tmp, req)
@@ -203,15 +264,41 @@ function Preview.attach(context, props, opts)
         local before
         local function tick()
             updateThumb()
+            local now = LrDate.currentTime()
+            local quality = Preview.normalizeQuality(props.pvQuality)
+            if props.pvQuality ~= quality then props.pvQuality = quality end
+            if state.quality ~= quality then
+                state.quality = quality
+                local maxZoom = Preview.maxZoom(Preview.qualitySize(quality))
+                local z = tonumber(props.pvZoom) or Preview.ZOOM_FIT
+                if z > maxZoom + ZOOM_EPS then
+                    props.pvZoom = maxZoom
+                    props.pvPanX = Preview.clampPan(props.pvPanX, maxZoom)
+                    props.pvPanY = Preview.clampPan(props.pvPanY, maxZoom)
+                end
+            end
+            local waitingForSource = false
             local ok, req = pcall(opts.request, props)
             if ok and type(req) == 'table' then
-                req.input = req.input or state.thumb or state.fileInput
-                req.input_from_lr = (req.input == state.thumb)
-                req.before_input = state.thumb
+                local size = Preview.qualitySize(quality)
+                local haveThumb = state.thumb and (state.thumbSize or 0) >= size
+                if not req.input then
+                    if haveThumb then
+                        req.input = state.thumb
+                    elseif state.fileInput and now - (state.sourceSince or now) >= THUMB_FALLBACK_S then
+                        req.input = state.fileInput
+                    elseif opts.photo then
+                        -- Never render detailed quality from the old, smaller thumbnail:
+                        -- wait for the larger Lightroom source (or the original fallback).
+                        waitingForSource = true
+                    end
+                end
+                req.input_from_lr = (state.thumb ~= nil and req.input == state.thumb)
+                req.before_input = haveThumb and state.thumb or nil
                 if state.lrOrientation then req.lr_orientation = state.lrOrientation end
-                req.size = Preview.SIZE
+                req.size = size
                 local view = Preview.viewRequest(props.pvZoom, props.pvPanX, props.pvPanY,
-                    props.pvSync ~= false)
+                    props.pvSync ~= false, size)
                 for k, v in pairs(view) do req[k] = v end
                 if req.input then
                     local sig = JSON.encode(req)
@@ -252,7 +339,11 @@ function Preview.attach(context, props, opts)
                     if st.ok then
                         after = st.output
                         before = st.before
-                        props.pvStatus = T('pv.done', tonumber(st.seconds) or 0)
+                        if state.sentQualities[shownSeq] == Preview.QUALITY_DETAILED then
+                            props.pvStatus = T('pv.doneDetailed', tonumber(st.seconds) or 0)
+                        else
+                            props.pvStatus = T('pv.done', tonumber(st.seconds) or 0)
+                        end
                     else
                         props.pvStatus = T('pv.error', firstLine(st.error))
                     end
@@ -261,6 +352,17 @@ function Preview.attach(context, props, opts)
                 end
             elseif state.seq > 0 and not state.running and state.restarts > MAX_RESTARTS then
                 props.pvStatus = T('pv.failed')
+            end
+            if waitingForSource then
+                if props.pvLive or state.force then
+                    if state.seq > 0 then
+                        props.pvStatus = T('pv.preparing')
+                    else
+                        props.pvStatus = T('pv.loading')
+                    end
+                elseif state.seq > 0 then
+                    props.pvStatus = T('pv.outdated')
+                end
             end
 
             local original = before or state.thumb
@@ -297,7 +399,8 @@ function Preview.attach(context, props, opts)
         end
 
         local function zoomStep(direction)
-            zoomTo(Preview.stepZoom(props.pvZoom, direction))
+            zoomTo(Preview.stepZoom(props.pvZoom, direction,
+                Preview.qualitySize(props.pvQuality)))
         end
 
         local zoomed = bind {
@@ -308,17 +411,24 @@ function Preview.attach(context, props, opts)
             transform = function(v) return (tonumber(v) or Preview.ZOOM_FIT) > Preview.ZOOM_FIT + ZOOM_EPS end,
         }
         local canZoomIn = bind {
-            key = 'pvZoom',
-            transform = function(v) return (tonumber(v) or Preview.ZOOM_FIT) < Preview.ZOOM_MAX - ZOOM_EPS end,
+            keys = { 'pvZoom', 'pvQuality' },
+            transform = function(values)
+                local z = tonumber(values.pvZoom) or Preview.ZOOM_FIT
+                local maxZoom = Preview.maxZoom(Preview.qualitySize(values.pvQuality))
+                return z < maxZoom - ZOOM_EPS
+            end,
         }
 
         local zoomRow = {
             f:static_text { title = T('pv.zoom'), tooltip = T('pv.zoom.tip') },
         }
-        for _, level in ipairs(Preview.ZOOM_LEVELS) do
+        for index, level in ipairs(Preview.ZOOM_LEVELS) do
             zoomRow[#zoomRow + 1] = f:push_button {
                 title = T(level.titleKey), width = 54, tooltip = T('pv.zoom.tip'),
-                action = function() zoomTo(level.value) end,
+                action = function()
+                    local levels = Preview.zoomLevels(Preview.qualitySize(props.pvQuality))
+                    zoomTo(levels[index].value)
+                end,
             }
         end
         zoomRow[#zoomRow + 1] = f:spacer { fill_horizontal = 1 }
@@ -331,6 +441,11 @@ function Preview.attach(context, props, opts)
             action = function() zoomStep(1) end,
         }
         zoomRow.fill_horizontal = 1
+
+        local qualityItems = {}
+        for i, item in ipairs(Preview.QUALITIES) do
+            qualityItems[i] = { title = T(item.titleKey), value = item.value }
+        end
 
         local panRow = {
             f:push_button { title = '←', width = 54, enabled = zoomed,
@@ -377,6 +492,10 @@ function Preview.attach(context, props, opts)
             f:static_text { title = bind('pvStatus'), width = Preview.COMPARE_WIDTH, height_in_lines = 2 },
             f:spacer { height = 18 },
             f:row {
+                f:static_text { title = T('pv.quality'), tooltip = T('pv.quality.tip') },
+                f:popup_menu { value = bind('pvQuality'), items = qualityItems, width = 210,
+                    tooltip = T('pv.quality.tip') },
+                f:spacer { fill_horizontal = 1 },
                 f:checkbox { title = T('pv.live'), value = bind('pvLive'), tooltip = T('pv.live.tip') },
                 f:push_button { title = T('pv.update'), tooltip = T('pv.update.tip'),
                     enabled = opts.photo ~= nil, action = function() state.force = true end },

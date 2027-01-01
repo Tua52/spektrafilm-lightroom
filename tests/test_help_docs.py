@@ -66,6 +66,7 @@ def test_bundled_pages_exist_for_every_guide(tmp_path, monkeypatch):
     outputs = {path.name for path in tmp_path.glob("*.html")}
     assert outputs == {f"{guide}_{lang}.html"
                        for guide in build_help.GUIDE_ORDER for lang in ("en", "hu")}
+    assert (tmp_path / build_help.LOGO).is_file()
 
 
 def test_navigation_language_switch_and_local_links(tmp_path, monkeypatch):
@@ -79,6 +80,8 @@ def test_navigation_language_switch_and_local_links(tmp_path, monkeypatch):
     for path, page in pages.items():
         lang = path.stem.rsplit("_", 1)[1]
         assert page.language == lang
+        assert 'class="brand-logo"' in path.read_text(encoding="utf-8")
+        assert f'src="{build_help.LOGO}"' in path.read_text(encoding="utf-8")
 
         for guide in build_help.GUIDE_ORDER:
             assert f"{guide}_{lang}.html" in page.hrefs

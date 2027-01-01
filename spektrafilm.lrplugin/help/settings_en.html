@@ -17,7 +17,14 @@ body {
   max-width: 1080px; margin: 0 auto; padding: 12px 24px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
 }
-.brand { color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em; }
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em;
+}
+.brand-logo {
+  display: block; height: 42px; width: auto; background: #fff;
+  border-radius: 8px; padding: 3px 6px;
+}
 .brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs a, .lang {
@@ -85,20 +92,23 @@ h1, h2, h3 { scroll-margin-top: 20px; }
   .page { border: 0; box-shadow: none; padding: 0; }
   pre, table { break-inside: avoid; }
 }
-</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html">spektrafilm <span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html">User guide</a><a href="settings_en.html" aria-current="page">Settings</a><a href="expert_en.html">Expert guide</a></nav><a class="lang" href="settings_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html">User guide</a><a href="settings_en.html" aria-current="page">Settings</a><a href="expert_en.html">Expert guide</a></nav><a class="lang" href="settings_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
 <main><article class="page">
 <h1 id="spektrafilm-for-lightroom-classic-settings-guide">spektrafilm for Lightroom Classic: Settings guide</h1>
 <p><strong>English</strong> · <a href="settings_hu.html">Magyar</a></p>
 <p>This guide explains every control under <strong>File › Plug-in Manager › spektrafilm</strong>.
-The first sections are part of the plug-in; the last two are Lightroom's own sections.
-For day-to-day use, see the <a href="help_en.html">user guide</a>. For internal details and
-command-line workflows, see the <a href="expert_en.html">expert guide</a>.</p>
+The plug-in's controls are arranged in five collapsible sections: the compact
+<strong>spektrafilm</strong> header, <strong>Profile Packs</strong>, <strong>Spektrafilm Engine</strong>,
+<strong>Advanced Configuration</strong>, and <strong>Plugin Information</strong>. The sections after these
+belong to Lightroom. For day-to-day use, see the <a href="help_en.html">user guide</a>. For
+internal details and command-line workflows, see the
+<a href="expert_en.html">expert guide</a>.</p>
 <p>Contents:</p>
 <ol>
 <li><a href="#1-at-a-glance">At a glance</a></li>
-<li><a href="#2-runtime-controls">Runtime controls</a></li>
-<li><a href="#3-spektrafilm-version-and-source">spektrafilm version and source</a></li>
-<li><a href="#4-expert-settings">Expert settings</a></li>
+<li><a href="#2-header-and-profile-packs">Header and Profile Packs</a></li>
+<li><a href="#3-spektrafilm-engine">Spektrafilm Engine</a></li>
+<li><a href="#4-advanced-configuration-and-plugin-information">Advanced Configuration and Plugin Information</a></li>
 <li><a href="#5-status-lightrooms-plug-in-details">Status: Lightroom's plug-in details</a></li>
 <li><a href="#6-plug-in-author-tools">Plug-in Author Tools</a></li>
 <li><a href="#7-which-folder-is-which">Which folder is which?</a></li>
@@ -115,8 +125,8 @@ command-line workflows, see the <a href="expert_en.html">expert guide</a>.</p>
 </thead>
 <tbody>
 <tr>
-<td>Install or repair Python, or change the installed source</td>
-<td><strong>Setup / check runtime</strong></td>
+<td>Install or repair the film engine, or change the installed source</td>
+<td><strong>Setup film engine</strong> / <strong>Repair film engine</strong> in the Plug-in Manager, or <strong>Set up / repair film engine…</strong> in the menu</td>
 </tr>
 <tr>
 <td>Read step-by-step instructions</td>
@@ -136,7 +146,7 @@ command-line workflows, see the <a href="expert_en.html">expert guide</a>.</p>
 </tr>
 <tr>
 <td>Use an existing Python/Conda environment</td>
-<td><strong>Python executable</strong> under Expert settings</td>
+<td><strong>Python executable</strong> under Advanced Configuration</td>
 </tr>
 <tr>
 <td>See why setup or rendering failed</td>
@@ -150,12 +160,23 @@ command-line workflows, see the <a href="expert_en.html">expert guide</a>.</p>
 <td>Export Lightroom plug-in diagnostics</td>
 <td><strong>Save Diagnostic Log to File...</strong></td>
 </tr>
+<tr>
+<td>Enable or disable the bundled black-and-white films</td>
+<td><strong>Black &amp; white films – FLX Film Lab</strong> under Profile Packs (on by default)</td>
+</tr>
+<tr>
+<td>Choose when the welcome window opens automatically</td>
+<td><strong>Welcome window › Show automatically</strong> under Plugin Information (On, Always on, Off)</td>
+</tr>
 </tbody>
 </table>
 <p>The <strong>?</strong> button is the quickest way back to this page. <strong>Help</strong> opens the user guide;
 the navigation bar in every HTML guide links to the settings and expert guides as well.</p>
 <hr />
-<h2 id="2-runtime-controls">2. Runtime controls</h2>
+<h2 id="2-header-and-profile-packs">2. Header and Profile Packs</h2>
+<p>The compact header groups the language selector, <strong>Help</strong>, the settings guide
+button (<strong>?</strong>), and the product/version line. Primary render controls stay in the
+plug-in's own dialogs; the sections below cover the settings that belong here.</p>
 <h3 id="language">Language</h3>
 <p>Sets the language of the plug-in's dialogs, messages, and bundled guides: <strong>English</strong>
 (default) or <strong>Magyar</strong>. It does not translate Lightroom itself. A changed language
@@ -169,45 +190,47 @@ opens the section for that dialog.</p>
 <p>Opens this <strong>Settings guide</strong>. It is available in the plug-in's section of the
 Plug-in Manager, next to Help, so you do not have to leave Lightroom to look up a
 setting.</p>
-<h3 id="runtime-folder">Runtime folder</h3>
-<p>A read-only path to the plug-in's private runtime directory. It contains:</p>
-<ul>
-<li><code>venv</code> — the managed Python virtual environment;</li>
-<li><code>uv</code> — the package manager used by Setup;</li>
-<li><code>logs</code> — setup and rendering logs.</li>
-</ul>
-<p>This is not the plug-in code folder and not your photo folder. The exact location
-(which may differ by Lightroom installation) is shown in the window.</p>
-<h3 id="show-welcome-window">Show welcome window</h3>
-<p>Reopens the first-run welcome screen with an introduction, language selector,
-first steps, and a link to Help. The welcome window is informational; starting setup
-remains an explicit choice.</p>
-<h3 id="setup-check-runtime">Setup / check runtime</h3>
-<p>Builds or rebuilds the plug-in's managed runtime. Despite the word &quot;check&quot;, this is a
-real installation step, not a read-only test. It:</p>
+<h3 id="profile-packs">Profile Packs</h3>
+<p><strong>Black &amp; white films – FLX Film Lab</strong> enables the 18 black-and-white film profiles and
+the three silver printing media bundled inside the plug-in. It is on by default; switch
+it off to keep the built-in 20 films and 8 print media. Enabled entries are marked
+<code>[B&amp;W]</code> in the film and paper popups. The change takes effect the next time a render,
+samples, or creative-profile dialog opens. It does not install anything or rebuild the
+Python runtime, and it leaves Lightroom's profile browser untouched.</p>
+<p>The paper follows the film's <code>target_print</code>: the 17 still films use Ilford Multigrade
+RC Deluxe, Kodak Double-X 5222 uses Kodak 2302, and Ilford Multigrade FB Classic can be
+chosen manually for the still films. The profiles were built by Felix Jablonka (FLX
+Film Lab) and are bundled unmodified under CC BY-SA 4.0; source and licence details are
+in the plug-in's <code>profile-packs/flx-bw/NOTICE.md</code>. FLX's own extra B&amp;W renderer
+features (for example Multigrade grade handling and its datasheet grain tables) are not
+part of the profiles.</p>
+<hr />
+<h2 id="3-spektrafilm-engine">3. Spektrafilm Engine</h2>
+<h3 id="set-up-repair-film-engine">Set up / repair film engine</h3>
+<p>Builds, repairs or updates the plug-in's managed film-engine runtime. This is a real
+installation step, not a read-only status check. In the Plug-in Manager the button is
+labelled <strong>Setup film engine</strong> until a usable managed runtime exists, and <strong>Repair film
+engine</strong> afterwards; both run the same complete installation. The Plug-in Extras menu
+keeps the combined <strong>Set up / repair film engine…</strong> wording. It:</p>
 <ol>
 <li>finds <code>uv</code>, installing it if necessary;</li>
 <li>installs a suitable Python release;</li>
 <li>deletes and recreates the managed <code>venv</code>;</li>
-<li>installs the selected spektrafilm source and its dependencies;</li>
+<li>installs the pinned spektrafilm engine and the bridge's locked core dependencies
+(a local or custom source is installed with its own dependencies);</li>
 <li>clears the custom <strong>Python executable</strong> override;</li>
 <li>runs a warm-up and a full self-test.</li>
 </ol>
-<p>It can take several minutes, needs internet access, and may download a large amount
-of data on the first run. A self-test failure is reported separately from an
-installation failure.</p>
+<p>It can take several minutes, needs internet access, and downloads the missing runtime
+components (about 200 MB on the first run). A self-test failure is reported separately
+from an installation failure.</p>
+<p>While it runs, the Spektrafilm Engine section shows the current step and a progress
+bar, and Lightroom's own progress indicator appears in the main window. The button is
+disabled until the run finishes; the final result is shown in a message.</p>
 <blockquote>
-<p>If you maintain your own Python environment, do not run Setup to &quot;check&quot; it.
-Running Setup switches the plug-in back to its managed environment.</p>
+<p>If you maintain your own Python environment, do not run <strong>Setup film engine</strong> or
+<strong>Repair film engine</strong> on it. It switches the plug-in back to its managed environment.</p>
 </blockquote>
-<h3 id="open-runtime-folder">Open runtime folder</h3>
-<p>Opens the runtime directory in Finder (Windows: Explorer). Useful for inspecting
-<code>venv</code>, <code>uv</code>, or the cached files.</p>
-<h3 id="open-logs">Open logs</h3>
-<p>Opens the <code>logs</code> subfolder. Setup, Python startup, rendering, and profile-building
-messages are written there. Check the newest relevant log first when something fails.</p>
-<hr />
-<h2 id="3-spektrafilm-version-and-source">3. spektrafilm version and source</h2>
 <h3 id="in-use-spektrafilm">In use: spektrafilm ...</h3>
 <p>The version the installed Python environment actually loads, as reported by the
 bridge's doctor command. While the window opens, this briefly reads <em>Checking the
@@ -215,14 +238,14 @@ installed spektrafilm version...</em>. The line below it shows the package folde
 available.</p>
 <p>The <strong>Show in Finder</strong> / <strong>Show in Explorer</strong> button reveals that package folder. It
 answers &quot;where is this code running from?&quot;, not &quot;where is the plug-in installed?&quot;</p>
-<h3 id="selected-source">Selected source: ...</h3>
+<h3 id="source-for-next-setup">Source for next setup</h3>
 <p>The source Setup will install next. It is independent of the currently loaded
 version until you reinstall:</p>
 <ul>
 <li><strong>tested version (commit ..., downloaded from GitHub)</strong> — the default, pinned
 stable engine. It does not change on its own.</li>
 <li><strong>your local folder</strong> — an editable checkout you chose with Browse.</li>
-<li><strong>custom source</strong> — any other pip-compatible source entered in Expert settings.</li>
+<li><strong>custom source</strong> — any other pip-compatible source entered under Advanced Configuration.</li>
 </ul>
 <h3 id="browse-spektrafilm-folder">Browse spektrafilm folder...</h3>
 <p>Opens a folder picker for the root of a local spektrafilm repository. The folder must
@@ -239,7 +262,7 @@ without another setup. A <code>git pull</code> is therefore enough when only cod
 version breaks. Like Browse, it saves the selection and offers <strong>Reinstall now</strong>;
 the environment really changes only after that reinstallation.</p>
 <hr />
-<h2 id="4-expert-settings">4. Expert settings</h2>
+<h2 id="4-advanced-configuration-and-plugin-information">4. Advanced Configuration and Plugin Information</h2>
 <p>These fields are advanced overrides. Leave them empty for the normal managed
 environment.</p>
 <h3 id="python-executable">Python executable</h3>
@@ -289,6 +312,43 @@ If you replace or move <code>uv</code>, update this path or clear it and run Set
 <p>For a local checkout, <strong>Browse spektrafilm folder...</strong> is safer because it validates
 the folder and writes the required <code>-e </code> prefix. Editing this field directly does
 not automatically reinstall anything; close the manager and run Setup afterward.</p>
+<h3 id="plugin-information">Plugin Information</h3>
+<p>This section collects the secondary details and utility actions. The attribution line
+names the upstream project, its author, and its licence; the version below it is the
+plug-in version, not the installed spektrafilm engine version.</p>
+<p><strong>Plug-in folder</strong> shows the loaded <code>.lrplugin</code> bundle. Its <strong>Show in Finder</strong> button
+(Windows: <strong>Show in Explorer</strong>) reveals the Lua code and bundled guides. This is
+separate from the engine package shown in Spektrafilm Engine.</p>
+<h3 id="runtime-folder">Runtime folder</h3>
+<p>A read-only path to the plug-in's private runtime directory. It contains:</p>
+<ul>
+<li><code>venv</code> — the managed Python virtual environment;</li>
+<li><code>uv</code> — the package manager used by Setup;</li>
+<li><code>logs</code> — setup and rendering logs.</li>
+</ul>
+<p>This is not the plug-in code folder and not your photo folder. The exact location
+(which may differ by Lightroom installation) is shown in the window. Its <strong>Show in
+Finder</strong> button opens the folder in Finder (Windows: Explorer).</p>
+<h3 id="welcome-window">Welcome window</h3>
+<p>The <strong>Show automatically</strong> popup under <strong>Welcome window</strong> controls when the welcome
+window opens:</p>
+<ul>
+<li><strong>On</strong> (default) — once on first use, and again after a major plug-in update;</li>
+<li><strong>Always on</strong> — at the start of every spektrafilm workflow;</li>
+<li><strong>Off</strong> — only when you open it with the button below.</li>
+</ul>
+<p>The choice is saved with the plug-in preferences. The welcome window itself contains a
+short introduction, quick-start instructions, the language selector, the output
+<strong>Render profile</strong> preference (<strong>Balanced</strong> by default) and a <strong>Set up / repair film
+engine</strong> button. It has no &quot;do not show this window again&quot; checkbox: this popup is the
+single place that decides automatic display.</p>
+<h3 id="show-welcome-window">Show welcome window</h3>
+<p>Opens the welcome window now. It does not change the <strong>Show automatically</strong> setting.
+The same window also starts the film-engine setup, so it remains useful after the first
+run.</p>
+<h3 id="open-logs">Open logs</h3>
+<p>Opens the <code>logs</code> subfolder. Setup, Python startup, rendering, and profile-building
+messages are written there. Check the newest relevant log first when something fails.</p>
 <hr />
 <h2 id="5-status-lightrooms-plug-in-details">5. Status: Lightroom's plug-in details</h2>
 <p>This section is provided by Lightroom, not by spektrafilm.</p>
@@ -368,14 +428,14 @@ not automatically reinstall anything; close the manager and run Setup afterward.
 </thead>
 <tbody>
 <tr>
-<td>Plug-in <strong>Path</strong></td>
+<td>Plug-in <strong>folder</strong> / <strong>Path</strong></td>
 <td>The Lightroom plug-in: Lua code, HTML guides, and the Python bridge script</td>
-<td>Status › Show in Finder / Show in Explorer</td>
+<td><strong>Show in Finder</strong> beside Plug-in folder in Plugin Information, or Status › Show in Finder / Show in Explorer</td>
 </tr>
 <tr>
 <td><strong>Runtime folder</strong></td>
 <td>The managed <code>venv</code>, <code>uv</code>, and <code>logs</code></td>
-<td>Open runtime folder</td>
+<td><strong>Show in Finder</strong> beside the runtime folder in Plugin Information</td>
 </tr>
 <tr>
 <td><strong>spektrafilm loaded from</strong></td>
@@ -394,8 +454,8 @@ change the pinned engine unless Setup is run with a different source.</p>
 <hr />
 <h2 id="8-recommended-setup-and-recovery">8. Recommended setup and recovery</h2>
 <h3 id="use-the-standard-managed-setup">Use the standard managed setup</h3>
-<p>Leave all Expert settings empty, keep the tested version selected, and run
-<strong>Setup / check runtime</strong> once. Use <strong>Help</strong> for workflow questions and <strong>?</strong> for
+<p>Leave all Advanced Configuration fields empty, keep the tested version selected, and run
+<strong>Set up / repair film engine</strong> once. Use <strong>Help</strong> for workflow questions and <strong>?</strong> for
 questions about this window.</p>
 <h3 id="work-on-your-own-spektrafilm-checkout">Work on your own spektrafilm checkout</h3>
 <ol>
@@ -413,7 +473,7 @@ Setup, or choose <strong>Use tested version</strong> and reinstall.</p>
 <ol>
 <li>Open <strong>Open logs</strong> and inspect the latest setup, bridge, or render log.</li>
 <li>Correct the network, path, or source problem.</li>
-<li>Run <strong>Setup / check runtime</strong> again.</li>
+<li>Run <strong>Set up / repair film engine</strong> again.</li>
 <li>If a custom source broke, use <strong>Use tested version</strong>, then reinstall.</li>
 <li>Use <strong>Save Diagnostic Log to File...</strong> only for Lightroom-level SDK messages. If
 the button is unavailable, Lightroom has no such messages to save.</li>

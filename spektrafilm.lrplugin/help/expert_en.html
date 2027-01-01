@@ -17,7 +17,14 @@ body {
   max-width: 1080px; margin: 0 auto; padding: 12px 24px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
 }
-.brand { color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em; }
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em;
+}
+.brand-logo {
+  display: block; height: 42px; width: auto; background: #fff;
+  border-radius: 8px; padding: 3px 6px;
+}
 .brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs a, .lang {
@@ -85,14 +92,14 @@ h1, h2, h3 { scroll-margin-top: 20px; }
   .page { border: 0; box-shadow: none; padding: 0; }
   pre, table { break-inside: avoid; }
 }
-</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html">spektrafilm <span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html">User guide</a><a href="settings_en.html">Settings</a><a href="expert_en.html" aria-current="page">Expert guide</a></nav><a class="lang" href="expert_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html">User guide</a><a href="settings_en.html">Settings</a><a href="expert_en.html" aria-current="page">Expert guide</a></nav><a class="lang" href="expert_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
 <main><article class="page">
 <h1 id="spektrafilm-for-lightroom-classic-expert-guide">spektrafilm for Lightroom Classic: Expert guide</h1>
 <p><strong>English</strong> · <a href="expert_hu.html">Magyar</a></p>
 <p>This English guide is for advanced users, developers, and debuggers. The basics are
 covered in the <a href="help_en.html">User guide</a>, the settings in the
 <a href="settings_en.html">Settings guide</a>, and the operation of spektrafilm and the plugin in
-the README.</p>
+the <a href="https://github.com/Tua52/spektrafilm-lightroom/blob/main/README.md">README</a>.</p>
 <p>Contents:</p>
 <ol>
 <li><a href="#1-architecture-in-brief">Architecture in brief</a></li>
@@ -180,7 +187,7 @@ between images (during rendering) or between profiles (during baking).</li>
 </thead>
 <tbody>
 <tr>
-<td>Data folder (venv, uv, ACR3 curve cache, logs)</td>
+<td>Data folder (venv, uv, logs)</td>
 <td><code>%APPDATA%\spektrafilm-lr\</code></td>
 <td><code>~/Library/Application Support/spektrafilm-lr/</code></td>
 </tr>
@@ -196,8 +203,6 @@ between images (during rendering) or between profiles (during baking).</li>
 </tr>
 </tbody>
 </table>
-<p>The <code>SPEKTRAFILM_LR_DATA</code> environment variable overrides the Python side's data folder
-(the ACR3 curve cache).</p>
 <p><strong>Plugin preferences</strong> (<code>LrPrefs</code>; these can be set in the Plug-in Manager):</p>
 <table>
 <thead>
@@ -229,6 +234,16 @@ between images (during rendering) or between profiles (during baking).</li>
 <td>pinned commit</td>
 </tr>
 <tr>
+<td><code>bwProfilePack</code></td>
+<td>Enable the bundled FLX Film Lab black-and-white profile pack</td>
+<td>on</td>
+</tr>
+<tr>
+<td><code>welcomeMode</code></td>
+<td>Welcome window automatic display: <code>on</code>, <code>always</code> or <code>off</code></td>
+<td><code>on</code></td>
+</tr>
+<tr>
 <td><code>welcomeShown</code></td>
 <td>Version of the welcome window the user has already seen</td>
 <td>–</td>
@@ -245,6 +260,13 @@ between images (during rendering) or between profiles (during baking).</li>
 If you use your own Python, do not run Setup. Instead, install into your own environment:
 <code>pip install -e &lt;spektrafilm&gt;</code>, and set <code>pythonPath</code>.</p>
 </blockquote>
+<p>Bundled profile packs live under <code>&lt;plugin&gt;/profile-packs/&lt;id&gt;/</code>. The plug-in passes the
+enabled ids to the bridge in the comma-separated <code>SPEKTRAFILM_LR_PROFILE_PACKS</code>
+environment variable; the bridge reads the profile JSON files directly from the plug-in
+folder and does not copy them into the venv. The bundled FLX pack is on by default, so
+the variable contains <code>flx-bw</code> unless the setting is switched off (a stored <code>false</code>).
+For a manual bridge invocation, set the variable yourself, for example
+<code>SPEKTRAFILM_LR_PROFILE_PACKS=flx-bw python sfbridge.py list-profiles</code>.</p>
 <p><strong>Custom Python environment</strong> (e.g. conda):</p>
 <pre><code class="language-powershell">conda create -n sflr python=3.13
 conda activate sflr
@@ -253,6 +275,10 @@ pip install -e C:\git\spektrafilm
 </code></pre>
 <p>The bridge has no dependencies of its own beyond spektrafilm. <code>sfbridge.py</code> itself adds
 the <code>bridge/</code> folder to <code>sys.path</code>.</p>
+<p>The managed environment installs only the bridge's core dependency lock
+(<code>spektrafilm.lrplugin/requirements-core.lock</code>); the upstream GUI and LUT-creator stack
+(PySide6, napari, Pillow, ...) is skipped. A user-selected local folder or custom pip
+source keeps the previous behaviour and installs that source with its own dependencies.</p>
 <hr />
 <h2 id="3-spektrafilm-version">3. spektrafilm version</h2>
 <p>The plugin can install spektrafilm from three sources (<code>Runtime.spektrafilmSource()</code>):</p>
@@ -289,7 +315,7 @@ button. Validation expects a <code>pyproject.toml</code> file and an
 <li><code>-e</code> is an editable install: the venv only references the folder.</li>
 <li>Reinstalling (Setup › <em>Reinstall / update</em>) is only needed if the dependencies
 (<code>pyproject.toml</code>) changed, or if you switch to another source.</li>
-<li>The <strong>spektrafilm version</strong> section of the Plug-in Manager, the <em>Setup / check</em>
+<li>The <strong>spektrafilm version</strong> section of the Plug-in Manager, the <em>Set up / repair film engine</em>
 message, and the <code>doctor</code> output (<code>spektrafilm_path</code>) show where the package is
 actually loaded from.</li>
 </ul>
@@ -303,6 +329,15 @@ actually loaded from.</li>
 <li>the <code>RuntimePhotoParams</code> field names: the dotted paths of the 43 UI controls in
 <code>Params.lua</code></li>
 </ul>
+<p>Each film profile's recommended paper is the <code>info.target_print</code> field in
+<code>data/profiles/&lt;film&gt;.json</code> (for example <code>kodak_portra_400</code> points to
+<code>kodak_portra_endura</code>, <code>kodak_vision3_250d</code> to <code>kodak_2383</code>). Slide films have <code>null</code>,
+because their paper is ignored. The bridge uses this field when the paper is empty or
+null (<code>params_map.resolve_print</code>), and the render and profile dialogs prefill the paper
+popup from it when a film is selected. Other film-specific adjustments (halation
+presets from <code>use</code>/<code>antihalation</code>, DIR-coupler gammas and the Velvia/Provia overrides)
+are applied by upstream spektrafilm when it digests the parameters; they are not
+separate per-film UI recommendations.</p>
 <p>If any of these change upstream:</p>
 <ul>
 <li>a renamed parameter produces an <code>unknown parameter '…'</code> error; in that case the path
@@ -360,6 +395,18 @@ film_render.halation.halation_strength = [0.08, 0.02, 0.0]
 io.scan_film = true; enlarger.lens_blur = 0.8
 settings.rgb_to_raw_method = &quot;hanatos2025&quot;
 </code></pre>
+<p>Bridge-only options use the <code>bridge.</code> prefix. They are accepted in the same field but are
+not engine parameters, so they do not appear in <code>list-params</code>:</p>
+<pre><code>bridge.render_profile = quality | balanced | speed
+</code></pre>
+<p>The same choice is normally made with the <strong>Render profile</strong> popup on the render dialog's
+Output tab (and in the welcome window). <code>balanced</code> (the default) uses the whole-image
+fallback only if at least half of the requested size remains. <code>quality</code> never reduces
+resolution for speed and tiles large-margin jobs at full resolution. <code>speed</code> uses the
+largest whole-image size that fits (down to 10%) and reports the downscale. The Advanced
+value overrides the popup and
+the <code>SPEKTRAFILM_LR_LARGE_EFFECT_POLICY</code> environment variable. The older
+<code>bridge.large_effect_policy</code> value <code>auto</code> is an alias for <code>speed</code>, and <code>tile</code> for <code>quality</code>.</p>
 <ul>
 <li>Values are parsed as JSON: a number, <code>true</code>/<code>false</code>, a list, <code>&quot;text&quot;</code>. Anything that
 cannot be parsed as JSON is passed through as raw text.</li>
@@ -446,9 +493,10 @@ disable it, you see the film's own density; this is often darker or lighter.</li
 exactly like Adobe Standard, the encoding or the installation is faulty.</li>
 <li>The encoder matches an LR-validated SpektraLR profile bit for bit. The baked table's
 average difference from those profiles is ΔE76 ≈ 0.24.</li>
-<li>The ACR3 curve is not included in the plugin: on first use it is downloaded from the
-public <code>dng_render.cpp</code> file of the DNG SDK, then cached. For an offline machine, the
-file can be supplied with the <code>--curve</code> switch or the <code>curve_source</code> key in the spec.</li>
+<li>The ACR3 curve is bundled with the bridge. It was parsed from the public
+<code>dng_render.cpp</code> file of the DNG SDK (commit <code>7039dd5</code>), so previews and renders need
+no network access. A local <code>dng_render.cpp</code> can still be supplied with the <code>--curve</code>
+switch or the <code>curve_source</code> key in the spec.</li>
 </ul>
 <hr />
 <h2 id="7-the-python-bridge-from-the-command-line">7. The Python bridge from the command line</h2>
@@ -641,9 +689,9 @@ Filter by film: Library Filter › Metadata › <em>spektrafilm film</em>.</p>
 <p>Every render also writes a <code>&lt;output name&gt;.sfrecipe.json</code> sidecar next to the TIFF:</p>
 <pre><code class="language-json">{
   &quot;format&quot;: &quot;spektrafilm-lr-recipe&quot;, &quot;version&quot;: 1,
-  &quot;plugin&quot;: &quot;0.2.0&quot;, &quot;engine&quot;: &quot;&lt;actual commit or version&gt;&quot;,
+  &quot;plugin&quot;: &quot;0.3.0&quot;, &quot;engine&quot;: &quot;&lt;actual commit or version&gt;&quot;,
   &quot;engine_info&quot;: { &quot;version&quot;: &quot;0.3.4&quot;, &quot;commit&quot;: &quot;&lt;commit&gt;&quot;, &quot;source&quot;: &quot;&lt;install source URL or path&gt;&quot; },
-  &quot;bridge&quot;: &quot;0.2.0&quot;, &quot;created&quot;: &quot;2027-01-01 10:00:00&quot;,
+  &quot;bridge&quot;: &quot;0.3.0&quot;, &quot;created&quot;: &quot;2027-01-01 10:00:00&quot;,
   &quot;source&quot;: { &quot;uuid&quot;: &quot;&lt;catalog UUID&gt;&quot;, &quot;path&quot;: &quot;/photos/IMG_0001.CR3&quot; },
   &quot;settings&quot;: { &quot;film&quot;: &quot;kodak_portra_400&quot;, &quot;print&quot;: &quot;&quot;, &quot;values&quot;: { }, &quot;advanced&quot;: &quot;&quot; }
 }
@@ -739,6 +787,15 @@ switching, and navigation between guides:</p>
 <li><code>docs/Expert_guide.md</code> → <code>help/expert_en.html</code>;
 <code>docs/Expert_utmutato.md</code> → <code>help/expert_hu.html</code>.</li>
 </ul>
+<h3 id="engine-wheel">Engine wheel</h3>
+<p>The release workflow (<code>.github/workflows/engine-wheel.yml</code>) builds the pinned engine
+wheel on version tags. Locally:</p>
+<pre><code class="language-powershell">.venv\Scripts\python.exe tools\build_engine_wheel.py --output-dir dist
+</code></pre>
+<p>The script reads the commit from <code>Runtime.lua</code>, downloads the GitHub archive (or uses
+<code>--archive</code> / <code>--source-dir</code>), embeds <code>data/engine_build.json</code> in the wheel and writes
+<code>dist/engine-wheel.json</code> with its SHA256. The bridge reads that stamp when it is
+installed from a local wheel, so recipes still record the upstream commit.</p>
 <h3 id="tests">Tests</h3>
 <pre><code class="language-powershell">uv venv --python 3.13
 uv pip install -r requirements-dev.txt      # -e ../spektrafilm
@@ -747,6 +804,9 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
 <ul>
 <li><code>tests/test_bridge.py</code>: colour maths (gamma, ACR3 inverse), parameter mapping, render,
 profile encoding (round-trip encoding, identity table, small bake).</li>
+<li><code>tests/test_engine_wheel.py</code>: the pinned engine wheel, its build stamp and manifest.</li>
+<li><code>tests/test_bw_pack.py</code>: the bundled FLX B&amp;W pack (manifest, checksums, enabled and
+disabled listing, paper selection, and a finite/neutral render of all 18 films).</li>
 <li><code>tests/test_help_docs.py</code>: builds all six HTML guides and checks their language,
 navigation, local links, and heading anchors.</li>
 <li><code>tests/test_lua_plugin.py</code>: Lua 5.1 with the <code>lupa</code> package, with mocked <code>Lr*</code> modules.
@@ -766,7 +826,7 @@ the README's manual checklist.</li>
 <li>If you pin a different spektrafilm version: change the value of
 <code>Runtime.SPEKTRAFILM_COMMIT</code>, and run the tests in a fresh venv.</li>
 <li><code>Info.lua</code> › <code>VERSION</code>.</li>
-<li>Zip the <code>spektrafilm.lrplugin</code> folder. It must contain the <code>help/</code> and <code>bridge/</code> folders;
-it must not contain <code>__pycache__</code> folders.</li>
+<li>Zip the <code>spektrafilm.lrplugin</code> folder. It must contain the <code>help/</code>, <code>bridge/</code> and
+<code>profile-packs/</code> folders; it must not contain <code>__pycache__</code> folders.</li>
 </ol>
 </article></main></body></html>

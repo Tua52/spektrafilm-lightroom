@@ -40,9 +40,16 @@ favourite photos for the full effect.
    - In Lightroom: **File › Plug-in Manager… › Add**, and choose the folder.
 2. **Welcome window**: it appears the first time you use a menu item.
    - You can choose the language here (English by default).
-   - **Run setup now** starts the installation.
-3. **Install the Python runtime**: **Library › Plug-in Extras › spektrafilm: Setup / check Python runtime**.
-   - Needed once. It downloads about 1 GB and takes a few minutes; an internet connection is required.
+   - Choose the **Render profile** preference here; **Balanced** is the default.
+   - **Set up film engine now** starts the installation.
+   - The main button reads **Get started with setup** until the engine is installed,
+     then **Get started**.
+   - **File › Plug-in Manager › spektrafilm › Welcome window › Show automatically**
+     controls automatic display: **On** (first run and after updates, default),
+     **Always on** (every workflow) or **Off**. **Show welcome window** always opens it
+     without changing that setting.
+3. **Set up the film engine**: **Library › Plug-in Extras › spektrafilm: Set up / repair film engine…**.
+   - Needed once. It downloads about 200 MB and takes a few minutes; an internet connection is required.
    - It ends with the message "spektrafilm is ready".
 4. **The first render is slower**: about a minute extra, because the numeric code is
    compiled once. Later renders are faster.
@@ -67,21 +74,36 @@ favourite photos for the full effect.
 1. Select one or more photos in Library or Develop.
 2. **Library › Plug-in Extras › spektrafilm: Render film simulation…**
 3. On the **General** tab choose the film, the paper and the input:
-   - **Film stock**: choose a film. Entries marked `[slide]` are slide films.
-   - **Print paper**: leave it on *Auto*, which uses the paper recommended for the film.
+   - **Film stock**: choose a film. Entries marked `[slide]` are slide films. The
+     bundled FLX black-and-white pack is on by default (switchable in the Plug-in
+     Manager): its 18 B&W films are listed with a `[B&W]` tag and their recommended
+     silver papers are available too.
+   - **Print paper**: choosing a film selects its recommended paper automatically (for
+     example Portra films use Portra Endura, Vision3 films use Vision 2383, and Fujifilm
+     negatives use Crystal Archive Type II). You can override it afterwards; *Auto*
+     resolves the film's recommendation at render time. Slide films ignore the paper.
    - **Input**: leave it on *Lightroom render* so your Lightroom edits (crop,
      exposure, retouching) are kept.
    On the **Output** tab:
    - **Output size**: choose **25 %** for a try-out; it is much faster.
+   - **Render profile**: **Quality** never reduces resolution for speed;
+     **Balanced** (default) may use a smaller whole-image fallback only if at least 50 % of
+     the requested size remains; **Speed** may downscale further to fit memory. It matters only
+     for very large-radius effects such as a camera diffusion filter. Normal renders stay
+     full size in every profile; the render summary reports any downscale.
    - **Output color space**, **Stack**, **Output folder** and the **Also export a JPEG
      copy** option.
    - The **Original** and **Result** previews on the right update automatically about half
      a second after each change (the first one takes longer while the engine starts). They
      are shown in large, synchronized panels; the preview is still small compared with
-     the full-size render, so grain looks finer at Fit. The **Zoom** toolbar offers
-     **Fit**, **1:1**, **2×**, **3×**, **4×** and **−/+** stepping. The finished preview
-     is cropped without rendering again; **1:1** shows the 480 px preview at actual
-     pixels. Use the arrow buttons to pan, **Center** to reset, and **Sync navigation**
+     the full-size render in Fast quality, so grain looks finer at Fit. The **Preview
+     quality** popup controls the resolution of the render: **Fast (480 px)** is the
+     default and stays quick, while **Detailed (1440 px)** renders nine times as many
+     pixels so zoomed detail stays sharp (it takes longer and uses more memory). The
+     choice is remembered between dialogs. The **Zoom** toolbar offers **Fit**, **1:1**,
+     **2×**, **3×**, **4×** and **−/+** stepping. The finished preview is cropped without
+     rendering again; **1:1** shows the rendered preview at actual pixels at the selected
+     quality. Use the arrow buttons to pan, **Center** to reset, and **Sync navigation**
      to keep both panels together (uncheck it to inspect only Result).
 4. Press **Render**. Progress is shown in the top-left bar, and the "X" cancels it.
 5. Done: the new image is saved to the chosen output folder (by default next to the
@@ -129,26 +151,50 @@ favourite photos for the full effect.
 | Dreamy "mist" filter look | *Optics & Chemistry* › **Camera diffusion filter** |
 
 - Every slider has a **Reset** button next to it that restores the default.
-  **Reset all** restores everything.
 
 ### Presets
 
-If you like a setting, press **Save...** and type a name in the row that opens. Later
-choose it from the **Preset** list and press **Load...**. Type in **Search presets...** to
-filter the list by name; **Delete...** removes the selected preset and **Reset All**
-restores the defaults.
+If you like a setting, press **Save...** and type a name in the dialog that opens. Later
+choose it from the **Preset** list; selecting it applies the saved look to every tab
+immediately.
 
-With **Import...** and **Export...** you can save a preset into a shareable `.json` file
-and load one from such a file. The file contains only the look (film, paper, parameters);
-the output folder and JPEG option are not included. If a preset with the same name
-already exists, the imported one gets a `(2)`, `(3)` … suffix.
+The **More...** menu offers **Rename...**, **Duplicate...** and **Delete...** for the
+selected preset, plus **Import...** and **Export...** to save a preset into a shareable
+`.json` file and load one from such a file. The file contains only the look (film, paper,
+parameters); the output folder and JPEG option are not included. If a preset with the
+same name already exists, the imported one gets a `(2)`, `(3)` … suffix. Renaming or
+duplicating to an existing name asks before replacing it.
+
+<a id="samples"></a>
+### Samples: compare films on one photo
+
+Want to see which film suits a photo without rendering full-size TIFFs?
+
+1. Select a photo (if you selected several, only the first one is used).
+2. **Library › Plug-in Extras › spektrafilm: Generate samples…**
+3. Tick the films you want to compare, or use **Select all** / **Clear**. Every film is
+   rendered with its default settings and its recommended paper. **Include the original
+   (no film)** adds a reference tile.
+4. Choose the **Tile size** (400, 600 or 800 pixels on the long edge) and press
+   **Generate**.
+5. The progress bar names the film being rendered; the "X" cancels. When it finishes,
+   the sheet is saved next to the original as `<original name>_samples.jpg`, and the
+   dialog offers to show it in the folder.
+
+The sheet uses the photo as Lightroom renders it, with your current Develop edits: it is
+prepared the same way as the **Lightroom render** input. It is a small-size look
+comparison, so grain and halation are simulated at that size; use a normal render for
+the final image. An existing sheet is never overwritten — the next one gets a `-1`,
+`-2`… suffix.
 
 <a id="profile"></a>
 ## 3. Creative profile: live preview in Develop
 
 1. **Library › Plug-in Extras › spektrafilm: Build creative profile (live preview)…**
 2. Choose a film and paper, or tick **Build one profile for every film stock**, which
-   builds profiles for all films in about 5 minutes.
+   builds profiles for all films in about 5 minutes. Choosing a film selects its
+   recommended paper. Ticking **All films** resets the paper to *Auto*, so each profile
+   uses its own film's recommendation; you can still pick a paper for all of them.
    - Select a photo before opening the dialog: the **preview** on the right shows the
      profile's colour and tone applied to it (no grain or halation, as in the real profile).
 3. Press **Build profile**.
@@ -183,10 +229,10 @@ Good to know:
 
 | What you see | What to do |
 |---|---|
-| "spektrafilm is not set up yet" | Run *Setup / check Python runtime*. |
+| "spektrafilm is not set up yet" | Run *Set up / repair film engine…*. |
 | Setup stops with an error | Check your internet connection. In the Plug-in Manager, **Open logs** shows the log files. |
 | I can't find the profile | Restart Lightroom and look for it on a **RAW** photo. |
-| Very slow | Use 25 % or 50 % size. Full resolution can take minutes. |
+| Very slow | Use 25 % or 50 % size, or set **Render profile** to **Speed**. For a large-radius diffusion filter, Quality keeps full resolution and tiles slowly; Speed may render smaller. |
 | Too bright or too dark | Adjust *Print exposure*, or set *Auto exposure* to **On**. |
 | The image was not added to the catalog | The folder of the original photo must be writable. |
 | Only some photos were rendered | At the end of the run choose **Retry**; the finished photos are kept. |

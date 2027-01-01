@@ -7,7 +7,7 @@ Adobe Lightroom Classic plugin, amely Andrea Volpato
 Lightroomba. A spektrafilm az analóg film és a fotónagyítás spektrális, fizikai alapú
 szimulációja.
 
-> Státusz: **0.2.0, kísérleti.** A Python oldal, a Lua kód és a csomagolt dokumentáció
+> Státusz: **0.3.0, kísérleti.** A Python oldal, a Lua kód és a csomagolt dokumentáció
 > automatikusan tesztelt, a Lightroom Classic-on belüli működést viszont még kézzel kell
 > kipróbálni (lásd [Kézi teszt-ellenőrzőlista](#kézi-teszt-ellenőrzőlista-lrc-ben)).
 
@@ -62,7 +62,9 @@ A plugin két, egymást kiegészítő módon dolgozik.
 | Működik JPEG/TIFF fotón | igen | **nem**, csak RAW-on |
 
 Mindkét módban elérhető mind a 20 film és mind a 8 nagyítópapír, amit a spektrafilm
-ismer (lásd a [katalógust](#film--és-papírkatalógus)).
+ismer (lásd a [katalógust](#film--és-papírkatalógus)). A bővítményhez csomagolt **FLX
+Film Lab fekete-fehér csomag** – amely alapból be van kapcsolva, és a Plug-in Managerben
+kikapcsolható – további 18 film- és 3 nyomóanyag-profillal bővíti a listát.
 
 ### Funkciók
 
@@ -72,10 +74,20 @@ ismer (lásd a [katalógust](#film--és-papírkatalógus)).
     felugró ablak nélkül.
   - *Re-render with changed settings…*: egy korábbi render újrafuttatása az eredeti
     forrásról, az elmentett beállításokkal mint kiindulóponttal.
+  - *Generate samples…*: egy fotó mintakártyája: az elérhető filmek közül bármennyi kipipálható,
+    a kicsinyített szimulációk pedig egyetlen feliratozott JPEG-rácsban kerülnek az
+    eredeti mellé. Minden film alapbeállításokkal és az ajánlott papírjával készül; az
+    eredeti referencia-csempécsként bevehető.
   - *Build creative profile (live preview)…*: profil sütése egy filmhez vagy az összeshez.
-  - *Setup / check Python runtime*: a Python környezet telepítése, frissítése, ellenőrzése.
+  - *Set up / repair film engine…*: a film-motor (Python-környezet) telepítése, frissítése
+    és javítása.
   - *Create support bundle…*: naplók, doctor-eredmény és plugin-/futtatókörnyezet-adatok
     zipbe csomagolása hibabejelentéshez (fotó nem kerül bele).
+- **A filmhez ajánlott papír követi a filmet:** a renderelő vagy a profilkészítő
+  ablakban a film kiválasztásakor automatikusan beáll a filmhez ajánlott papír a
+  profil metaadatából (`target_print`). Utána felülírható, az *Auto* pedig rendereléskor
+  oldja fel az ajánlást. A profilkészítő *Minden film* módjában a papír *Automatikus*-ra
+  áll vissza, így minden film a saját ajánlott papírjával készül.
 - **Felhasználóbarát, kétnyelvű felület:**
   - angol (alapértelmezett) és magyar nyelv, bármikor átváltható (nyelvválasztó minden
     ablakban és a Plug-in Managerben);
@@ -85,7 +97,10 @@ ismer (lásd a [katalógust](#film--és-papírkatalógus)).
     nyitja meg;
   - mindhárom útmutató offline HTML-ként is a bővítményben van, egymás közötti
     navigációval és nyelvváltóval;
-  - üdvözlőablak az első használatkor, ami elmagyarázza a két módot és a telepítést.
+  - üdvözlőablak az első használatkor rövid bemutatóval, gyors kezdéssel, nyelv- és
+    **Renderprofil**-választással és egy gombos filmmotor-telepítéssel; automatikus
+    megjelenítése a Plug-in Manager **Üdvözlő ablak** beállításában **Be**, **Mindig be**
+    vagy **Ki** módra állítható.
 - **Két bemeneti mód** renderhez:
   - *Lightroom render*: LR exportál egy 16 bites ProPhoto TIFF-et a Develop
     beállításaiddal, a plugin pedig visszaszámolja belőle a jelenet-lineáris fényt
@@ -95,22 +110,26 @@ ismer (lásd a [katalógust](#film--és-papírkatalógus)).
 - **Paraméter-fülek:** Exposure, Grain, Halation, Optics (43 vezérlő, spektrafilm
   alapértékekkel, „Reset” gombokkal), plusz egy *Advanced* mező, ahol a spektrafilm
   **bármely** (~133) paramétere megadható `útvonal = érték` formában.
-- **Előnézet mindkét ablakban:** az első kijelölt fotó 480 px-es renderje a
-  beállítások mellett, nagyobb Eredeti és Eredmény panelekkel. Változtatás után ~0,5 s-mal
-  magától frissül (*Élő előnézet*), van *Előnézet frissítése* gomb. A külön nagyítási
+- **Előnézet mindkét ablakban:** az első kijelölt fotó renderje a beállítások mellett,
+  nagyobb Eredeti és Eredmény panelekkel. Változtatás után ~0,5 s-mal magától frissül
+  (*Élő előnézet*), van *Előnézet frissítése* gomb. Az **Előnézet minősége** választóval
+  **Gyors (480 px, alapértelmezett)** vagy **Részletes (1440 px)** mód használható; a
+  részletes kilencszer annyi képpontot renderel, így nagyítva élesebb marad a részlet,
+  de tovább tart és több memóriát használ. A választás megjegyződik. A külön nagyítási
   eszköztáron Teljes kép, 1:1, 2×, 3×, 4×, mínusz/plusz, iránygombok, *Középre* és
-  *Navigáció szinkronizálása* érhető el. A nagyítás csak a kész 480 px-es előnézetet
-  vágja, nem renderel újra; 1:1 esetén valódi előnézeti képpontokat mutat. A
+  *Navigáció szinkronizálása* érhető el. A nagyítás csak a kész előnézetet vágja, nem
+  renderel újra; 1:1 esetén a választott minőségű előnézet valódi képpontjait mutatja. A
   szinkronizálás kikapcsolásával csak az Eredmény mozog, az Eredeti a teljes képen marad.
   A motor elindulása után egy frissítés
   kb. 0,5–2 s (az első indulás 10–60 s). A render-előnézet a teljes szimulációt mutatja
   szemcsével és halationnel, a profil-előnézet azt, amit a sütött profil csinál (csak
   szín és tónus). RAW módban az előnézet fél méretben dekódol, hogy kevés memóriát
   használjon.
-- **Presetek:** kereshető preset-választó, külön Betöltés/Mentés/Törlés/Minden alapra, illetve
-  Importálás/Exportálás műveletekkel. A Mentés egy sorban kér nevet az aktuális beállítások
-  eltárolásához; a presetek megosztható `.json` fájlba exportálhatók és onnan importálhatók.
-  A kimeneti mappa és a JPEG másolat beállítása nem része a presetnek.
+- **Presetek:** natív preset-választó, amely a kiválasztott presetet azonnal alkalmazza,
+  **Mentés…** gombbal és **Továbbiak…** menüvel (Átnevezés, Duplikálás, Törlés, Importálás,
+  Exportálás). A Mentés párbeszédablakban kér nevet; a presetek megosztható `.json` fájlba
+  exportálhatók és onnan importálhatók. A kimeneti mappa és a JPEG másolat beállítása nem
+  része a presetnek.
 - **Metaadat:** a renderelt képeken saját mezők vannak (`spektrafilm film`,
   `spektrafilm source`, rejtett paraméter-JSON). A Library Filterben filmre lehet
   szűrni, és a *Re-render* ezekből dolgozik. A film és a papír neve kulcsszóként is
@@ -239,6 +258,31 @@ Ektacolor Edge (papírok), Kodak Vision 2383 és Vision Premier 2393 (mozi kópi
 Fujifilm Crystal Archive Type II (papír). Bármelyik negatív bármelyik papírral
 kombinálható (pl. Portra 400 a 2383-on mozikópia-lookhoz).
 
+### Fekete-fehér profilcsomag
+
+A **Fekete-fehér filmek – FLX Film Lab** csomag a bővítménnyel együtt érkezik, és
+alapból be van kapcsolva: 18 fekete-fehér filmprofilt és három ezüst nyomóanyag-profilt
+ad a film- és papírlistákhoz. Az elemek `[B&W]` jelölést kapnak, és a következő
+megnyitott párbeszédben már látszanak. A **File › Plug-in Manager › spektrafilm ›
+Profilcsomagok** alatt kikapcsolható; ilyenkor a lista a beépített 20 filmre és 8
+nyomóanyagra szűkül. Nem kell hozzá semmit telepíteni vagy a Python-környezetet
+újraépíteni.
+
+A filmek: Agfa APX 25 / 100 / 400, Fujifilm Neopan 100 Acros II és Neopan 1600,
+Ilford Delta 100 / 400 / 3200, FP4 Plus, HP5 Plus, Pan F Plus, Ortho Plus,
+Kodak Double-X 5222, T-Max 100, T-Max P3200, Tri-X 400, Tri-X 400 (Push 2), valamint
+Leica Monopan 50. A papír a film `target_print` mezőjét követi: a 17 still B&W filmhez
+**Ilford Multigrade RC Deluxe**, a Kodak Double-X 5222-höz **Kodak 2302** nyomófilm.
+Az **Ilford Multigrade FB Classic** a still filmekhez kézzel választható alternatíva.
+
+A profilok [FLX Film Lab](https://github.com/felixjablonka/flx-film-lab) (Felix
+Jablonka) 2.5.1-es változatából származnak, módosítatlanul, CC BY-SA 4.0 licenccel; a
+forrás commit és a fájlok ellenőrzőösszege a csomag `manifest.json` fájljában, a
+licenc és az attribúció a `NOTICE.md` és a `LICENSE-CC-BY-SA-4.0.txt` fájlban van.
+A FLX saját motorjának további B&W-funkciói (például a Multigrade-fokozatok kezelése
+és a gyártói B&W szemcseadatok) nem részei a profiloknak, ezért itt a main motor
+általános grain- és kontrasztkezelése működik.
+
 > Upstream megjegyzés: a Fujifilm adatok kevésbé konzisztensek, mint a Kodak adatok,
 > ezért a Fuji eredmények több korrekciót igényelhetnek.
 
@@ -248,6 +292,9 @@ Minden minta ugyanabból a tesztképből készült (`img/test/portrait_leaves_*.
 spektrafilm repóban), **a plugin saját paraméter-leképezésével**
 ([tools/make_samples.py](tools/make_samples.py)), kicsinyített méretben,
 alapbeállításokkal, ha nincs másként jelölve. Ekkora méretben a szemcse alig látszik.
+
+A *Generate samples…* menüpont bármelyik saját fotóból ugyanilyen mintakártyát készít,
+a kipipált filmekkel és a választott csempe mérettel.
 
 | Referencia (sima sRGB, film nélkül) | Kodak Portra 400 | Kodak Ektar 100 | Kodak Gold 200 |
 |---|---|---|---|
@@ -391,6 +438,7 @@ Lightroom Classic (Lua SDK)
   │                        sfbridge.py → spektrafilm_lr_bridge
   │                          ├─ render.py        bemenet → simulate() → TIFF + metaadat
   │                          ├─ preview.py       ablak-előnézetek (preview-serve)
+  │                          ├─ samples.py       filmminták → JPEG-rács
   │                          ├─ adobe_profile.py 3D LUT sütés → RGBTable XMP
   │                          ├─ color.py         Adobe gamma 1.8 / ACR3 görbe / inverz
   │                          ├─ params_map.py    UI értékek → RuntimePhotoParams
@@ -458,9 +506,9 @@ A spektrafilmen belül a LUT-hoz kikapcsoljuk a térbeli és sztochasztikus lép
 Követelmények:
 
 - Lightroom Classic (SDK 6+; fejlesztve SDK 10-hez). Windows 10/11 vagy macOS.
-- Internet az első setuphoz (~1 GB letöltés: numpy, scipy, numba, OpenImageIO,
-  rawpy stb.).
-- ~2 GB szabad hely.
+- Internet az első setuphoz (~200 MB letöltés: core Python-függőségek, a rögzített
+  spektrafilm engine, Python és uv).
+- ~700 MB szabad hely.
 
 Lépések:
 
@@ -468,7 +516,7 @@ Lépések:
    `Documents\Lightroom Plugins\`.
 2. LrC: **File › Plug-in Manager… › Add**, majd válaszd ki a `spektrafilm.lrplugin`
    mappát.
-3. **Library › Plug-in Extras › spektrafilm: Setup / check Python runtime** (az
+3. **Library › Plug-in Extras › spektrafilm: Set up / repair film engine…** (az
    üdvözlőablak is felajánlja). Ez letölti az uv-t, létrehozza a venvet, telepíti a
    spektrafilmet, és lefuttat egy próba-szimulációt. Ez több percig tart.
 4. Az első valódi rendernél a numba lefordítja a kerneleket (~1 perc, egyszeri).
@@ -477,10 +525,13 @@ A futtatókörnyezet helye:
 
 | | Windows | macOS |
 |---|---|---|
-| venv, uv, ACR3 görbe cache, logok | `%APPDATA%\spektrafilm-lr\` | `~/Library/Application Support/spektrafilm-lr/` |
+| venv, uv, logok | `%APPDATA%\spektrafilm-lr\` | `~/Library/Application Support/spektrafilm-lr/` |
 | Ideiglenes munkamappák | `%TEMP%\spektrafilm-lr\` | `$TMPDIR/spektrafilm-lr/` |
 
-A `SPEKTRAFILM_LR_DATA` környezeti változóval a Python oldal adatmappája felülírható.
+A Setup csak a híd core függőségeit telepíti a `requirements-core.lock` alapján. Az
+upstream GUI- és LUT-készítő stackje (PySide6, napari, Pillow stb.) nem kerül fel.
+Az ACR3 tónusgörbe-tábla a híddal együtt érkezik, így a rendernél a setup után nincs
+szükség hálózati kapcsolatra.
 
 **Eltávolítás:** Plug-in Manager › Remove, majd töröld a fenti `spektrafilm-lr`
 mappát és a CameraRaw Settings alatti profilcsoportot.
@@ -518,20 +569,27 @@ Kompatibilitás:
 
 ---
 
-## Teljesítmény (mért, Windows, CPU)
+## Teljesítmény (mért)
+
+Az idők a CPU-tól, a szabad memóriától és az engine cache-étől függnek. Az *öregebbként*
+jelölt teljes képes értékek a korábbi Windows CPU-s mérésből származnak; a csempés értékek
+10 magos Apple M4 / 16 GB-on (2027-01).
 
 | Művelet | Idő |
 |---|---|
 | Első futás (numba JIT) | ~70 s egyszer |
-| Python indulás + import, hívásonként | ~10 s |
-| Render, 0,5 MP | ~3–5 s |
-| Render, 6 MP | ~30 s, csúcs RAM ~4,3 GB |
-| Render, 12 MP | ~60 s, csúcs RAM ~8,2 GB |
-| Render, 24 MP | ~2 perc, csúcs RAM ~16 GB |
-| Profil sütése (32³) | ~14 s / film; mind a 20 film ~5 perc |
+| Python indulás + import, hívásonként | ~1–2 s meleg numba cache-sel; ~10 s hidegen |
+| Render, 0,5 MP (teljes kép) | ~3–5 s |
+| Render, 1,5 MP | ~4,4 s teljes kép → ~2,6 s szálas csempékkel (M4) |
+| Render, 6 MP | ~12–15 s teljes kép → ~6–7 s szálas csempékkel (M4); korábbi teljes képes mérés: ~30 s, csúcs ~4,3 GB |
+| Render, 12 MP | ~60 s, csúcs ~8,2 GB (korábbi teljes képes mérés) |
+| Render, 24 MP | ~2 perc, csúcs ~16 GB (korábbi teljes képes mérés) |
+| Profil sütése (32³) | ~14 s / film; mind a 20 beépített film ~5 perc |
 
 A renderelés kötegelt: egy Python-folyamat dolgozza fel az összes kijelölt képet, így
-az indulási költség csak egyszer jelentkezik. Gyors próbához használd az 50% vagy 25%
+az indulási költség csak egyszer jelentkezik. Az azonos beállítású feladatok újrahasználják
+az előfeldolgozott paramétereket és a SimulationPipeline-t, így a film/nagyító/szkenner
+LUT-cache-ek képek között is melegen maradnak. Gyors próbához használd az 50% vagy 25%
 méretet.
 
 **Memória.** A spektrafilm float64-ben, a teljes képen dolgozik. A plugin a spektrafilm
@@ -547,13 +605,55 @@ csempéken fut, a csempék széle (margója) akkora, amekkora távolságra az ad
 (haláció, DIR-csatolók, szemcse, diffúziós szűrő, elmosás), és a teljes képből csak két
 float32 példány marad a memóriában. Az automatikus expozíciót továbbra is az egész képen
 méri. Az eredmény megegyezik a normál renderrel (szemcse nélkül 1e-4 alatti eltérés; a
-szemcse csempénként új véletlenmagot kap, így nem ismétlődik). Lassabb: egy 24 MP-es kép
-3 GB-os keretben 199 s alatt készült ~120 s helyett, nagyon kevés szabad memóriánál több
-perc is lehet. Csak ha a telepített spektrafilm-verzió nem bontható csempékre, akkor
-kicsinyít (ilyenkor a záró összefoglaló kiírja a százalékot).
-A keretet a `SPEKTRAFILM_LR_MAX_MEMORY_GB` környezeti változóval lehet felülírni. E
-védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig
-`MemoryError` jön.
+szemcse/glare véletlen mintázata csempénként új magot kap). Csak ha a telepített
+spektrafilm-verzió nem bontható csempékre, akkor kicsinyít (ilyenkor a záró összefoglaló
+kiírja a százalékot).
+
+Egy node csempéi függetlenek, ezért a bridge most szálmedencében, párhuzamosan rendereli
+őket. A szálak számát a CPU-k száma és a csempék munkaterületére maradó memória korlátozza;
+a csempe oldalhosszát úgy csökkenti, hogy az összes szál munkaterülete ugyanabba a keretbe
+férjen, és a numba saját szálait is ehhez igazítja. Ha egy csempe akkora lenne, hogy csak
+egy-két csempe jutna a szálaknak, felülről korlátozza, hogy a szálak ki legyenek használva.
+A M4-en mérve a 6 MP-es render ~12–15 s-ról ~6–7 s-ra csökken (csúcs ~2,5 GB 4 GB-os
+keretnél, ~1,9 GB 2 GB-nál). Ezért a legalább 0,25 MP-es képek a szálas csempés utat
+használják, ha egynél több csempeszál befér, akkor is, ha a teljes kép beférne; a kisebb
+renderek maradnak a teljes képes úton. Nagyon szűk keretnél a csempék továbbra is kicsik
+lehetnek, és lassabb a render.
+
+A nagyon nagy térbeli hatósugár kivétel. Egy Black Pro-Mist 0,5 diffúziós szűrő PSF-sugara
+24 MP-es renderen (alapértelmezett 35 mm-es filmformátumnál) 1300 px feletti, ezért a
+csempe magjához ekkora halo kell, és a csempézés nagyon redundánssá válik. A bridge a
+szálak számánál a valódi csempe méretet veszi figyelembe, így már nem indít egyszerre több
+óriás csempét, és ha az ilyen kép befér, a teljes képes utat választja. Ha nem fér be, a
+render **Renderprofil** menüje dönt a render ablak Kimenet fülén:
+
+- **Minőség**: sebességért sosem csökkenti a felbontást; megtartja a
+  teljes felbontást és lassú csempékkel renderel.
+- **Kiegyensúlyozott** (alapértelmezés): a teljes képes utat használja a legnagyobb beférő méretben, de csak
+  akkor, ha a kért méret legalább 50%-a megmarad; különben teljes felbontás és csempézés.
+- **Sebesség**: a teljes képes utat használja a legnagyobb beférő méretben (10%-ig), ami
+  tovább csökkentheti a felbontást; a záró összefoglaló kiírja a százalékot. Ha még a 10%
+  sem fér be, teljes felbontás és csempézés.
+
+A választott kinézet (a szűrővel együtt) mindig megmarad. A menü az aktuális renderre
+érvényes, és felülírja a `SPEKTRAFILM_LR_LARGE_EFFECT_POLICY` környezeti változót. Szakértői
+felülírásként az Advanced mezőbe írható `bridge.render_profile = quality | balanced | speed`
+(ez felülírja a menüt); a régebbi `bridge.large_effect_policy`/környezeti `auto` és `tile`
+értékek továbbra is a `speed`, illetve `quality` aliasei. Vagy csökkentsd a diffúziós szűrő
+`camera.diffusion_filter.spatial_scale` értékét, kapcsold ki erre a renderre, illetve
+használd az 50%/25% méretet.
+
+A `SPEKTRAFILM_LR_TILE_THREADS=1` beállítással kikapcsolható a csempe-párhuzamosság (vagy
+egy számmal korlátozható). A `SPEKTRAFILM_LR_BATCH_WORKERS` felülírja a batch
+worker-számot. A köteg egy folyamatban marad, ha a csempés út már kihasználja az összes
+magot; csak akkor osztja a képeket worker-folyamatokra, ha minden kijelölt feladat a teljes
+képes utat használná (például sok kis kép, vagy kikapcsolt csempe-párhuzamosság). Minden
+worker a memóriakeret egy részét kapja, az eredmények pedig a bemeneti sorrendben maradnak.
+A `SPEKTRAFILM_LR_MAX_MEMORY_GB` a memóriakeretet írja felül. E védelem nélkül a macOS
+kilövi a folyamatot (exit code 137), Windowson pedig `MemoryError` jön.
+
+Az engine továbbra is float64-ben számol. A float32-es változat mérve és elvetve: a
+kernerek többsége úgyis float64-re konvertál, és az eredmény (főleg a grain) megváltozott.
 
 ---
 
@@ -593,7 +693,7 @@ védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig
 
 **Gyakorlati hátrányok**
 
-- Nagy függőség: ~1 GB Python környezet, és az első futás lassú.
+- Python környezet: ~0,5 GB (csak core függőségek), az első futás lassú.
 - Python 3.13 kell (ezt az uv letölti magától).
 - Csak CPU: a spektrafilm GPU-gyorsítását nem használjuk.
 - Felületi nyelvek: csak angol és magyar.
@@ -610,7 +710,7 @@ védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig
 - Több soros `edit_field` viselkedése az Advanced fülön; tartalékként `;` elválasztó
   is működik.
 - Memória: kimeneti megapixelenként ~0,6 GB RAM. 8–16 GB-os gépeken a nagy képek
-  teljes méretben, csempékre bontva készülnek, ami lassabb (lásd Teljesítmény). A szabad memória
+  teljes méretben, csempékre bontva, csempeszálakkal készülnek (lásd Teljesítmény). A szabad memória
   macOS-es kiolvasása (`vm_stat`) valódi gépen még nincs ellenőrizve.
 
 ---
@@ -619,7 +719,7 @@ védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig
 
 | Tünet | Teendő |
 |---|---|
-| „Python runtime is not set up” | Futtasd a *Setup / check Python runtime* menüpontot. |
+| „spektrafilm is not set up yet” | Futtasd a *Set up / repair film engine…* menüpontot. |
 | A setup elakad vagy hibát ad | Plug-in Manager › spektrafilm › *Open log folder*, és nézd meg a `setup-*.log` fájlt. Proxy vagy tűzfal blokkolhatja az uv/PyPI/GitHub letöltést. |
 | A render hibát ad egy képre | A záró összefoglaló képenként kiírja a hibát; a részletek a `logs` mappában vannak. Az exit code 2 azt jelenti, hogy egyes képek elkészültek. |
 | `exit code 137` (macOS) vagy `MemoryError` | Elfogyott a memória. Frissítsd a plugint (már automatikusan csempékre bont), zárj be más programokat, vagy válaszd az 50% méretet. |
@@ -635,8 +735,11 @@ védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig
 
 1. A plugin betöltődik a Plug-in Managerben, és a státusz „not set up” vagy „ready”.
 2. Első használatkor megjelenik az üdvözlőablak; a nyelvválasztó átváltja a felületet
-   angol és magyar között; a Help a felhasználói útmutatót nyitja meg, a Plug-in Manager
-   **?** gombja a beállítások útmutatóját; az útmutatók navigációja offline is működik.
+   angol és magyar között; a renderprofil alapértelmezése Kiegyensúlyozott; a Help a
+   felhasználói útmutatót nyitja meg, a Plug-in Manager **?** gombja a beállítások
+   útmutatóját; az útmutatók navigációja offline is működik. A Plug-in Managerben az
+   **Üdvözlő ablak › Automatikus megjelenítés** megőrzi a Be / Mindig be / Ki választást,
+   az **Üdvözlő ablak megjelenítése** gomb pedig nem változtat rajta.
 3. A Setup lefut, a doctor eredménye OK (és mutatja a spektrafilm útvonalát).
 4. Egy RAW fotón: *Build creative profile*, **Diagnostic: identity** bekapcsolva →
    LR újraindítás → a profil pontosan úgy néz ki, mint az Adobe Standard.
@@ -647,10 +750,13 @@ védelem nélkül a macOS kilövi a folyamatot (exit code 137), Windowson pedig
 7. Render RAW módban → elkészül, és a Develop-szerkesztések nem érvényesülnek.
 8. Re-render egy renderelt képen → a dialógus az előző beállításokkal nyílik, és új
    `-2` fájl készül.
-9. Megszakítás render közben → leáll, és nem marad félkész import.
-10. Advanced mezőbe `film_render.grain.particle_area_um2 = 0.5` → láthatóan durvább
+9. *Generate samples* egy fotón két filmmel és az eredetivel bepipálva → egy
+   `<név>_samples.jpg` rács keletkezik a fotó mellé, felirattal a csempék alatt.
+   Generálás közben megszakítás → nem íródik mintakép.
+10. Megszakítás render közben → leáll, és nem marad félkész import.
+11. Advanced mezőbe `film_render.grain.particle_area_um2 = 0.5` → láthatóan durvább
     szemcse.
-11. *Browse spektrafilm folder…* egy helyi klónnal → újratelepítés → a doctor az új
+12. *Browse spektrafilm folder…* egy helyi klónnal → újratelepítés → a doctor az új
     útvonalat mutatja; a *Use tested version* visszaállít.
 
 ---
@@ -665,15 +771,17 @@ spektrafilm-lrplugin/
 │  ├─ Preview.lua                 élő előnézet panel (háttérben futó bridge folyamat)
 │  ├─ I18n.lua                    angol/magyar szövegek, tooltipek
 │  ├─ Help.lua, Welcome.lua       súgó gomb, nyelvválasztó, üdvözlőablak
-│  ├─ RenderTask.lua, ProfileTask.lua
+│  ├─ RenderTask.lua, SampleTask.lua, ProfileTask.lua
 │  ├─ Runtime.lua                 uv/venv/folyamatindítás/progress/forrásmappa
 │  ├─ JSON.lua                    saját JSON kódoló/dekódoló
 │  ├─ MetadataProvider.lua, PluginInfoProvider.lua
+│  ├─ requirements-core.in/.lock  core Python-függőségek (hash-elt lock)
 │  ├─ help/                       generált HTML útmutatók, nyelvenként három
 │  └─ bridge/                     Python híd (sfbridge.py + spektrafilm_lr_bridge/)
 ├─ tests/                         pytest: bridge + Lua (lupa, mock LR SDK)
 ├─ tools/
 │  ├─ build_help.py               docs/*útmutató*.md → help/*.html
+│  ├─ build_engine_wheel.py       rögzített engine wheel built-info-val
 │  └─ make_samples.py             README mintarenderek
 └─ docs/                          útmutatók, mintaképek
 ```
@@ -683,6 +791,7 @@ uv venv --python 3.13
 uv pip install -r requirements-dev.txt   # -e ../spektrafilm a helyi klónhoz
 .venv\Scripts\python.exe -m pytest tests -q
 .venv\Scripts\python.exe tools\build_help.py   # bármelyik csomagolt útmutató szerkesztése után
+.venv\Scripts\python.exe tools\build_engine_wheel.py   # rögzített engine wheel + manifest
 ```
 
 A dokumentációs tesztek mind a hat útmutatóoldalt egy ideiglenes mappában generálják, és
@@ -715,9 +824,15 @@ A Lua teszteket a [lupa](https://github.com/scoder/lupa) Lua 5.1 futtatja, az
   Adobe-profil sütésének receptje (ACR3 inverz, gamma 1.8 ProPhoto tábla,
   fehér-normalizálás). A kódoló/dekódoló az ő LR-ben validált profiljukkal szemben
   bit-pontos, a sütött tábla eltérése átlagosan ΔE76 = 0,24.
-- **Adobe DNG SDK**: az RGBTable bináris formátum és az ACR3 alapgörbe. A görbét
-  **nem terjesztjük**: első használatkor letöltődik a DNG SDK publikus
-  forrásából, és helyben gyorsítótárazódik.
+- **[FLX Film Lab](https://github.com/felixjablonka/flx-film-lab)** (Felix Jablonka):
+  a csomagolt fekete-fehér film- és nyomóanyag-profilok (18 film, 3 nyomóanyag)
+  forrása a 2.5.1-es változat `84b2260` commitjából. A profilfájlok módosítatlanok,
+  CC BY-SA 4.0 licencűek; a részletek a
+  `spektrafilm.lrplugin/profile-packs/flx-bw/NOTICE.md` fájlban vannak.
+- **Adobe DNG SDK**: az RGBTable bináris formátum és az ACR3 alapgörbe. A DNG SDK
+  publikus forrásából (commit `7039dd5`) származó tábla egy példánya a pluginba van
+  csomagolva; a DNG SDK licencértesítése itt található:
+  `spektrafilm.lrplugin/bridge/spektrafilm_lr_bridge/DNG_SDK_LICENSE.txt`.
 - **[uv](https://github.com/astral-sh/uv)** (Astral): Python és venv kezelés.
 
 A plugin licence **GPLv3** (lásd [LICENSE](LICENSE)), összhangban a spektrafilmmel.

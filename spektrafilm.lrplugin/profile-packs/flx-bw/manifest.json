@@ -1,0 +1,149 @@
+{
+  "format": "spektrafilm-lr-profile-pack",
+  "format_version": 1,
+  "id": "flx-bw",
+  "name": "FLX Film Lab black & white",
+  "version": "2.5.1",
+  "description": "18 black-and-white film stocks and three silver printing media from FLX Film Lab, enabled from the plug-in's Profile packs section.",
+  "source": {
+    "project": "FLX Film Lab",
+    "author": "Felix Jablonka",
+    "url": "https://github.com/felixjablonka/flx-film-lab",
+    "commit": "84b2260c36e7b675a1ac773a953c896948196442",
+    "profiles_url": "https://github.com/felixjablonka/flx-film-lab/tree/84b2260c36e7b675a1ac773a953c896948196442/profiles"
+  },
+  "license": {
+    "name": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "file": "LICENSE-CC-BY-SA-4.0.txt"
+  },
+  "notice": "NOTICE.md",
+  "profiles": [
+    {
+      "id": "agfa_apx_25",
+      "file": "profiles/agfa_apx_25.json",
+      "kind": "filming",
+      "sha256": "5bfc99162293402c13c09c4f282523ddd6400c2812703039db80bf0aaf2f9091"
+    },
+    {
+      "id": "agfa_apx_100",
+      "file": "profiles/agfa_apx_100.json",
+      "kind": "filming",
+      "sha256": "58b608f3bacba088fc41366252b355c085c3e8017144f6824ef9bad7ea5403a4"
+    },
+    {
+      "id": "agfa_apx_400",
+      "file": "profiles/agfa_apx_400.json",
+      "kind": "filming",
+      "sha256": "f0ee452ea4924a4e2ab8a97dbe3db54b632a655292e494f1de911e22829e81ce"
+    },
+    {
+      "id": "fujifilm_neopan_100_acros_ii",
+      "file": "profiles/fujifilm_neopan_100_acros_ii.json",
+      "kind": "filming",
+      "sha256": "2d1cb4488fcc2365ca61ecbb2df8f13e66989f795c71da147c1970d1580a5d55"
+    },
+    {
+      "id": "fujifilm_neopan_1600",
+      "file": "profiles/fujifilm_neopan_1600.json",
+      "kind": "filming",
+      "sha256": "4522e55b636b64bc3f02ef2b7379108ecce7765892dfd2ac7a94879b9e5360fe"
+    },
+    {
+      "id": "ilford_delta_100",
+      "file": "profiles/ilford_delta_100.json",
+      "kind": "filming",
+      "sha256": "03f1dc9e44cb298c3816f9562bd0875ab30905af35dd5479786b5831178d6c38"
+    },
+    {
+      "id": "ilford_delta_400",
+      "file": "profiles/ilford_delta_400.json",
+      "kind": "filming",
+      "sha256": "66b5aa6b7a25d8583263ec96a1ba586f682e6c50006d0e80ac7c9933a3d89b8b"
+    },
+    {
+      "id": "ilford_delta_3200",
+      "file": "profiles/ilford_delta_3200.json",
+      "kind": "filming",
+      "sha256": "1070b35dc6abade8129779b82a7432eb12233c827b83cc5e1d5ee46826bd9ba2"
+    },
+    {
+      "id": "ilford_fp4_plus",
+      "file": "profiles/ilford_fp4_plus.json",
+      "kind": "filming",
+      "sha256": "d69e66abef69fa154893f8f3a2a170b839c4d0b05140f732b1a0ecb4b6ce4b5c"
+    },
+    {
+      "id": "ilford_hp5_plus",
+      "file": "profiles/ilford_hp5_plus.json",
+      "kind": "filming",
+      "sha256": "ecec70df44122cb445de5bc1a0c613e1eff776ba44df079c1d658cf9885ce62d"
+    },
+    {
+      "id": "ilford_ortho_plus",
+      "file": "profiles/ilford_ortho_plus.json",
+      "kind": "filming",
+      "sha256": "eeddee65035c73a7810b79302ff948145aeb8bc0f8b009cc98d198ff4f299bea"
+    },
+    {
+      "id": "ilford_pan_f_plus",
+      "file": "profiles/ilford_pan_f_plus.json",
+      "kind": "filming",
+      "sha256": "e96e8fe12528ff41158bbfc03dc827dcfe70ca29ea41a38a2b5e187a4ae25198"
+    },
+    {
+      "id": "kodak_double_x_5222",
+      "file": "profiles/kodak_double_x_5222.json",
+      "kind": "filming",
+      "sha256": "f202a9052b7510cff2407519499d2e0859beffd03a2fdcf9a79adf4bfa7f7cee"
+    },
+    {
+      "id": "kodak_t_max_100",
+      "file": "profiles/kodak_t_max_100.json",
+      "kind": "filming",
+      "sha256": "e6779788d115ab098be79004f9c241207f3aec94fcad3bb7017df2dddc1fb192"
+    },
+    {
+      "id": "kodak_t_max_p3200",
+      "file": "profiles/kodak_t_max_p3200.json",
+      "kind": "filming",
+      "sha256": "c304d826eb10f12f25a8ad1f658e026004fc0fe15c5e19fe07ad50157f84f37c"
+    },
+    {
+      "id": "kodak_tri_x_400",
+      "file": "profiles/kodak_tri_x_400.json",
+      "kind": "filming",
+      "sha256": "5400ef695f95994e194c71d14264cf27afa70e65d1aa113efa2a540a7a45580a"
+    },
+    {
+      "id": "kodak_tri_x_400_push2",
+      "file": "profiles/kodak_tri_x_400_push2.json",
+      "kind": "filming",
+      "sha256": "cb7a33589c1fbbe5e76a7a3f5f3f5bff950b5bf69e6eece6588cb090be6ac392"
+    },
+    {
+      "id": "leica_monopan_50",
+      "file": "profiles/leica_monopan_50.json",
+      "kind": "filming",
+      "sha256": "5613cfcfd38ac5a4d9ce4f3f8777d0b3451e8238a3fba7386f18c93c1f8f7e60"
+    },
+    {
+      "id": "ilford_multigrade_rc_deluxe",
+      "file": "profiles/ilford_multigrade_rc_deluxe.json",
+      "kind": "printing",
+      "sha256": "ff5bad0a7ee5a7488c0f92006dec3ffc67c33a33901f001c7f66f0395923ae8c"
+    },
+    {
+      "id": "ilford_multigrade_fb_classic",
+      "file": "profiles/ilford_multigrade_fb_classic.json",
+      "kind": "printing",
+      "sha256": "7239ccb9f47ee19659c02b2f8836ceaf3e883a68d3c69ffe1c85a2f816ed363b"
+    },
+    {
+      "id": "kodak_2302",
+      "file": "profiles/kodak_2302.json",
+      "kind": "printing",
+      "sha256": "1cdd410ec952f5eaf5f2f1a1eb74a0339684494701b6498f524b6fd063d8aeac"
+    }
+  ]
+}

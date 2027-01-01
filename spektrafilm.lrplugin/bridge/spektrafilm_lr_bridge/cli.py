@@ -5,6 +5,7 @@
     python sfbridge.py list-params   [--film ID] [--out params.json]
     python sfbridge.py render        --jobs jobs.json [--curve dng_render.cpp]
     python sfbridge.py build-profile --spec spec.json
+    python sfbridge.py sample-sheet  --spec spec.json [--curve dng_render.cpp]
     python sfbridge.py preview-serve --dir FOLDER [--curve dng_render.cpp]
 
 Every command prints JSON to stdout and, with ``--out``, also writes it to a
@@ -132,6 +133,15 @@ def cmd_build_profile(args) -> int:
     return {"ok": 0, "cancelled": 0, "partial": 2}.get(status, 1)
 
 
+def cmd_sample_sheet(args) -> int:
+    from .samples import generate
+
+    spec = read_json(args.spec)
+    result = generate(spec, args.curve)
+    _emit(result, None)
+    return {"ok": 0, "cancelled": 0, "partial": 2}.get(result.get("status"), 1)
+
+
 def cmd_preview_serve(args) -> int:
     from .preview import serve
 
@@ -165,6 +175,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("build-profile")
     p.add_argument("--spec", required=True)
     p.set_defaults(func=cmd_build_profile)
+
+    p = sub.add_parser("sample-sheet")
+    p.add_argument("--spec", required=True)
+    p.add_argument("--curve", help="local dng_render.cpp for the ACR3 tone curve")
+    p.set_defaults(func=cmd_sample_sheet)
 
     p = sub.add_parser("preview-serve")
     p.add_argument("--dir", required=True)

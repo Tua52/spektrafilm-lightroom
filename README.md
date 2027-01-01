@@ -7,7 +7,7 @@ An Adobe Lightroom Classic plugin that brings Andrea Volpato's
 spektrafilm is a spectral, physically based simulation of analog film and photographic
 printing.
 
-> Status: **0.2.0, experimental.** The Python side, the Lua code, and the bundled
+> Status: **0.3.0, experimental.** The Python side, the Lua code, and the bundled
 > documentation are covered by automated tests. Behaviour inside Lightroom Classic
 > itself still has to be checked by hand (see the
 > [manual test checklist](#manual-test-checklist-in-lrc)).
@@ -62,7 +62,9 @@ The plugin works in two complementary modes.
 | Works on JPEG/TIFF photos | yes | **no**, RAW only |
 
 Both modes offer all 20 films and all 8 print media that spektrafilm knows (see the
-[catalogue](#film-and-paper-catalogue)).
+[catalogue](#film-and-paper-catalogue)). A bundled **FLX Film Lab black & white pack**,
+on by default and switchable in the Plug-in Manager, adds 18 more films and 3 printing
+media.
 
 ### Features
 
@@ -72,11 +74,20 @@ Both modes offer all 20 films and all 8 print media that spektrafilm knows (see 
     without opening a dialog.
   - *Re-render with changed settings…*: re-runs an earlier render from the original
     source, starting from the saved settings.
+  - *Generate samples…*: renders one photo with any ticked subset of the available films and
+    saves one labelled JPEG contact sheet next to the original. Each film uses its
+    default settings and recommended paper; the original can be included as a reference.
   - *Build creative profile (live preview)…*: bakes a profile for one film or for all
     of them.
-  - *Setup / check Python runtime*: installs, updates and checks the Python environment.
+  - *Set up / repair film engine…*: installs, updates and repairs the film engine
+    (its managed Python environment).
   - *Create support bundle…*: zips the logs, doctor output and plugin/runtime info for a
     bug report (no photos are included).
+- **Recommended paper follows the film:** selecting a film in the render or
+  creative-profile dialog fills in the film's recommended paper from the profile
+  metadata (`target_print`). You can override it afterwards, and *Auto* resolves the
+  recommendation at render time. In the profile dialog's *All films* mode the paper is
+  reset to *Auto*, so every film uses its own recommendation.
 - **User-friendly, bilingual UI:**
   - English (default) and Hungarian, switchable at any time (language selector in
     every dialog and in the Plug-in Manager);
@@ -85,7 +96,10 @@ Both modes offer all 20 films and all 8 print media that spektrafilm knows (see 
     button in the Plug-in Manager that opens the settings guide;
   - all three guides bundled as offline HTML with navigation between guides and a
     language switch;
-  - a welcome window on first use explaining the two modes and the setup.
+  - a welcome window on first use with a short introduction, quick start, language and
+    **Render profile** selection and a one-click film-engine setup; its automatic display
+    can be set to **On**, **Always on** or **Off** under **Welcome window** in the
+    Plug-in Manager.
 - **Two input modes for rendering:**
   - *Lightroom render*: LR exports a 16-bit ProPhoto TIFF with your Develop settings,
     and the plugin recovers scene-linear light from it (inverse of the Adobe tone curve).
@@ -94,20 +108,24 @@ Both modes offer all 20 films and all 8 print media that spektrafilm knows (see 
 - **Parameter tabs:** Exposure, Grain, Halation, Optics (43 controls, spektrafilm
   defaults, "Reset" buttons), plus an *Advanced* field that accepts **any** of the ~133
   spektrafilm parameters as `path = value`.
-- **Preview in both dialogs:** a 480 px render of the first selected photo next to
-  the settings, updated automatically ~0.5 s after a change (*Live preview*), with large
-  Original and Result panels (A/B) and an *Update preview* button. A dedicated toolbar
-  offers Fit, 1:1, 2×, 3×, 4×, minus/plus stepping, directional pan buttons, *Center* and
-  *Sync navigation*. The toolbar crops the finished 480 px preview without rendering
-  again; at 1:1 it shows actual preview pixels. Uncheck *Sync navigation* to inspect the
-  Result while Original stays at Fit. Updates take about 0.5–2 s after the
+- **Preview in both dialogs:** a render of the first selected photo next to the settings,
+  updated automatically ~0.5 s after a change (*Live preview*), with large Original and
+  Result panels (A/B) and an *Update preview* button. **Preview quality** selects
+  **Fast (480 px, the default)** or **Detailed (1440 px)**; the detailed mode renders nine
+  times as many pixels so zoomed detail stays sharp, but takes longer and uses more
+  memory. The choice is remembered. A dedicated toolbar offers Fit, 1:1, 2×, 3×, 4×,
+  minus/plus stepping, directional pan buttons, *Center* and *Sync navigation*. The
+  toolbar crops the finished preview without rendering again; at 1:1 it shows actual
+  preview pixels at the selected quality. Uncheck *Sync navigation* to inspect the Result
+  while Original stays at Fit. Updates take about 0.5–2 s after the
   engine has started (first start 10–60 s). The render preview shows the full simulation
   including grain and halation; the profile preview shows what the baked profile does
   (colour and tone only). RAW-mode previews are decoded at half size to keep memory low.
-- **Presets:** a searchable preset selector with grouped Load/Save/Delete/Reset All and
-  Import/Export actions. Save opens an inline name row for storing the current settings;
-  presets can also be imported/exported as shareable `.json` files. Output destination
-  and JPEG-copy options are not part of a preset.
+- **Presets:** a native preset selector that applies the chosen preset immediately, a
+  **Save...** button, and a **More...** menu with Rename, Duplicate, Delete, Import and
+  Export. Save asks for a name in a dialog; presets can also be imported/exported as
+  shareable `.json` files. Output destination and JPEG-copy options are not part of a
+  preset.
 - **Metadata:** rendered images get their own fields (`spektrafilm film`,
   `spektrafilm source`, hidden parameter JSON). You can filter by film in the Library
   Filter, and *Re-render* uses these fields. The film and paper names are also added as
@@ -236,6 +254,30 @@ Ektacolor Edge (papers), Kodak Vision 2383 and Vision Premier 2393 (cinema print
 films), Fujifilm Crystal Archive Type II (paper). Any negative can be combined with any
 print medium (e.g. Portra 400 on 2383 for a cinema-print look).
 
+### Black & white profile pack
+
+The **Black & white films – FLX Film Lab** pack is bundled with the plug-in and on by
+default. It adds 18 black-and-white film profiles and three silver printing media to the
+film and paper lists; the entries are marked `[B&W]` and appear the next time a dialog
+opens. Switch it off under **File › Plug-in Manager › spektrafilm › Profile packs** to
+keep the built-in 20 films and 8 print media. No Python reinstall or runtime rebuild is
+needed.
+
+The films are Agfa APX 25 / 100 / 400, Fujifilm Neopan 100 Acros II and Neopan 1600,
+Ilford Delta 100 / 400 / 3200, FP4 Plus, HP5 Plus, Pan F Plus, Ortho Plus, Kodak
+Double-X 5222, T-Max 100, T-Max P3200, Tri-X 400, Tri-X 400 (Push 2), and Leica
+Monopan 50. The paper follows each film's `target_print` metadata: the 17 still B&W
+films use **Ilford Multigrade RC Deluxe**, while Kodak Double-X 5222 uses the **Kodak
+2302** print film. **Ilford Multigrade FB Classic** is available as a manual alternative
+for the still films.
+
+The profiles come unmodified from [FLX Film Lab](https://github.com/felixjablonka/flx-film-lab)
+by Felix Jablonka, version 2.5.1, under CC BY-SA 4.0. The source commit and file checksums
+are recorded in the pack's `manifest.json`; attribution and licence are in its
+`NOTICE.md` and `LICENSE-CC-BY-SA-4.0.txt`. FLX's own extra B&W engine features (such as
+Multigrade grade handling and its datasheet-derived B&W grain) are not part of the
+profiles, so here the main engine's general grain and contrast controls apply.
+
 > Upstream note: the Fujifilm data are less self-consistent than the Kodak data, so
 > Fuji results may need more correction.
 
@@ -245,6 +287,9 @@ All samples were made from the same test image (`img/test/portrait_leaves_*.tif`
 spektrafilm repository) with **this plugin's own parameter mapping**
 ([tools/make_samples.py](tools/make_samples.py)), at reduced size, with default settings
 unless noted. Grain is barely visible at this size.
+
+The *Generate samples…* menu item builds the same kind of contact sheet for any of
+your photos, with the films you tick and the tile size you choose.
 
 | Reference (plain sRGB, no film) | Kodak Portra 400 | Kodak Ektar 100 | Kodak Gold 200 |
 |---|---|---|---|
@@ -387,6 +432,7 @@ Lightroom Classic (Lua SDK)
   │                        sfbridge.py → spektrafilm_lr_bridge
   │                          ├─ render.py        input → simulate() → TIFF + metadata
   │                          ├─ preview.py       dialog previews (preview-serve)
+  │                          ├─ samples.py       film sample sheets → JPEG grid
   │                          ├─ adobe_profile.py 3D LUT bake → RGBTable XMP
   │                          ├─ color.py         Adobe gamma 1.8 / ACR3 curve / inverse
   │                          ├─ params_map.py    UI values → RuntimePhotoParams
@@ -453,9 +499,9 @@ auto exposure and the scanner corrections are disabled for the LUT.
 Requirements:
 
 - Lightroom Classic (SDK 6+; developed against SDK 10). Windows 10/11 or macOS.
-- Internet for the first setup (~1 GB download: numpy, scipy, numba, OpenImageIO,
-  rawpy, etc.).
-- ~2 GB free disk space.
+- Internet for the first setup (~200 MB download: core Python dependencies, the
+  pinned spektrafilm engine, Python and uv).
+- ~700 MB free disk space.
 
 Steps:
 
@@ -463,7 +509,7 @@ Steps:
    `Documents\Lightroom Plugins\`.
 2. In LrC: **File › Plug-in Manager… › Add**, then select the `spektrafilm.lrplugin`
    folder.
-3. **Library › Plug-in Extras › spektrafilm: Setup / check Python runtime** (the welcome
+3. **Library › Plug-in Extras › spektrafilm: Set up / repair film engine…** (the welcome
    window also offers it). This downloads uv, creates the venv, installs spektrafilm and
    runs a test simulation. It takes several minutes.
 4. On the first real render numba compiles its kernels (~1 minute, once).
@@ -472,10 +518,13 @@ Runtime locations:
 
 | | Windows | macOS |
 |---|---|---|
-| venv, uv, ACR3 curve cache, logs | `%APPDATA%\spektrafilm-lr\` | `~/Library/Application Support/spektrafilm-lr/` |
+| venv, uv, logs | `%APPDATA%\spektrafilm-lr\` | `~/Library/Application Support/spektrafilm-lr/` |
 | Temporary work folders | `%TEMP%\spektrafilm-lr\` | `$TMPDIR/spektrafilm-lr/` |
 
-The `SPEKTRAFILM_LR_DATA` environment variable overrides the Python side's data folder.
+Setup installs only the bridge's core dependencies from `requirements-core.lock`.
+The upstream GUI and LUT-creator stack (PySide6, napari, Pillow, ...) is not installed.
+The ACR3 tone-curve table is bundled with the bridge, so rendering needs no network
+access after the setup.
 
 **Uninstall:** Plug-in Manager › Remove, then delete the `spektrafilm-lr` folder above
 and the profile group under CameraRaw Settings.
@@ -513,20 +562,27 @@ Compatibility:
 
 ---
 
-## Performance (measured, Windows, CPU)
+## Performance (measured)
+
+Times depend on the CPU, the free memory and the engine caches. The whole-image figures
+marked *older* are from the earlier Windows CPU measurement; the tile figures are from a
+10-core Apple M4 / 16 GB (2027-01).
 
 | Operation | Time |
 |---|---|
 | First run (numba JIT) | ~70 s once |
-| Python start + imports, per call | ~10 s |
-| Render, 0.5 MP | ~3–5 s |
-| Render, 6 MP | ~30 s, peak RAM ~4.3 GB |
-| Render, 12 MP | ~60 s, peak RAM ~8.2 GB |
-| Render, 24 MP | ~2 min, peak RAM ~16 GB |
-| Profile bake (32³) | ~14 s / film; all 20 films ~5 min |
+| Python start + imports, per call | ~1–2 s with warm Numba caches; ~10 s cold |
+| Render, 0.5 MP (whole image) | ~3–5 s |
+| Render, 1.5 MP | ~4.4 s whole image → ~2.6 s with threaded tiles (M4) |
+| Render, 6 MP | ~12–15 s whole image → ~6–7 s with threaded tiles (M4); older whole-image measurement: ~30 s, peak ~4.3 GB |
+| Render, 12 MP | ~60 s, peak ~8.2 GB (older whole-image measurement) |
+| Render, 24 MP | ~2 min, peak ~16 GB (older whole-image measurement) |
+| Profile bake (32³) | ~14 s / film; all 20 built-in films ~5 min |
 
 Rendering is batched: one Python process handles all selected images, so the start-up
-cost is paid once. Use 50% or 25% size for quick tests.
+cost is paid once. Jobs with the same look reuse the digested parameters and the
+SimulationPipeline, so the film/enlarger/scanner LUT caches stay warm between images. Use
+50% or 25% size for quick tests.
 
 **Memory.** spektrafilm works in float64 on the whole image. The plugin renders with
 spektrafilm's enlarger/scanner LUTs (`settings.use_enlarger_lut`,
@@ -540,12 +596,55 @@ and compares it with 70% of the currently free memory (Lightroom keeps some for 
 margin covers that step's spatial reach (halation, DIR couplers, grain, diffusion filters,
 blur), and only two float32 copies of the whole image stay in memory. Auto exposure is still
 measured on the whole image. The result matches the normal render (difference below 1e-4
-with grain off; grain is re-seeded per tile so it never repeats). It is slower: a 24 MP
-image in a 3 GB budget took 199 s instead of ~120 s; with very little free memory it can take
-several minutes. Only if the installed spektrafilm version cannot be tiled is the image
-downscaled instead (the summary then tells you the percentage). Set the environment variable
-`SPEKTRAFILM_LR_MAX_MEMORY_GB` to override the budget. Without this guard macOS kills the
-process (exit code 137) and Windows reports `MemoryError`.
+with grain off; the random grain/glare pattern is re-seeded per tile). Only if the installed
+spektrafilm version cannot be tiled is the image downscaled instead (the summary then tells
+you the percentage).
+
+The tiles of a node are independent, so the bridge renders them concurrently in a thread
+pool. The worker count is limited by the CPU count and by the room left for tile worksets;
+the tile side is shrunk so that all workers' worksets fit the same memory budget, and
+numba's own threads are reduced accordingly. If a tile would otherwise be so large that
+only one or two exist, it is capped to keep the workers busy. Measured on the M4, a 6 MP
+render drops from ~12–15 s (whole image) to ~6–7 s (peak ~2.5 GB at a 4 GB budget; ~1.9 GB
+at 2 GB). Because of that, images of at least 0.25 MP use the tiled path whenever more than
+one tile worker fits, even if the whole image would fit; smaller renders keep the
+whole-image path. Very tight budgets still produce small tiles and can be slower.
+
+A very large spatial reach is the exception. A camera diffusion filter such as Black
+Pro-Mist 0.5 has a PSF radius above 1,300 px on a 24 MP render (at the default 35 mm film
+format), so a tile core needs a halo of that width and tiling becomes extremely redundant.
+The bridge accounts for the real tile size when it picks the worker count, so it no longer
+starts several oversized tiles at once, and it keeps the whole-image path when such an
+image would fit. If it does not fit, the **Render profile** popup on the render dialog's
+Output tab decides:
+
+- **Quality**: never reduce resolution for speed; keep full resolution and
+  render in (slow) tiles.
+- **Balanced** (the default): use the whole-image path at the largest size that fits, but only if that
+  keeps at least 50% of the requested size; otherwise keep full resolution and tile.
+- **Speed**: use the whole-image path at the largest size that fits (down to 10%), which may
+  reduce resolution further; the render summary reports the percentage. If not even 10%
+  fits, keep full resolution and tile.
+
+The chosen look (including the filter) is always kept. The popup applies to the current
+render and overrides the `SPEKTRAFILM_LR_LARGE_EFFECT_POLICY` environment variable. Expert
+overrides can put `bridge.render_profile = quality | balanced | speed` in the Advanced
+field (it wins over the popup); the older `bridge.large_effect_policy`/environment values
+`auto` and `tile` remain accepted as aliases for `speed` and `quality`. Alternatively
+reduce the diffusion filter's spatial scale (`camera.diffusion_filter.spatial_scale`),
+switch it off for that render, or use 50%/25% size.
+
+Set `SPEKTRAFILM_LR_TILE_THREADS=1` to disable tile threading (or to a number to cap it).
+`SPEKTRAFILM_LR_BATCH_WORKERS` overrides the batch worker count. A batch stays in one
+process when the tiled path already uses all cores; it splits the images over worker
+processes only when every selected job would otherwise take the whole-image path (for
+example many small images, or with tile threading disabled). Each worker gets a share of
+the memory budget, and results stay in the input order. `SPEKTRAFILM_LR_MAX_MEMORY_GB`
+overrides the memory budget. Without this guard macOS kills the process (exit code 137)
+and Windows reports `MemoryError`.
+
+The engine keeps using float64 arithmetic. A float32 variant was measured and rejected:
+most kernels upcast to float64 anyway, and the result (especially grain) changed.
 
 ---
 
@@ -584,7 +683,7 @@ process (exit code 137) and Windows reports `MemoryError`.
 
 **Practical drawbacks**
 
-- Large dependency: ~1 GB Python environment, slow first run.
+- Python environment: ~0.5 GB (core dependencies only), slow first run.
 - Python 3.13 is required (uv downloads it automatically).
 - CPU only: spektrafilm's GPU acceleration is not used.
 - UI languages: English and Hungarian only.
@@ -601,7 +700,7 @@ process (exit code 137) and Windows reports `MemoryError`.
 - Multi-line `edit_field` behaviour on the Advanced tab; `;` also works as a separator
   as a fallback.
 - Memory: ~0.6 GB RAM per output megapixel. On 8–16 GB machines large images are
-  rendered in tiles at full size, which is slower (see Performance). The free-memory reading on macOS
+  rendered in tiles at full size with tile worker threads (see Performance). The free-memory reading on macOS
   (`vm_stat`) is not yet verified on real hardware.
 
 ---
@@ -610,7 +709,7 @@ process (exit code 137) and Windows reports `MemoryError`.
 
 | Symptom | What to do |
 |---|---|
-| "Python runtime is not set up" | Run *Setup / check Python runtime*. |
+| "spektrafilm is not set up yet" | Run *Set up / repair film engine…*. |
 | Setup hangs or fails | Plug-in Manager › spektrafilm › *Open log folder*, check `setup-*.log`. A proxy or firewall may block uv/PyPI/GitHub downloads. |
 | Render fails for an image | The final summary lists the error per image; details are in the `logs` folder. Exit code 2 means some images were done. |
 | `exit code 137` (macOS) or `MemoryError` | Out of memory. Update the plugin (it now renders in tiles automatically), close other apps, or choose 50% size. |
@@ -626,8 +725,11 @@ process (exit code 137) and Windows reports `MemoryError`.
 
 1. The plugin loads in the Plug-in Manager, and the status is "not set up" or "ready".
 2. On first use the welcome window appears; the language selector switches the UI
-   between English and Hungarian; Help opens the user guide and the Plug-in Manager's
-   **?** button opens the settings guide; the guide navigation works offline.
+   between English and Hungarian; the render-profile popup defaults to Balanced; Help
+   opens the user guide and the Plug-in Manager's **?** button opens the settings guide;
+   the guide navigation works offline. In the Plug-in Manager, **Welcome window › Show
+   automatically** keeps On / Always on / Off across reopenings, and **Show welcome
+   window** does not change that setting.
 3. Setup runs, and the doctor result is OK (and shows the spektrafilm path).
 4. On a RAW photo: *Build creative profile* with **Diagnostic: identity** on → restart
    LR → the profile looks exactly like Adobe Standard.
@@ -637,9 +739,12 @@ process (exit code 137) and Windows reports `MemoryError`.
 7. Render in RAW mode → finishes, and Develop edits are not applied.
 8. Re-render on a rendered image → the dialog opens with the previous settings, and a new
    `-2` file is created.
-9. Cancel during a render → it stops, and no half-finished import remains.
-10. Advanced field `film_render.grain.particle_area_um2 = 0.5` → visibly coarser grain.
-11. *Browse spektrafilm folder…* with a local clone → Reinstall → doctor shows the new
+9. *Generate samples* on a photo with two films and the original ticked → one
+   `<name>_samples.jpg` grid appears next to the photo, with labels under the tiles.
+   Cancel during generation → no sheet is written.
+10. Cancel during a render → it stops, and no half-finished import remains.
+11. Advanced field `film_render.grain.particle_area_um2 = 0.5` → visibly coarser grain.
+12. *Browse spektrafilm folder…* with a local clone → Reinstall → doctor shows the new
     path; *Use tested version* switches back.
 
 ---
@@ -654,15 +759,17 @@ spektrafilm-lrplugin/
 │  ├─ Preview.lua                 live preview panel (background bridge process)
 │  ├─ I18n.lua                    English/Hungarian strings, tooltips
 │  ├─ Help.lua, Welcome.lua       help button, language selector, welcome window
-│  ├─ RenderTask.lua, ProfileTask.lua
+│  ├─ RenderTask.lua, SampleTask.lua, ProfileTask.lua
 │  ├─ Runtime.lua                 uv/venv/process launch/progress/source folder
 │  ├─ JSON.lua                    own JSON encoder/decoder
 │  ├─ MetadataProvider.lua, PluginInfoProvider.lua
+│  ├─ requirements-core.in/.lock  core Python dependency set (hashed lock)
 │  ├─ help/                       generated HTML guides, three per language
 │  └─ bridge/                     Python bridge (sfbridge.py + spektrafilm_lr_bridge/)
 ├─ tests/                         pytest: bridge + Lua (lupa, mock LR SDK)
 ├─ tools/
 │  ├─ build_help.py               docs/*guide*.md → help/*.html
+│  ├─ build_engine_wheel.py       pinned engine wheel with build stamp
 │  └─ make_samples.py             README sample renders
 └─ docs/                          guides, sample images
 ```
@@ -672,6 +779,7 @@ uv venv --python 3.13
 uv pip install -r requirements-dev.txt   # -e ../spektrafilm for a local clone
 .venv\Scripts\python.exe -m pytest tests -q
 .venv\Scripts\python.exe tools\build_help.py   # after editing any bundled guide
+.venv\Scripts\python.exe tools\build_engine_wheel.py   # pinned engine wheel + manifest
 ```
 
 The documentation tests build all six guide pages in a temporary directory and check
@@ -703,9 +811,15 @@ modules mocked. They cover:
   recipe for baking Adobe profiles (ACR3 inverse, gamma 1.8 ProPhoto table, white
   normalisation). The encoder/decoder is bit-exact against their LR-validated profile;
   the baked table differs by ΔE76 = 0.24 on average.
-- **Adobe DNG SDK**: the RGBTable binary format and the ACR3 default curve. The curve is
-  **not redistributed**: it is downloaded from the public DNG SDK source on first use
-  and cached locally.
+- **[FLX Film Lab](https://github.com/felixjablonka/flx-film-lab)** (Felix Jablonka):
+  the bundled black-and-white film and printing-media profiles (18 films, 3 printing
+  media) come from version 2.5.1, commit `84b2260`. The profile files are unmodified
+  and licensed CC BY-SA 4.0; details are in
+  `spektrafilm.lrplugin/profile-packs/flx-bw/NOTICE.md`.
+- **Adobe DNG SDK**: the RGBTable binary format and the ACR3 default curve. A copy of the
+  ACR3 table parsed from the public DNG SDK source (commit `7039dd5`) is bundled; the
+  DNG SDK licence notice is included at
+  `spektrafilm.lrplugin/bridge/spektrafilm_lr_bridge/DNG_SDK_LICENSE.txt`.
 - **[uv](https://github.com/astral-sh/uv)** (Astral): Python and venv management.
 
 The plugin is licensed under **GPLv3** (see [LICENSE](LICENSE)), in line with

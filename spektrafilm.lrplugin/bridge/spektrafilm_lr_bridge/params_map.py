@@ -10,6 +10,10 @@ Spec format (all keys optional)::
 
 Overrides are dotted paths into ``RuntimePhotoParams``. Only existing leaf
 fields can be set; values are coerced to the type of the current default.
+
+Keys starting with ``bridge.`` are not engine parameters: they are options for the
+bridge itself (currently ``bridge.large_effect_policy``). ``build_params`` ignores them;
+the render code reads them with :func:`bridge_options`.
 """
 from __future__ import annotations
 
@@ -19,10 +23,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+from . import profile_packs
+
 DEFAULT_FILM = "kodak_portra_400"
 DEFAULT_PRINT = "kodak_portra_endura"
 
 _FORBIDDEN_ROOTS = {"film", "print", "taps"}
+BRIDGE_PREFIX = "bridge."
 
 
 class ParamError(ValueError):
@@ -39,9 +46,11 @@ def _profiles_dir() -> Path:
 def list_profile_infos() -> list[dict[str, Any]]:
     """Read profile metadata straight from the JSON files (no heavy imports)."""
     out = []
+    seen = set()
     for path in sorted(_profiles_dir().glob("*.json")):
         with path.open("r", encoding="utf-8") as fh:
             info = json.load(fh).get("info", {})
+        seen.add(path.stem)
         out.append({
             "id": path.stem,
             "name": info.get("name") or path.stem,
@@ -52,6 +61,12 @@ def list_profile_infos() -> list[dict[str, Any]]:
             "channel_model": info.get("channel_model"),
             "target_print": info.get("target_print"),
         })
+    # Enabled bundled packs follow the engine's built-in profiles. A pack entry
+    # whose id is already built in is shadowed by the engine's own profile, so
+    # adopting an official upstream stock later cannot create duplicates.
+    for info in profile_packs.enabled_profile_infos():
+        if info["id"] not in seen:
+            out.append(info)
     return out
 
 
@@ -145,6 +160,40 @@ def parse_override_text(text: str) -> dict[str, Any]:
     return result
 
 
+def bridge_options(spec: dict[str, Any]) -> dict[str, Any]:
+    """Bridge-only options from ``overrides``/Advanced, without their ``bridge.`` prefix."""
+    overrides = dict(spec.get("overrides") or {})
+    overrides.update(parse_override_text(spec.get("advanced", "")))
+    return {path[len(BRIDGE_PREFIX):]: value for path, value in overrides.items()
+            if path.startswith(BRIDGE_PREFIX)}
+
+
+def _builtin_profile_exists(stock: str) -> bool:
+    return (_profiles_dir() / f"{stock}.json").is_file()
+
+
+def _apply_profile_compat_defaults(params: Any) -> None:
+    """Adapt the pinned main engine to the bundled three-channel B&W profiles.
+
+    The FLX B&W profiles carry one silver layer as three identical channels, so
+    the ordinary three-layer calculation handles them. Two main-engine defaults
+    still need adjusting: their optional Hanatos adaptation arrays are empty,
+    while the engine would enable the window by default, and the neutral-print
+    filter database has no entries for silver stocks.
+    """
+    film_bw = bool(getattr(params.film, "is_bw", False))
+    print_bw = bool(getattr(params.print, "is_bw", False))
+    if film_bw:
+        window = getattr(params.film.data, "hanatos2025_adaptation_window_params", None)
+        if window is None or getattr(window, "size", 0) == 0:
+            params.settings.apply_hanatos2025_adaptation_window = False
+        surface = getattr(params.film.data, "hanatos2025_adaptation_surface_params", None)
+        if surface is None or getattr(surface, "size", 0) == 0:
+            params.settings.apply_hanatos2025_adaptation_surface = False
+    if film_bw or print_bw:
+        params.settings.neutral_print_filters_from_database = False
+
+
 def build_params(spec: dict[str, Any], base: dict[str, Any] | None = None):
     """Build undigested ``RuntimePhotoParams`` from a plugin spec.
 
@@ -154,12 +203,37 @@ def build_params(spec: dict[str, Any], base: dict[str, Any] | None = None):
 
     film = spec.get("film") or DEFAULT_FILM
     print_ = resolve_print(film, spec.get("print"))
-    params = init_params(film_profile=film, print_profile=print_)
+    # Profiles from an enabled bundled pack are outside the engine's package
+    # data. Load them through the pack registry and place the Profile objects
+    # into the runtime parameters; built-in ids still go through init_params().
+    pack_film = None if _builtin_profile_exists(film) else profile_packs.load_profile(film)
+    pack_print = None if _builtin_profile_exists(print_) else profile_packs.load_profile(print_)
+    film_ok = pack_film is not None or _builtin_profile_exists(film)
+    print_ok = pack_print is not None or _builtin_profile_exists(print_)
+    try:
+        params = init_params(
+            film_profile=film if pack_film is None else DEFAULT_FILM,
+            print_profile=print_ if pack_print is None else DEFAULT_PRINT,
+        )
+    except FileNotFoundError as exc:
+        missing = film if not film_ok else (print_ if not print_ok else film)
+        raise ParamError(
+            f"profile {missing!r} is not installed in the spektrafilm engine. "
+            "If it comes from a bundled profile pack, enable that pack in "
+            "Lightroom's File > Plug-in Manager > spektrafilm > Profile packs."
+        ) from exc
+    if pack_film is not None:
+        params.film = pack_film
+    if pack_print is not None:
+        params.print = pack_print
     params.io.scan_film = bool(params.film.is_positive)
+    _apply_profile_compat_defaults(params)
 
     overrides = dict(base or {})
     overrides.update(spec.get("overrides") or {})
     overrides.update(parse_override_text(spec.get("advanced", "")))
+    overrides = {path: value for path, value in overrides.items()
+                 if not path.startswith(BRIDGE_PREFIX)}
     for path, value in overrides.items():
         set_param(params, path, value)
     return params

@@ -25,7 +25,8 @@ Runtime.PYTHON_VERSION = '3.13'
 -- Bump when the managed environment must be rebuilt for reasons other than the
 -- engine pin, the Python version or the selected source (those are part of
 -- runtimeStamp below).
-Runtime.RUNTIME_REV = 2
+Runtime.RUNTIME_REV = 3
+Runtime.CORE_LOCK_NAME = 'requirements-core.lock'
 
 local isWin = WIN_ENV == true
 
@@ -70,6 +71,26 @@ function Runtime.venvPython(dir)
     dir = dir or Runtime.venvDir()
     if isWin then return join(dir, 'Scripts', 'python.exe') end
     return join(dir, 'bin', 'python')
+end
+
+-- The Python dependency set of the bridge. It is installed separately from the
+-- engine, so the GUI/LUT stack of upstream spektrafilm is never downloaded.
+function Runtime.coreLockPath()
+    return join(_PLUGIN.path, Runtime.CORE_LOCK_NAME)
+end
+
+-- Non-cryptographic rolling fingerprint used only to rebuild the managed
+-- environment when the dependency lock changes.
+local function contentDigest(text)
+    local h = 0
+    for i = 1, #text do h = (h * 31 + string.byte(text, i)) % 2147483647 end
+    return string.format('%08x', h)
+end
+
+function Runtime.coreLockDigest()
+    local text = Runtime.readFile(Runtime.coreLockPath())
+    if not text or text == '' then return 'missing' end
+    return contentDigest(text)
 end
 
 function Runtime.pythonPath()
@@ -158,6 +179,15 @@ local function q(s)
 end
 Runtime.quote = q
 
+-- Profile packs are read directly from the plug-in folder by the Python bridge.
+-- Only the enabled pack ids are handed over, for every bridge invocation.
+function Runtime.enabledProfilePacks()
+    local prefs = LrPrefs.prefsForPlugin()
+    -- Enabled by default; the Plug-in Manager stores false only when switched off.
+    if prefs.bwProfilePack ~= false then return 'flx-bw' end
+    return ''
+end
+
 -- argv: list of strings (first = executable). Returns exit code.
 function Runtime.runArgv(argv, logPath, extraLines)
     local workDir = Runtime.newWorkDir('cmd')
@@ -168,6 +198,12 @@ function Runtime.runArgv(argv, logPath, extraLines)
     if isWin then
         script = join(workDir, 'run.cmd')
         local lines = { '@echo off', 'chcp 65001 >nul', 'set PYTHONUTF8=1', 'set PYTHONIOENCODING=utf-8' }
+        local packs = Runtime.enabledProfilePacks()
+        if packs ~= '' then
+            lines[#lines + 1] = 'set "SPEKTRAFILM_LR_PROFILE_PACKS=' .. packs .. '"'
+        else
+            lines[#lines + 1] = 'set "SPEKTRAFILM_LR_PROFILE_PACKS="'
+        end
         for _, l in ipairs(extraLines or {}) do lines[#lines + 1] = l end
         lines[#lines + 1] = cmdline .. ' > ' .. q(logPath) .. ' 2>&1'
         lines[#lines + 1] = 'exit /b %ERRORLEVEL%'
@@ -179,6 +215,12 @@ function Runtime.runArgv(argv, logPath, extraLines)
     script = join(workDir, 'run.sh')
     local lines = { '#!/bin/sh', 'export PYTHONUTF8=1', 'export PYTHONIOENCODING=utf-8',
         'export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"' }
+    local packs = Runtime.enabledProfilePacks()
+    if packs ~= '' then
+        lines[#lines + 1] = 'export SPEKTRAFILM_LR_PROFILE_PACKS=' .. q(packs)
+    else
+        lines[#lines + 1] = 'unset SPEKTRAFILM_LR_PROFILE_PACKS'
+    end
     for _, l in ipairs(extraLines or {}) do lines[#lines + 1] = l end
     lines[#lines + 1] = cmdline .. ' > ' .. q(logPath) .. ' 2>&1'
     Runtime.writeFile(script, table.concat(lines, '\n') .. '\n')
@@ -303,6 +345,7 @@ function Runtime.runtimeStamp()
         Runtime.PYTHON_VERSION,
         tostring(Runtime.RUNTIME_REV),
         Runtime.spektrafilmSource(),
+        Runtime.coreLockDigest(),
     }, '|')
 end
 
@@ -336,18 +379,25 @@ function Runtime.setup(progress)
     end
     local log = join(Runtime.logDir(), 'setup.log')
     step(I18n.t('rt.findUv'), 0.02)
+    local prefs = LrPrefs.prefsForPlugin()
+    -- The core lock belongs to the pinned engine. A user-selected local or pip
+    -- source keeps the old behaviour: its own declared dependencies are installed.
+    local pinned = not (prefs.spektrafilmSource and prefs.spektrafilmSource ~= '')
+    local lock = Runtime.coreLockPath()
+    if pinned and LrFileUtils.exists(lock) ~= 'file' then
+        return false, I18n.t('rt.coreLockMissing')
+    end
     local uv, err = Runtime.findUv()
     if not uv then
         step(I18n.t('rt.installUv'), 0.05)
         uv, err = Runtime.installUv(log)
         if not uv then return false, err end
     end
-    local prefs = LrPrefs.prefsForPlugin()
     prefs.uvPath = uv
 
     step(I18n.t('rt.venv', Runtime.PYTHON_VERSION), 0.15)
     -- Always use the newest uv-managed patch release instead of an older system/previous interpreter.
-    -- (3.14 is not usable yet: napari -> vispy has no prebuilt Windows wheels for it.)
+    -- (The pinned spektrafilm requires Python ~=3.13.)
     local pyLog = join(Runtime.logDir(), 'setup-python.log')
     if Runtime.runArgv({ uv, 'python', 'install', '--upgrade', Runtime.PYTHON_VERSION }, pyLog) ~= 0 then
         Runtime.runArgv({ uv, 'python', 'install', Runtime.PYTHON_VERSION }, pyLog) -- older uv without --upgrade
@@ -378,8 +428,12 @@ function Runtime.setup(progress)
     end
 
     step(I18n.t('rt.install'), 0.35)
+    -- For the pinned engine, install it without its declared dependencies and
+    -- then install the locked core set explicitly. Upstream declares the GUI/LUT
+    -- stack as regular dependencies even though the bridge never imports them.
     local pipLog = join(Runtime.logDir(), 'setup-pip.log')
     local pipArgs = { uv, 'pip', 'install', '--python', Runtime.venvPython(staging), '--upgrade' }
+    if pinned then pipArgs[#pipArgs + 1] = '--no-deps' end
     local source = Runtime.spektrafilmSource()
     local editable = Runtime.localSourceDir(source)
     if editable then
@@ -397,6 +451,17 @@ function Runtime.setup(progress)
     if code ~= 0 then
         removeDir(staging)
         return false, I18n.t('rt.installFailed', Runtime.tail(pipLog))
+    end
+
+    if pinned then
+        local depsLog = join(Runtime.logDir(), 'setup-deps.log')
+        local depsArgs = { uv, 'pip', 'install', '--python', Runtime.venvPython(staging),
+            '--no-deps', '--require-hashes', '-r', lock }
+        code = Runtime.runArgv(depsArgs, depsLog)
+        if code ~= 0 then
+            removeDir(staging)
+            return false, I18n.t('rt.installFailed', Runtime.tail(depsLog))
+        end
     end
 
     step(I18n.t('rt.warmup'), 0.75)
@@ -429,7 +494,13 @@ function Runtime.setup(progress)
     Runtime.clearProfileCache()
     step(I18n.t('rt.ready'), 1)
     local msg = I18n.t('rt.readyMsg', tostring(data.spektrafilm), tostring(data.python))
-    if data.spektrafilm_path then msg = msg .. '\n' .. I18n.t('src.loadedFrom', data.spektrafilm_path) end
+    -- The doctor ran in the staging environment, before the swap. Report the
+    -- final path so the message does not point at the removed venv.new folder.
+    local loadedFrom = data.spektrafilm_path
+    if loadedFrom and loadedFrom:sub(1, #staging) == staging then
+        loadedFrom = target .. loadedFrom:sub(#staging + 1)
+    end
+    if loadedFrom then msg = msg .. '\n' .. I18n.t('src.loadedFrom', loadedFrom) end
     return true, msg
 end
 
@@ -438,7 +509,7 @@ function Runtime.isReady()
 end
 
 -- True if the managed environment was built for a different engine pin, source, Python
--- version or runtime revision.
+-- version, runtime revision or dependency lock.
 function Runtime.needsUpdate()
     local prefs = LrPrefs.prefsForPlugin()
     if prefs.pythonPath and prefs.pythonPath ~= '' then return false end

@@ -17,7 +17,14 @@ body {
   max-width: 1080px; margin: 0 auto; padding: 12px 24px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
 }
-.brand { color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em; }
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--text); text-decoration: none; font-weight: 750; letter-spacing: -.015em;
+}
+.brand-logo {
+  display: block; height: 42px; width: auto; background: #fff;
+  border-radius: 8px; padding: 3px 6px;
+}
 .brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs a, .lang {
@@ -85,7 +92,7 @@ h1, h2, h3 { scroll-margin-top: 20px; }
   .page { border: 0; box-shadow: none; padding: 0; }
   pre, table { break-inside: avoid; }
 }
-</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html">spektrafilm <span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html" aria-current="page">User guide</a><a href="settings_en.html">Settings</a><a href="expert_en.html">Expert guide</a></nav><a class="lang" href="help_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html" aria-current="page">User guide</a><a href="settings_en.html">Settings</a><a href="expert_en.html">Expert guide</a></nav><a class="lang" href="help_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
 <main><article class="page">
 <h1 id="spektrafilm-for-lightroom-classic-user-guide">spektrafilm for Lightroom Classic: User guide</h1>
 <p><strong>English</strong> · <a href="help_hu.html">Magyar</a></p>
@@ -154,12 +161,19 @@ favourite photos for the full effect.</p>
 <li><strong>Welcome window</strong>: it appears the first time you use a menu item.
 <ul>
 <li>You can choose the language here (English by default).</li>
-<li><strong>Run setup now</strong> starts the installation.</li>
+<li>Choose the <strong>Render profile</strong> preference here; <strong>Balanced</strong> is the default.</li>
+<li><strong>Set up film engine now</strong> starts the installation.</li>
+<li>The main button reads <strong>Get started with setup</strong> until the engine is installed,
+then <strong>Get started</strong>.</li>
+<li><strong>File › Plug-in Manager › spektrafilm › Welcome window › Show automatically</strong>
+controls automatic display: <strong>On</strong> (first run and after updates, default),
+<strong>Always on</strong> (every workflow) or <strong>Off</strong>. <strong>Show welcome window</strong> always opens it
+without changing that setting.</li>
 </ul>
 </li>
-<li><strong>Install the Python runtime</strong>: <strong>Library › Plug-in Extras › spektrafilm: Setup / check Python runtime</strong>.
+<li><strong>Set up the film engine</strong>: <strong>Library › Plug-in Extras › spektrafilm: Set up / repair film engine…</strong>.
 <ul>
-<li>Needed once. It downloads about 1 GB and takes a few minutes; an internet connection is required.</li>
+<li>Needed once. It downloads about 200 MB and takes a few minutes; an internet connection is required.</li>
 <li>It ends with the message &quot;spektrafilm is ready&quot;.</li>
 </ul>
 </li>
@@ -190,21 +204,36 @@ also has navigation tabs for the user, settings, and expert guides.</li>
 <li><strong>Library › Plug-in Extras › spektrafilm: Render film simulation…</strong></li>
 <li>On the <strong>General</strong> tab choose the film, the paper and the input:
 <ul>
-<li><strong>Film stock</strong>: choose a film. Entries marked <code>[slide]</code> are slide films.</li>
-<li><strong>Print paper</strong>: leave it on <em>Auto</em>, which uses the paper recommended for the film.</li>
+<li><strong>Film stock</strong>: choose a film. Entries marked <code>[slide]</code> are slide films. The
+bundled FLX black-and-white pack is on by default (switchable in the Plug-in
+Manager): its 18 B&amp;W films are listed with a <code>[B&amp;W]</code> tag and their recommended
+silver papers are available too.</li>
+<li><strong>Print paper</strong>: choosing a film selects its recommended paper automatically (for
+example Portra films use Portra Endura, Vision3 films use Vision 2383, and Fujifilm
+negatives use Crystal Archive Type II). You can override it afterwards; <em>Auto</em>
+resolves the film's recommendation at render time. Slide films ignore the paper.</li>
 <li><strong>Input</strong>: leave it on <em>Lightroom render</em> so your Lightroom edits (crop,
 exposure, retouching) are kept.
 On the <strong>Output</strong> tab:</li>
 <li><strong>Output size</strong>: choose <strong>25 %</strong> for a try-out; it is much faster.</li>
+<li><strong>Render profile</strong>: <strong>Quality</strong> never reduces resolution for speed;
+<strong>Balanced</strong> (default) may use a smaller whole-image fallback only if at least 50 % of
+the requested size remains; <strong>Speed</strong> may downscale further to fit memory. It matters only
+for very large-radius effects such as a camera diffusion filter. Normal renders stay
+full size in every profile; the render summary reports any downscale.</li>
 <li><strong>Output color space</strong>, <strong>Stack</strong>, <strong>Output folder</strong> and the <strong>Also export a JPEG
 copy</strong> option.</li>
 <li>The <strong>Original</strong> and <strong>Result</strong> previews on the right update automatically about half
 a second after each change (the first one takes longer while the engine starts). They
 are shown in large, synchronized panels; the preview is still small compared with
-the full-size render, so grain looks finer at Fit. The <strong>Zoom</strong> toolbar offers
-<strong>Fit</strong>, <strong>1:1</strong>, <strong>2×</strong>, <strong>3×</strong>, <strong>4×</strong> and <strong>−/+</strong> stepping. The finished preview
-is cropped without rendering again; <strong>1:1</strong> shows the 480 px preview at actual
-pixels. Use the arrow buttons to pan, <strong>Center</strong> to reset, and <strong>Sync navigation</strong>
+the full-size render in Fast quality, so grain looks finer at Fit. The <strong>Preview
+quality</strong> popup controls the resolution of the render: <strong>Fast (480 px)</strong> is the
+default and stays quick, while <strong>Detailed (1440 px)</strong> renders nine times as many
+pixels so zoomed detail stays sharp (it takes longer and uses more memory). The
+choice is remembered between dialogs. The <strong>Zoom</strong> toolbar offers <strong>Fit</strong>, <strong>1:1</strong>,
+<strong>2×</strong>, <strong>3×</strong>, <strong>4×</strong> and <strong>−/+</strong> stepping. The finished preview is cropped without
+rendering again; <strong>1:1</strong> shows the rendered preview at actual pixels at the selected
+quality. Use the arrow buttons to pan, <strong>Center</strong> to reset, and <strong>Sync navigation</strong>
 to keep both panels together (uncheck it to inspect only Result).</li>
 </ul>
 </li>
@@ -282,24 +311,46 @@ By default the selected render is replaced (see <em>Replace the selected render<
 </tbody>
 </table>
 <ul>
-<li>Every slider has a <strong>Reset</strong> button next to it that restores the default.
-<strong>Reset all</strong> restores everything.</li>
+<li>Every slider has a <strong>Reset</strong> button next to it that restores the default.</li>
 </ul>
 <h3 id="presets">Presets</h3>
-<p>If you like a setting, press <strong>Save...</strong> and type a name in the row that opens. Later
-choose it from the <strong>Preset</strong> list and press <strong>Load...</strong>. Type in <strong>Search presets...</strong> to
-filter the list by name; <strong>Delete...</strong> removes the selected preset and <strong>Reset All</strong>
-restores the defaults.</p>
-<p>With <strong>Import...</strong> and <strong>Export...</strong> you can save a preset into a shareable <code>.json</code> file
-and load one from such a file. The file contains only the look (film, paper, parameters);
-the output folder and JPEG option are not included. If a preset with the same name
-already exists, the imported one gets a <code>(2)</code>, <code>(3)</code> … suffix.</p>
+<p>If you like a setting, press <strong>Save...</strong> and type a name in the dialog that opens. Later
+choose it from the <strong>Preset</strong> list; selecting it applies the saved look to every tab
+immediately.</p>
+<p>The <strong>More...</strong> menu offers <strong>Rename...</strong>, <strong>Duplicate...</strong> and <strong>Delete...</strong> for the
+selected preset, plus <strong>Import...</strong> and <strong>Export...</strong> to save a preset into a shareable
+<code>.json</code> file and load one from such a file. The file contains only the look (film, paper,
+parameters); the output folder and JPEG option are not included. If a preset with the
+same name already exists, the imported one gets a <code>(2)</code>, <code>(3)</code> … suffix. Renaming or
+duplicating to an existing name asks before replacing it.</p>
+<p><a id="samples"></a></p>
+<h3 id="samples-compare-films-on-one-photo">Samples: compare films on one photo</h3>
+<p>Want to see which film suits a photo without rendering full-size TIFFs?</p>
+<ol>
+<li>Select a photo (if you selected several, only the first one is used).</li>
+<li><strong>Library › Plug-in Extras › spektrafilm: Generate samples…</strong></li>
+<li>Tick the films you want to compare, or use <strong>Select all</strong> / <strong>Clear</strong>. Every film is
+rendered with its default settings and its recommended paper. <strong>Include the original
+(no film)</strong> adds a reference tile.</li>
+<li>Choose the <strong>Tile size</strong> (400, 600 or 800 pixels on the long edge) and press
+<strong>Generate</strong>.</li>
+<li>The progress bar names the film being rendered; the &quot;X&quot; cancels. When it finishes,
+the sheet is saved next to the original as <code>&lt;original name&gt;_samples.jpg</code>, and the
+dialog offers to show it in the folder.</li>
+</ol>
+<p>The sheet uses the photo as Lightroom renders it, with your current Develop edits: it is
+prepared the same way as the <strong>Lightroom render</strong> input. It is a small-size look
+comparison, so grain and halation are simulated at that size; use a normal render for
+the final image. An existing sheet is never overwritten — the next one gets a <code>-1</code>,
+<code>-2</code>… suffix.</p>
 <p><a id="profile"></a></p>
 <h2 id="3-creative-profile-live-preview-in-develop">3. Creative profile: live preview in Develop</h2>
 <ol>
 <li><strong>Library › Plug-in Extras › spektrafilm: Build creative profile (live preview)…</strong></li>
 <li>Choose a film and paper, or tick <strong>Build one profile for every film stock</strong>, which
-builds profiles for all films in about 5 minutes.
+builds profiles for all films in about 5 minutes. Choosing a film selects its
+recommended paper. Ticking <strong>All films</strong> resets the paper to <em>Auto</em>, so each profile
+uses its own film's recommendation; you can still pick a paper for all of them.
 <ul>
 <li>Select a photo before opening the dialog: the <strong>preview</strong> on the right shows the
 profile's colour and tone applied to it (no grain or halation, as in the real profile).</li>
@@ -347,7 +398,7 @@ folder.</li>
 <tbody>
 <tr>
 <td>&quot;spektrafilm is not set up yet&quot;</td>
-<td>Run <em>Setup / check Python runtime</em>.</td>
+<td>Run <em>Set up / repair film engine…</em>.</td>
 </tr>
 <tr>
 <td>Setup stops with an error</td>
@@ -359,7 +410,7 @@ folder.</li>
 </tr>
 <tr>
 <td>Very slow</td>
-<td>Use 25 % or 50 % size. Full resolution can take minutes.</td>
+<td>Use 25 % or 50 % size, or set <strong>Render profile</strong> to <strong>Speed</strong>. For a large-radius diffusion filter, Quality keeps full resolution and tiles slowly; Speed may render smaller.</td>
 </tr>
 <tr>
 <td>Too bright or too dark</td>

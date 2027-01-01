@@ -1,0 +1,16 @@
+acr3_tone_curve.json
+===================
+
+This table was parsed from dng_render.cpp in the Adobe DNG SDK, obtained from
+the public hfiguiere/dng_sdk source repository at commit
+7039dd5e1d8e2f56f2d66e656c48c477d7d702d1:
+
+https://github.com/hfiguiere/dng_sdk/blob/7039dd5e1d8e2f56f2d66e656c48c477d7d702d1/dng_sdk/source/dng_render.cpp
+
+Copyright 2006-2023 Adobe Systems Incorporated
+All Rights Reserved.
+
+NOTICE: Adobe permits you to use, modify, and distribute this file in
+accordance with the terms of the Adobe license agreement accompanying it.
+
+See DNG_SDK_LICENSE.txt in this directory for the DNG SDK License Agreement.

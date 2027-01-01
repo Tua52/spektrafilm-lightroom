@@ -158,6 +158,9 @@ Params.defaultSettings = {
     outputSubfolder = 'spektrafilm',
     outputCustomFolder = '',
     exportJpeg = false,
+    -- Render priority for large-radius effects: quality (never downscale for speed),
+    -- balanced (downscale only to at least 50% of the requested size) or speed.
+    renderProfile = 'balanced',
     -- Re-render: overwrite the selected render instead of creating another copy.
     rerenderReplace = true,
 }
@@ -166,7 +169,7 @@ Params.defaultSettings = {
 -- They must not travel inside shareable presets or recipe sidecars.
 Params.OUTPUT_KEYS = {
     outputMode = true, outputSubfolder = true, outputCustomFolder = true,
-    exportJpeg = true, rerenderReplace = true,
+    exportJpeg = true, renderProfile = true, rerenderReplace = true,
 }
 
 -- Copy settings into an LrBinding property table.
@@ -272,6 +275,10 @@ function Params.sanitizeSettings(raw)
     end
     if s.scale and (s.scale <= 0 or s.scale > 1) then
         return nil, 'invalid value for "scale"'
+    end
+    local profiles = { quality = true, balanced = true, speed = true }
+    if s.renderProfile and not profiles[s.renderProfile] then
+        return nil, 'invalid value for "renderProfile"'
     end
     if raw.values ~= nil and type(raw.values) ~= 'table' then
         return nil, '"values" is not an object'

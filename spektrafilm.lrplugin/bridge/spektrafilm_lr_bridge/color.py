@@ -1,22 +1,25 @@
 """Adobe rendering helpers: gamma 1.8 (ROMM) encoding and the ACR3 default tone curve.
 
-The ACR3 tone-curve table is part of the Adobe DNG SDK and is not
-redistributed here; it is downloaded on first use (or read from a
-user-supplied ``dng_render.cpp``) and cached as JSON.
+The ACR3 tone-curve table is part of the Adobe DNG SDK. A copy parsed from
+``dng_render.cpp`` is bundled with the bridge, so rendering and previews do not
+need network access. A user-supplied ``dng_render.cpp`` still overrides it.
 """
 from __future__ import annotations
 
 import json
-import os
 import re
-import urllib.request
 from pathlib import Path
 
 import numpy as np
 
+# Upstream file and commit the bundled table was verified against. This is a
+# provenance reference only; the runtime never downloads it.
+DNG_SDK_COMMIT = "7039dd5e1d8e2f56f2d66e656c48c477d7d702d1"
 DNG_RENDER_URL = (
-    "https://raw.githubusercontent.com/hfiguiere/dng_sdk/master/dng_sdk/source/dng_render.cpp"
+    "https://raw.githubusercontent.com/hfiguiere/dng_sdk/"
+    f"{DNG_SDK_COMMIT}/dng_sdk/source/dng_render.cpp"
 )
+BUNDLED_ACR3_PATH = Path(__file__).with_name("acr3_tone_curve.json")
 
 # dng_function_GammaEncode_1_8 (DNG SDK): Hermite toe below X1, pure power above.
 _G18_X1 = 8.2118790552e-4
@@ -60,28 +63,18 @@ def parse_acr3_table(cpp_source: str) -> list[float]:
     return values
 
 
-def default_cache_dir() -> Path:
-    env = os.environ.get("SPEKTRAFILM_LR_DATA")
-    if env:
-        return Path(env)
-    if os.name == "nt":
-        return Path(os.environ.get("APPDATA", Path.home())) / "spektrafilm-lr"
-    return Path.home() / "Library" / "Application Support" / "spektrafilm-lr"
+def load_acr3_table(source: str | None = None) -> np.ndarray:
+    """Return the 1025-entry ACR3 table. ``source`` may be a local dng_render.cpp path.
 
-
-def load_acr3_table(source: str | None = None, cache_dir: Path | None = None) -> np.ndarray:
-    """Return the 1025-entry ACR3 table. ``source`` may be a local dng_render.cpp path."""
-    cache = (cache_dir or default_cache_dir()) / "acr3_tone_curve.json"
+    Without ``source`` the table bundled with the plugin is used; no download or
+    user cache is consulted.
+    """
     if source:
         values = parse_acr3_table(Path(source).read_text(encoding="utf-8", errors="replace"))
-    elif cache.exists():
-        values = json.loads(cache.read_text(encoding="utf-8"))
     else:
-        with urllib.request.urlopen(DNG_RENDER_URL, timeout=60) as resp:
-            values = parse_acr3_table(resp.read().decode("utf-8", errors="replace"))
-    if not cache.exists():
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps(values), encoding="utf-8")
+        values = json.loads(BUNDLED_ACR3_PATH.read_text(encoding="utf-8"))
+        if not isinstance(values, list) or len(values) != 1025:
+            raise ValueError("bundled ACR3 tone curve table is malformed")
     return np.asarray(values, dtype=np.float64)
 
 

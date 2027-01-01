@@ -43,6 +43,47 @@ def _archive_commit(url: str) -> str | None:
     return None
 
 
+def _build_info(package_dir: str, version: str | None = None) -> dict[str, Any] | None:
+    """Return the build stamp inside a prebuilt engine wheel, if valid.
+
+    Release wheels embed ``data/engine_build.json`` so an installation from a
+    local wheel still records the upstream commit. An installed upstream wheel
+    without that file simply has no build info.
+    """
+    try:
+        with open(os.path.join(package_dir, "data", "engine_build.json"), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    if data.get("format") != "spektrafilm-lr-engine-build":
+        return None
+    commit = data.get("commit")
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{7,40}", commit):
+        return None
+    if version and data.get("version") not in (None, version):
+        return None
+    source = data.get("source")
+    return {
+        "commit": commit.lower(),
+        "source": source if isinstance(source, str) and source else None,
+        "version": data.get("version"),
+    }
+
+
+def _apply_build_info(info: dict[str, Any], package_dir: str) -> None:
+    """Fill commit/source from a wheel build stamp when direct_url lacks them."""
+    if info.get("commit"):
+        return
+    build = _build_info(package_dir, info.get("version"))
+    if not build:
+        return
+    info["commit"] = build["commit"]
+    if build.get("source"):
+        info["source"] = build["source"]
+
+
 def engine_info() -> dict[str, Any]:
     """Version, install source and commit of the loaded spektrafilm package."""
     info: dict[str, Any] = {"version": None, "path": None, "source": None, "commit": None}
@@ -74,4 +115,6 @@ def engine_info() -> dict[str, Any]:
                     info["commit"] = _archive_commit(url)
     except Exception as exc:  # noqa: BLE001 - source metadata is best effort
         info["source_error"] = f"{type(exc).__name__}: {exc}"
+    if info.get("path"):
+        _apply_build_info(info, info["path"])
     return info
