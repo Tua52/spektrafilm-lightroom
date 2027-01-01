@@ -293,7 +293,8 @@ local function run(context, items, settings, opts)
     context:addCleanupHandler(function() LrFileUtils.delete(workDir) end)
 
     -- Preflight only for batches and only on the first attempt of a batch.
-    if not opts.isRetry and #items > 1 then
+    -- Re-render from the rendered-photos manager confirms once itself.
+    if not opts.isRetry and not opts.skipPreflight and #items > 1 then
         local pf = RenderTask.preflight(items, settings)
         local a, b = minutesRange(pf.lowSeconds, pf.highSeconds)
         local freeText = pf.free and formatSize(pf.free) or T('preflight.unknown')
@@ -617,6 +618,63 @@ function RenderTask.render()
     end)
 end
 
+--[[ Film Explorer handoff: open the normal render dialog with one film
+     profile preselected and all other current settings untouched. The dialog
+     is still the confirmation point; this function never renders directly and
+     never writes a file before the user presses the render action there. ]]
+function RenderTask.tryFilm(profileId)
+    LrTasks.startAsyncTask(function()
+        if type(profileId) ~= 'string' or trim(profileId) == '' then
+            LrDialogs.message('spektrafilm', T('explorer.try.noProfile'), 'warning')
+            return
+        end
+        local catalog = LrApplication.activeCatalog()
+        local photos = catalog:getTargetPhotos()
+        if #photos ~= 1 then
+            LrDialogs.message('spektrafilm', T('explorer.try.onePhoto'), 'info')
+            return
+        end
+        local photo = photos[1]
+        local format = photo:getRawMetadata('fileFormat')
+        if format == 'VIDEO' then
+            LrDialogs.message('spektrafilm', T('explorer.try.video'), 'warning')
+            return
+        end
+        if not RenderTask.ensureRuntime() then return end
+
+        local data, err = Runtime.profiles()
+        if not data then
+            LrDialogs.message('spektrafilm', T('explorer.try.noProfiles', tostring(err)), 'critical')
+            return
+        end
+        local available
+        for _, profile in ipairs(data.films or {}) do
+            if profile.id == profileId then available = profile; break end
+        end
+        if not available then
+            LrDialogs.message('spektrafilm', T('explorer.try.noProfile'), 'warning')
+            return
+        end
+
+        local initial = Params.load()
+        initial.film = profileId
+        local rawCount = RAW_FORMATS[format] and 1 or 0
+        local settings = Dialogs.render(initial, {
+            count = 1,
+            rawCount = rawCount,
+            photo = photo,
+            rawPath = rawPathOf(photo),
+        })
+        if not settings then return end
+        Params.save(settings)
+        local items = { { photo = photo } }
+        LrFunctionContext.callWithContext('spektrafilm try film', function(context)
+            LrDialogs.attachErrorDialogToFunctionContext(context)
+            run(context, items, settings)
+        end)
+    end)
+end
+
 -- Renders the selection with the last used settings, without opening a dialog.
 function RenderTask.renderLast()
     LrTasks.startAsyncTask(function()
@@ -680,6 +738,103 @@ function RenderTask.rerender()
             LrDialogs.attachErrorDialogToFunctionContext(context)
             run(context, items, settings)
         end)
+    end)
+end
+
+--[[ Plan a re-render from the rendered-photos manager.
+
+     entries: { { photo = the rendered LrPhoto, settings = its saved look,
+                  path = the rendered file, film = film id, filmName = display
+                  name, recipe = the recipe returned by Recipe.read }, ... }
+
+     The source photo of each render is looked up from its recipe. Entries are
+     grouped by their merged settings (saved look over the current workflow
+     preferences) so a batch with the same look stays in one bridge process.
+     Every group reports rerenderReplace = true and writes into the folder of
+     its previous render, so the selected render is updated in place even if
+     the output-folder preference has changed since then. Entries without
+     settings, without an output path or without a source photo are returned
+     in skipped. Exposed for tests. ]]
+function RenderTask.rerenderPlan(entries, catalog, baseSettings)
+    local base = baseSettings or Params.load()
+    local groups, order, skipped = {}, {}, {}
+    for _, entry in ipairs(entries or {}) do
+        local settings = entry.settings
+        local source
+        if type(settings) == 'table' then
+            source = findSourceFromRecipe(catalog, entry.recipe or {})
+        end
+        local previousPath = entry.path
+        if not previousPath and entry.photo then
+            previousPath = entry.photo:getRawMetadata('path')
+        end
+        if type(settings) ~= 'table' then
+            skipped[#skipped + 1] = { entry = entry, reason = 'no settings' }
+        elseif not previousPath then
+            skipped[#skipped + 1] = { entry = entry, reason = 'output path missing' }
+        elseif not source then
+            skipped[#skipped + 1] = { entry = entry, reason = 'source missing' }
+        else
+            local merged = {}
+            for k, v in pairs(base) do merged[k] = v end
+            for k, v in pairs(settings) do merged[k] = v end
+            merged.rerenderReplace = true
+            merged.outputMode = 'custom'
+            merged.outputCustomFolder = LrPathUtils.parent(previousPath)
+            local key = JSON.encode(merged)
+            local group = groups[key]
+            if not group then
+                group = { settings = merged, items = {}, key = key }
+                groups[key] = group
+                order[#order + 1] = group
+            end
+            group.items[#group.items + 1] = {
+                photo = source,
+                stackWith = source,
+                previous = entry.photo,
+                previousPath = previousPath,
+                previousFilm = entry.film,
+            }
+        end
+    end
+    return order, skipped
+end
+
+--[[ Re-render photos from their own saved look without opening the render
+     dialog. The call is asynchronous; the user confirms once before anything
+     is written, then every distinct look is rendered in one bridge batch. ]]
+function RenderTask.rerenderFromRecipes(entries)
+    LrTasks.startAsyncTask(function()
+        if not RenderTask.ensureRuntime() then return end
+        local catalog = LrApplication.activeCatalog()
+        local groups, skipped = RenderTask.rerenderPlan(entries, catalog, Params.load())
+        if #skipped > 0 then
+            local names = {}
+            for _, s in ipairs(skipped) do
+                local e = s.entry or {}
+                local label = e.filmName
+                if label == nil or label == '' then label = e.film end
+                if (label == nil or label == '') and e.photo then
+                    local path = e.photo:getRawMetadata('path')
+                    if path then label = LrPathUtils.leafName(path) end
+                end
+                names[#names + 1] = label and label ~= '' and label or '?'
+            end
+            LrDialogs.message(T('history.skipped.title'),
+                T('history.skipped.msg', table.concat(names, '\n')), 'warning')
+        end
+        if #groups == 0 then return end
+        local count = 0
+        for _, group in ipairs(groups) do count = count + #group.items end
+        local answer = LrDialogs.confirm(T('history.confirm.title'),
+            T('history.confirm.msg', count), T('history.confirm.ok'), T('btn.cancel'))
+        if answer ~= 'ok' then return end
+        for _, group in ipairs(groups) do
+            LrFunctionContext.callWithContext('spektrafilm recipe re-render', function(context)
+                LrDialogs.attachErrorDialogToFunctionContext(context)
+                run(context, group.items, group.settings, { skipPreflight = true })
+            end)
+        end
     end)
 end
 

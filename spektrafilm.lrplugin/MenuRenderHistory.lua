@@ -1,0 +1,1 @@
+require('RenderHistory').run()

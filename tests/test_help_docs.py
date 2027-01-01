@@ -45,13 +45,12 @@ def parse(path: Path) -> Page:
     return page
 
 
-def test_guide_registry_has_english_and_hungarian_sources():
+def test_guide_registry_has_english_sources():
     build_help = _build_help()
     assert set(build_help.GUIDES) == {"help", "settings", "expert"}
-    for guide, sources in build_help.GUIDES.items():
-        assert set(sources) == {"en", "hu"}, guide
-        for source in sources.values():
-            assert (ROOT / "docs" / source).is_file(), source
+    for guide, source in build_help.GUIDES.items():
+        assert source.endswith(".md"), guide
+        assert (ROOT / "docs" / source).is_file(), source
 
 
 def test_bundled_pages_exist_for_every_guide(tmp_path, monkeypatch):
@@ -59,34 +58,34 @@ def test_bundled_pages_exist_for_every_guide(tmp_path, monkeypatch):
     monkeypatch.setattr(build_help, "OUT", tmp_path)
 
     for guide in build_help.GUIDE_ORDER:
-        for lang in ("en", "hu"):
-            out = build_help.build(guide, lang, None)
-            assert out.is_file()
+        out = build_help.build(guide, None)
+        assert out.is_file()
 
     outputs = {path.name for path in tmp_path.glob("*.html")}
-    assert outputs == {f"{guide}_{lang}.html"
-                       for guide in build_help.GUIDE_ORDER for lang in ("en", "hu")}
+    assert outputs == {f"{guide}_en.html" for guide in build_help.GUIDE_ORDER}
     assert (tmp_path / build_help.LOGO).is_file()
 
 
-def test_navigation_language_switch_and_local_links(tmp_path, monkeypatch):
+def test_navigation_and_local_links(tmp_path, monkeypatch):
     build_help = _build_help()
     monkeypatch.setattr(build_help, "OUT", tmp_path)
     for guide in build_help.GUIDE_ORDER:
-        for lang in ("en", "hu"):
-            build_help.build(guide, lang, None)
+        build_help.build(guide, None)
 
     pages = {path: parse(path) for path in tmp_path.glob("*.html")}
     for path, page in pages.items():
-        lang = path.stem.rsplit("_", 1)[1]
-        assert page.language == lang
-        assert 'class="brand-logo"' in path.read_text(encoding="utf-8")
-        assert f'src="{build_help.LOGO}"' in path.read_text(encoding="utf-8")
+        assert page.language == "en"
+        text = path.read_text(encoding="utf-8")
+        assert 'class="brand-logo"' in text
+        assert f'src="{build_help.LOGO}"' in text
+        assert 'class="lang"' not in text
+        assert not any("_hu.html" in href for href in page.hrefs)
 
         for guide in build_help.GUIDE_ORDER:
-            assert f"{guide}_{lang}.html" in page.hrefs
-        other = "hu" if lang == "en" else "en"
-        assert f"{path.stem.rsplit('_', 1)[0]}_{other}.html" in page.hrefs
+            assert f"{guide}_en.html" in page.hrefs
+        # Every guide links to the HTML Film Explorer, which is built separately.
+        assert build_help.EXPLORER_PAGE in page.hrefs
+        assert (HELP / build_help.EXPLORER_PAGE).is_file()
 
         for href in page.hrefs:
             if href.endswith(".md"):
@@ -97,6 +96,9 @@ def test_navigation_language_switch_and_local_links(tmp_path, monkeypatch):
             if not href.endswith(".html") and ".html#" not in href:
                 continue
             target, _, fragment = href.partition("#")
+            if target == build_help.EXPLORER_PAGE:
+                assert (HELP / target).is_file(), (path.name, href)
+                continue
             target_path = (path.parent / target).resolve()
             assert target_path in pages, (path.name, href)
             if fragment:
@@ -106,6 +108,6 @@ def test_navigation_language_switch_and_local_links(tmp_path, monkeypatch):
 def test_headings_get_github_style_ids():
     build_help = _build_help()
     parser = MarkdownIt("commonmark", {"html": True}).enable("table")
-    tokens = parser.parse("## 4. Szakértői beállítások\n")
+    tokens = parser.parse("## 4. Expert settings\n")
     build_help.add_heading_ids(parser, tokens)
-    assert tokens[0].attrGet("id") == "4-szakértői-beállítások"
+    assert tokens[0].attrGet("id") == "4-expert-settings"

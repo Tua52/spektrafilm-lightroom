@@ -1,7 +1,5 @@
 # spektrafilm for Lightroom Classic: User guide
 
-**English** · [Magyar](Felhasznaloi_utmutato.md)
-
 A step-by-step guide that needs no technical background. For the controls in the
 Plug-in Manager, see the [settings guide](Settings_guide.md); the in-depth reference
 is the [expert guide](Expert_guide.md).
@@ -39,7 +37,6 @@ favourite photos for the full effect.
    - Copy the `spektrafilm.lrplugin` folder to a permanent place (e.g. `Documents\Lightroom Plugins`).
    - In Lightroom: **File › Plug-in Manager… › Add**, and choose the folder.
 2. **Welcome window**: it appears the first time you use a menu item.
-   - You can choose the language here (English by default).
    - Choose the **Render profile** preference here; **Balanced** is the default.
    - **Set up film engine now** starts the installation.
    - The main button reads **Get started with setup** until the engine is installed,
@@ -54,15 +51,10 @@ favourite photos for the full effect.
 4. **The first render is slower**: about a minute extra, because the numeric code is
    compiled once. Later renders are faster.
 
-<a id="language"></a>
-## Language and help
+<a id="help"></a>
+## Help
 
-- The plugin is available in **English** and **Hungarian**; English is the default.
-- To switch language, use any of these:
-  - the welcome window (switches immediately);
-  - the **Language** menu at the top of any plugin dialog (applies the next time a dialog opens);
-  - **File › Plug-in Manager › spektrafilm**.
-- Menu item names always stay in English because of Lightroom's limitations.
+- The plugin interface and its bundled guides are in English.
 - **Hover over any option** to see a short explanation.
 - The **Help** button opens this guide in your browser.
 - In the Plug-in Manager, the **?** button opens the settings guide. Every HTML guide
@@ -123,6 +115,23 @@ favourite photos for the full effect.
   version. Re-render can restore the look from it even if the catalog plugin metadata is
   lost.
 - The film and paper names are also added as keywords under the `spektrafilm` keyword.
+
+### Rendered photos in the catalog
+
+**Library › Plug-in Extras › spektrafilm: Rendered photos…** lists every spektrafilm
+render in the current catalog. Each row shows the rendered file, film, engine and render
+date, plus the state of its recipe. A render is **Outdated engine** when its recipe
+records a different engine from the one currently installed, and **No recipe** or
+**Unreadable recipe** when the `.sfrecipe.json` sidecar is missing or cannot be read.
+Renders whose recipe needs a newer plug-in version are listed but this version cannot
+re-render them.
+
+Tick one or more rows (or use **Select outdated**) and press **Re-render selected…**.
+Each selected photo is rendered again with its own saved look and the current engine,
+after one confirmation. The render files are updated in place, in their existing folder,
+and the catalog entries are kept. When the recipe sidecar is missing, the settings stored
+in the catalog are used instead. The **Show** filter can keep only the renders
+that need attention or only the up-to-date ones.
 
 ### Larger batches
 
@@ -238,6 +247,58 @@ Good to know:
 | Only some photos were rendered | At the end of the run choose **Retry**; the finished photos are kept. |
 | I don't know what to send in a bug report | **Library › Plug-in Extras › spektrafilm: Create support bundle…**: logs and diagnostics zipped, no photos. |
 | I can't find the new render | Check the **Output folder** setting; the file is `<original>_sf_<film>.tif`, with `.sfrecipe.json` next to it. |
+
+<a id="film-explorer"></a>
+## 6. Film Explorer
+
+**Library › Plug-in Extras › spektrafilm: Film Explorer** opens a native
+film library. The catalog contains 35 film stocks, grouped from the 38 film profiles
+available with the black & white pack enabled. The Portra 800 Push 1/Push 2 and Tri-X
+400 Push 2 profiles appear as variants of their film stock in the detail view. Each
+entry has a description, characteristics, recommended use, speed and process
+data. Each stock uses its own distinct, credited Pexels source photograph. The sample is
+a Spektrafilm simulation rendered with that stock's default profile, not a scan of
+physical film.
+
+- Type in the search field, then press **Search** to apply it. Search is case-insensitive
+  and ignores accents. Name, manufacturer, type, tags, ISO, process and profile terms
+  are checked first; if no film matches all of those, the same terms are also checked in
+  the descriptions and recommendations. This keeps a query such as `portra` focused on
+  Portra films while still allowing subject or text searches. **Clear** removes the
+  applied search.
+- The categories All Films, Color Negative, Color Reversal / Slide, Black & White,
+  Cinema and Favorites come from the catalog data. Their counts follow the current
+  search and the other filters. Cinema overlaps the colour and black & white categories.
+- **Manufacturer**, **Type** and **ISO** filters combine with the category and with each
+  other. **Sort** offers name A–Z/Z–A, manufacturer, and ISO low-to-high/high-to-low.
+  Films without an ISO value would sort last. **Clear Filters** resets the three filters,
+  not the search, category or sort.
+- Every card has a star button. The detail view also has an **Add to favorites** /
+  **Remove from favorites** button. Favorites are stored separately from the catalog in
+  the plug-in data folder. If a profile pack is disabled or a film is temporarily missing
+  from the catalog, its favorite id is kept and the film returns when the record returns.
+- Open a card with **Details**. The description, characteristics, recommended use, any
+  speed cautions and image credit are shown there. The action row stays below the
+  scrolling content, so **Try on Current Photo**
+  is always visible. If a film has several profile variants, choose one before invoking
+  Try. The sample image always uses the stock's default profile.
+- Before using **Try on Current Photo**, select exactly one photo in the Library. The
+  Explorer then closes and opens the normal render dialog with only that film profile
+  prefilled; all other current render settings remain as they were. Check the settings
+  and press **Render** to confirm. Nothing is rendered or written before that confirmation.
+  No photo, several selected photos, a video, a missing engine/profile or a disabled
+  profile pack produces a clear message instead.
+- The **Open HTML version** button in the catalog header and in a film's detail view
+  opens an offline HTML **Film Explorer** page in your browser. It is generated from
+  the same catalog, and the link carries the applied search, category, filters, sort
+  and favorites; opening it from a film's detail view also opens that film. The page
+  offers a four-column grid or a list view, the same categories, filters and sort
+  order and a detail dialog. Favorites are read-only there: change
+  them in Lightroom and reopen the page to refresh. The **Film Explorer** tab in the
+  bundled guides opens the same page without your Lightroom favorites.
+  In a film's detail dialog, the **Real-life examples** section links to the film's
+  Lomography page in a new tab. That page shows real photographs taken with the stock
+  by the Lomography community, not Spektrafilm simulations.
 
 <a id="faq"></a>
 ## FAQ

@@ -84,6 +84,7 @@ function Recipe.read(outputPath)
     if not settings then return nil, 'invalid recipe settings: ' .. tostring(err) end
     return {
         settings = Params.presetSettings(settings),
+        version = data.version,
         source = type(data.source) == 'table' and data.source or {},
         engine = data.engine,
         engine_info = type(data.engine_info) == 'table' and data.engine_info or nil,

@@ -6,6 +6,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-01
+
+### Added
+
+- **Film Explorer:** a native Library menu entry opens a modal window
+  with a scrolling three-column grid of the 35 film stocks (38 render profiles).
+  Stock cards group the Portra 800 Push 1/2 and Tri-X 400 Push 2 variants, and
+  the detail view lists the available profile variants. The search is submitted
+  with the Search button; the applied search, category, filters, sort order and
+  selected variant survive moving between the catalog and a film's detail view.
+  Categories (All Films, Color Negative, Color Reversal / Slide, Black & White,
+  Cinema and Favorites) are data-driven and their counts follow the search and
+  non-category filters. Manufacturer, film type and ISO filters combine with the
+  category and with each other, and name/manufacturer/ISO sorts are available.
+  Favorites are stored by stable stock id in a separate atomic JSON file in the
+  plug-in data folder; ids for films missing from the current catalog are kept.
+  **Try on Current Photo** accepts exactly one selected photo, verifies the
+  selected profile, then opens the existing render dialog with only that film
+  prefilled; the render still requires the normal dialog confirmation. The
+  catalog is generated from the bundled engine and B&W pack metadata, 35 editorial
+  records in `tools/film_content.json`, and 35 sample simulations built with the
+  actual engine from 35 distinct credited Pexels photographs (`tools/film_sample_sources.json`,
+  `tools/build_film_samples.py`). Each detail view shows descriptions, characteristics,
+  recommended use, cautionary notes and an image credit. Search checks film identifiers
+  first and falls back to editorial fields when
+  they produce no match, so "portra" stays focused on Portra films.
+
+- **HTML Film Explorer:** the native Film Explorer now has an **Open HTML version**
+  button in the catalog header and in the detail view. It opens an offline,
+  dark **Film Explorer** page in the browser with search, data-driven
+  categories, manufacturer/type/ISO filters, sort, grid/list view, a detail
+  dialog and favorites. The page is generated from the same `film-catalog.json`
+  as the Lightroom window (`tools/build_film_explorer.py`, with `--check` for
+  stale output), and the plug-in passes the current search, category, filters,
+  sort, favorites and selected film in the URL fragment, so the browser opens
+  on the same view. Favorites are read-only on the page and are still changed
+  in Lightroom; reopening the page from the Explorer refreshes them. The web
+  search, filter, count and sort logic mirrors `FilmCatalog.lua` and is tested
+  against it. The bundled guides gained a **Film Explorer** tab, and the
+  English guide pages and the HTML Film Explorer share the same catalog and UI wording.
+  Clicking a film's artwork, with a pointer or the keyboard, opens the detail
+  dialog; closing it returns focus to the image or **Details** button that opened it.
+  Each film's detail dialog ends with a **Real-life examples** link to that stock's
+  Lomography film page, which opens in a new tab and shows community photographs
+  taken with the film rather than Spektrafilm simulations.
+
+- **Rendered photos manager:** a new **spektrafilm: Rendered photos…** Library menu
+  entry lists the photos in the current catalog that carry a spektrafilm render.
+  Each row shows the rendered file, film, engine, render date and recipe status;
+  renders made with another engine are marked **Outdated engine**, and a missing or
+  unreadable `.sfrecipe.json` sidecar is reported as well. The list can be filtered,
+  outdated renders can be selected in one step, and **Re-render selected…** runs the
+  selected photos again from their own saved look (falling back to the settings kept
+  in the catalog when the sidecar is missing). Photos with identical settings share
+  one bridge batch; the render files are replaced in place and the catalog entries
+  are kept. Recipes that need a newer plugin version are listed but not overwritten.
+  `Recipe.read` now exposes the recipe schema version for this check.
+
+### Removed
+
+- Hungarian localization removed. The plug-in interface, bundled HTML guides, HTML
+  Film Explorer, catalog category labels, search aliases and documentation are now
+  English-only; the stored language preference and every language selector are gone.
+  The Hungarian guides and README were deleted, and the plug-in is English by default.
+
+### Changed
+
+- **README refresh:** the main README now leads with the plug-in's two workflows,
+  the native and HTML Film Explorer, and a complete visual summary of the 35 film
+  stocks, 38 profiles and 11 print media. The small upstream sample images were
+  replaced by a larger portrait, landscape, night and technique gallery rendered
+  through the plug-in bridge (`tools/build_readme_samples.py`, replacing
+  `tools/make_samples.py`), with a new three-panel banner, a 35-sample film wall
+  and a screenshot of the bundled HTML Film Explorer.
+- **HTML Film Explorer hero:** the banner now uses a film-strip-and-canister
+  photograph instead of the drawn SVG scene, with a shorter responsive height and
+  a dark scrim so the title stays readable at every width.
+
 ### Fixed
 
 - Rendering a photo adds the finished TIFF to the catalog again. The 0.4.0
@@ -75,7 +153,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   updates, default), **Always on** (at the start of every spektrafilm workflow) and
   **Off**. **Show welcome window** opens the window without changing that setting. The
   redesigned window shows what spektrafilm is, its version, a short usage overview and
-  quick-start steps, the language selector, the output **Render profile** preference
+  quick-start steps, the output **Render profile** preference
   (**Balanced** by default) and a film-engine setup/repair button. The old
   “Don't show this window again” checkbox, which silently turned automatic display off,
   is removed. The primary button reads **Get started with setup** until the engine is
@@ -139,8 +217,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   on open, and any paper can still be overridden after the film is picked. Slide films
   fall back to *Auto* because their paper is ignored. In *Build one profile for every
   film stock* mode, ticking *All films* resets the paper to *Auto* so each profile uses
-  the recommendation of its own film. The paper tooltip and the English/Hungarian user
-  guides explain the behaviour.
+  the recommendation of its own film. The paper tooltip and the user guides explain the
+  behaviour.
 - **Generate samples** (`spektrafilm: Generate samples...` in the Library and Export
   menus): a dialog with a checkbox per film stock (20 films), Select all / Clear, an
   optional original reference tile and a tile size choice (400/600/800 px). The plugin
@@ -178,11 +256,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   The Plug-in Extras menu and the welcome window keep their existing combined wording.
 - **Clearer film-engine setup action:** the Plug-in Extras menu item, the Plug-in
   Manager button and the welcome-window action are now named **Set up / repair film
-  engine…** (Hungarian: **Motor beállítása / javítása** / **Motor beállítása most**),
-  replacing the implementation-focused “Setup / check Python runtime” wording. Error
-  messages, the guides and the bundled HTML help follow the new name.
+  engine…**, replacing the implementation-focused “Setup / check Python runtime”
+  wording. Error messages, the guides and the bundled HTML help follow the new name.
 - **Plug-in Manager settings redesigned:** the compact header now holds only branding,
-  language, Help and the settings guide button. Profile Packs, Spektrafilm Engine,
+  Help and the settings guide button. Profile Packs, Spektrafilm Engine,
   Advanced Configuration and Plugin Information are separate native collapsible
   sections. Engine readiness and source selection come before the advanced overrides;
   Setup, runtime locations, logs and the welcome window sit with the related technical
@@ -193,8 +270,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   **More...** popup action menu. The menu contains Rename, Duplicate, Delete, Import and
   Export; the first three use native name/confirm dialogs, and Import/Export keep their
   native file panels. Load, preset search and Reset All are gone from the bar, matching
-  the simplified layout. The new preset UI strings are translated in English and
-  Hungarian, and the guides were updated.
+  the simplified layout. The new preset UI strings are in the English string table, and
+  the guides were updated.
 - Setup keeps the previous full dependency installation for user-selected local or
   custom sources; only the pinned engine uses the core lock.
 - The runtime stamp includes a fingerprint of the dependency lock and `RUNTIME_REV` is

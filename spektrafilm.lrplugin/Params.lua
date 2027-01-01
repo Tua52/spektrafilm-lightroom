@@ -132,7 +132,7 @@ function Params.label(def) return I18n.t('p.' .. def.path) end
 
 function Params.tooltip(def) return I18n.t('p.' .. def.path .. '.tip') end
 
--- Popup items in the current language.
+-- English popup items.
 function Params.items(def)
     local out = {}
     for i, it in ipairs(def.items or {}) do

@@ -2,11 +2,14 @@
 
     python tools/build_help.py [--repo https://github.com/<user>/<repo>]
 
-Each guide becomes a standalone HTML page with shared navigation and a language switch.
+Each guide becomes a standalone English HTML page with shared navigation.
 The spektrafilm logo is copied next to the pages so the offline guides keep their branding.
 Links between bundled guides point to the generated HTML pages. Links to other Markdown
 files point to the GitHub repository (taken from --repo or the ``origin`` git remote);
 without a repository they are rendered as plain text.
+
+The navigation also links to the HTML Film Explorer built by
+``tools/build_film_explorer.py``; that page shares this top bar and links back here.
 """
 from __future__ import annotations
 
@@ -26,37 +29,24 @@ OUT = ROOT / "spektrafilm.lrplugin" / "help"
 LOGO = "spektrafilm_lr_logo.png"
 LOGO_SRC = ROOT / "spektrafilm.lrplugin" / "resources" / LOGO
 GUIDES = {
-    "help": {"en": "User_guide.md", "hu": "Felhasznaloi_utmutato.md"},
-    "settings": {"en": "Settings_guide.md", "hu": "Settings_utmutato.md"},
-    "expert": {"en": "Expert_guide.md", "hu": "Expert_utmutato.md"},
+    "help": "User_guide.md",
+    "settings": "Settings_guide.md",
+    "expert": "Expert_guide.md",
 }
 GUIDE_ORDER = ("help", "settings", "expert")
 GUIDE_LABELS = {
-    "en": {"help": "User guide", "settings": "Settings", "expert": "Expert guide"},
-    "hu": {"help": "Felhasználói útmutató", "settings": "Beállítások", "expert": "Expert útmutató"},
+    "help": "User guide",
+    "settings": "Settings",
+    "expert": "Expert guide",
 }
+EXPLORER_PAGE = "film-explorer_en.html"
+EXPLORER_LABEL = "Film Explorer"
 UI_TEXT = {
-    "en": {
-        "subtitle": "Lightroom Classic documentation",
-        "nav": "Documentation",
-        "switch_title": "Switch to Hungarian",
-    },
-    "hu": {
-        "subtitle": "Lightroom Classic dokumentáció",
-        "nav": "Dokumentáció",
-        "switch_title": "Váltás angolra",
-    },
+    "subtitle": "Lightroom Classic documentation",
+    "nav": "Documentation",
 }
-PAGES = {
-    (guide, lang): f"{guide}_{lang}.html"
-    for guide, languages in GUIDES.items()
-    for lang in languages
-}
-PAGE_BY_SOURCE = {
-    f"docs/{source}": PAGES[(guide, lang)]
-    for guide, languages in GUIDES.items()
-    for lang, source in languages.items()
-}
+PAGES = {guide: f"{guide}_en.html" for guide in GUIDES}
+PAGE_BY_SOURCE = {f"docs/{source}": PAGES[guide] for guide, source in GUIDES.items()}
 
 CSS = """
 :root {
@@ -86,13 +76,12 @@ body {
 }
 .brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.tabs a, .lang {
+.tabs a {
   color: var(--muted); text-decoration: none; font-size: 14px;
   padding: 5px 10px; border-radius: 999px;
 }
-.tabs a:hover, .lang:hover { color: var(--text); background: var(--code-bg); }
+.tabs a:hover { color: var(--text); background: var(--code-bg); }
 .tabs a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
-.lang { margin-left: auto; border: 1px solid var(--line); font-weight: 600; }
 main { max-width: 960px; margin: 0 auto; padding: 28px 24px 64px; }
 .page {
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
@@ -130,7 +119,6 @@ h1, h2, h3 { scroll-margin-top: 20px; }
 @media (max-width: 640px) {
   .topbar-inner { padding: 10px 16px; gap: 6px 12px; }
   .brand span { display: none; }
-  .lang { margin-left: 0; }
   main { padding: 16px 12px 40px; }
   .page { padding: 24px 20px 34px; border-radius: 12px; }
   table { display: block; overflow-x: auto; white-space: normal; }
@@ -210,42 +198,39 @@ def add_heading_ids(md: MarkdownIt, tokens) -> None:
         token.attrSet("id", base if count == 0 else f"{base}-{count}")
 
 
-def navigation(lang: str, guide: str) -> str:
-    other = "hu" if lang == "en" else "en"
+def navigation(guide: str) -> str:
     tabs = []
     for item in GUIDE_ORDER:
-        href = PAGES[(item, lang)]
+        href = PAGES[item]
         current = ' aria-current="page"' if item == guide else ""
-        tabs.append(f'<a href="{href}"{current}>{html.escape(GUIDE_LABELS[lang][item])}</a>')
-    switch_label = "Magyar" if lang == "en" else "English"
-    ui = UI_TEXT[lang]
+        tabs.append(f'<a href="{href}"{current}>{html.escape(GUIDE_LABELS[item])}</a>')
+    tabs.append(f'<a href="{EXPLORER_PAGE}">{html.escape(EXPLORER_LABEL)}</a>')
+    ui = UI_TEXT
     return (
         '<header class="topbar"><div class="topbar-inner">'
-        f'<a class="brand" href="{PAGES[("help", lang)]}">'
+        f'<a class="brand" href="{PAGES["help"]}">'
         f'<img class="brand-logo" src="{LOGO}" alt="spektrafilm" width="200" height="81">'
         f'<span>{ui["subtitle"]}</span></a>'
         f'<nav class="tabs" aria-label="{ui["nav"]}">' + "".join(tabs) + "</nav>"
-        f'<a class="lang" href="{PAGES[(guide, other)]}" lang="{other}" title="{ui["switch_title"]}">'
-        f"{switch_label}</a>"
         "</div></header>"
     )
 
 
-def build(guide: str, lang: str, repo: str | None) -> Path:
-    md = fix_links((DOCS / GUIDES[guide][lang]).read_text(encoding="utf-8"), repo)
+def build(guide: str, repo: str | None) -> Path:
+    md = fix_links((DOCS / GUIDES[guide]).read_text(encoding="utf-8"), repo)
     parser = MarkdownIt("commonmark", {"html": True}).enable("table")
     tokens = parser.parse(md)
     add_heading_ids(parser, tokens)
     body = parser.renderer.render(tokens, parser.options, {})
     title = html.escape(md.splitlines()[0].lstrip("# ").strip())
-    doc = (f'<!DOCTYPE html>\n<html lang="{lang}"><head><meta charset="utf-8">'
+    doc = (f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
            f'<meta name="viewport" content="width=device-width, initial-scale=1">'
            f"<title>{title}</title><style>{CSS}</style></head><body>"
-           f"{navigation(lang, guide)}\n<main><article class=\"page\">\n{body}"
+           f"{navigation(guide)}\n<main><article class=\"page\">\n{body}"
            "</article></main></body></html>\n")
     OUT.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(LOGO_SRC, OUT / LOGO)
-    out = OUT / PAGES[(guide, lang)]
+    out = OUT / PAGES[guide]
     out.write_text(doc, encoding="utf-8")
     return out
 
@@ -256,8 +241,7 @@ def main() -> None:
     args = ap.parse_args()
     repo = repo_url(args.repo)
     for guide in GUIDE_ORDER:
-        for lang in GUIDES[guide]:
-            print(build(guide, lang, repo))
+        print(build(guide, repo))
 
 
 if __name__ == "__main__":

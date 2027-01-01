@@ -1,11 +1,8 @@
---[[ Help button, language selector and the bundled HTML guides. ]]
+--[[ Help buttons and the bundled HTML guides. ]]
 
-local LrDialogs = import 'LrDialogs'
-local LrFileUtils = import 'LrFileUtils'
 local LrHttp = import 'LrHttp'
 local LrPathUtils = import 'LrPathUtils'
 local LrShell = import 'LrShell'
-local LrView = import 'LrView'
 
 local I18n = require 'I18n'
 local Version = require 'Version'
@@ -13,7 +10,9 @@ local Version = require 'Version'
 local Help = {}
 local T = I18n.t
 
-local GUIDE_FILES = { help = 'help', settings = 'settings', expert = 'expert' }
+local GUIDE_FILES = {
+    help = 'help', settings = 'settings', expert = 'expert', explorer = 'film-explorer',
+}
 local LOGO_FILE = 'spektrafilm_lr_logo.png'
 local LOGO_WIDTH = 200
 local LOGO_HEIGHT = 81
@@ -31,11 +30,9 @@ function Help.logo(f, width)
     return f:picture { value = Help.logoPath(), width = width, height = height }
 end
 
-function Help.path(lang, guide)
+function Help.path(guide)
     local dir = LrPathUtils.child(_PLUGIN.path, 'help')
     local prefix = GUIDE_FILES[guide or 'help'] or GUIDE_FILES.help
-    local p = LrPathUtils.child(dir, prefix .. '_' .. (lang or I18n.lang()) .. '.html')
-    if LrFileUtils.exists(p) then return p end
     return LrPathUtils.child(dir, prefix .. '_en.html')
 end
 
@@ -47,9 +44,9 @@ function Help.fileUrl(path)
 end
 
 -- anchor: optional section id inside the guide (e.g. 'render', 'profile').
--- guide: optional 'help' (default), 'settings', or 'expert'.
-function Help.open(anchor, lang, guide)
-    local path = Help.path(lang, guide)
+-- guide: optional 'help' (default), 'settings', 'expert', or 'explorer'.
+function Help.open(anchor, guide)
+    local path = Help.path(guide)
     local url = Help.fileUrl(path) .. (anchor and ('#' .. anchor) or '')
     local ok = pcall(LrHttp.openUrlInBrowser, url)
     if not ok then
@@ -58,17 +55,10 @@ function Help.open(anchor, lang, guide)
     end
 end
 
---[[ Language popup, Help button and optional settings "?" button.
-     props.uiLang is bound and saved on change; the calling dialog owns the surrounding row. ]]
-local function languageControls(f, props, anchor, options)
+--[[ Help button and optional settings "?" button.
+     The calling dialog owns the surrounding row. ]]
+local function headerButtons(f, anchor, options)
     options = options or {}
-    props.uiLang = I18n.lang()
-    props:addObserver('uiLang', function(_, _, value)
-        if value ~= I18n.lang() then
-            I18n.setLang(value)
-            LrDialogs.showBezel(I18n.t('lang.changed'))
-        end
-    end)
     local buttons = {
         f:push_button { title = T('btn.help'), tooltip = T('help.tip'),
             action = function() Help.open(anchor) end },
@@ -77,21 +67,16 @@ local function languageControls(f, props, anchor, options)
         buttons[#buttons + 1] = f:push_button {
             title = '?',
             tooltip = T('help.settings.tip'),
-            action = function() Help.open(options.settingsAnchor, nil, 'settings') end,
+            action = function() Help.open(options.settingsAnchor, 'settings') end,
         }
     end
-    local row = {
-        f:static_text { title = T('lang.label'), tooltip = T('lang.tip') },
-        f:popup_menu { value = LrView.bind('uiLang'), items = I18n.LANGUAGES, tooltip = T('lang.tip') },
-    }
-    for _, button in ipairs(buttons) do row[#row + 1] = button end
-    return row
+    return buttons
 end
 
---[[ Row with a language popup and a Help button. options.settingsHelp adds a "?"
+--[[ Row with a Help button. options.settingsHelp adds a "?"
      button opening the Plug-in Manager settings guide. ]]
 function Help.headerRow(f, props, anchor, options)
-    local row = languageControls(f, props, anchor, options)
+    local row = headerButtons(f, anchor, options)
     row[#row + 1] = f:spacer { fill_horizontal = 1 }
     row.fill_horizontal = 1
     return f:column {
@@ -107,7 +92,7 @@ end
 --[[ Compact brand header for the Plug-in Manager. The smaller logo and two-line
      product block leave room for settings and wrap cleanly in a narrow panel. ]]
 function Help.settingsHeader(f, props)
-    local row = languageControls(f, props, nil, { settingsHelp = true })
+    local row = headerButtons(f, nil, { settingsHelp = true })
     row[#row + 1] = f:spacer { fill_horizontal = 1 }
     row.fill_horizontal = 1
     return f:column {

@@ -1,4 +1,4 @@
---[[ Welcome window: introduction, quick start, language, render profile and
+--[[ Welcome window: introduction, quick start, render profile and
      film-engine setup. Its automatic-show mode is a persistent preference. ]]
 
 local LrBinding = import 'LrBinding'
@@ -33,7 +33,7 @@ local MODE_VALUES = { on = true, always = true, off = true }
 local PROFILE_VALUES = { quality = true, balanced = true, speed = true }
 
 local function text(key)
-    return LrView.bind { key = 'lang', transform = function(lang) return I18n.tIn(lang, key) end }
+    return I18n.t(key)
 end
 
 function Welcome.mode()
@@ -48,7 +48,7 @@ function Welcome.setMode(value)
     return value
 end
 
--- Popup items in the current language.
+-- Popup items for the automatic-show mode.
 function Welcome.modeItems()
     local out = {}
     for i, item in ipairs(Welcome.MODES) do
@@ -98,9 +98,7 @@ function Welcome.show()
         local mode = Welcome.mode()
         local f = LrView.osFactory()
         local props = LrBinding.makePropertyTable(context)
-        props.lang = I18n.lang()
         props.renderProfile = Welcome.renderProfile()
-        props:addObserver('lang', function(_, _, value) I18n.setLang(value) end)
         props:addObserver('renderProfile', function(_, _, value) Welcome.setRenderProfile(value) end)
         local ready = Runtime.isReady()
 
@@ -151,16 +149,10 @@ function Welcome.show()
             f:row {
                 fill_horizontal = 1,
                 spacing = f:control_spacing(),
-                f:static_text { title = text('lang.label'), tooltip = text('lang.tip') },
-                f:popup_menu {
-                    value = LrView.bind('lang'),
-                    items = I18n.LANGUAGES,
-                    tooltip = text('lang.tip'),
-                },
                 f:push_button {
                     title = text('w.help'),
                     tooltip = text('w.help.tip'),
-                    action = function() Help.open(nil, props.lang) end,
+                    action = function() Help.open(nil) end,
                 },
                 f:spacer { fill_horizontal = 1 },
             },
@@ -197,8 +189,6 @@ function Welcome.show()
             f:separator { fill_horizontal = 1 },
             paragraph('w.settings.note', { font = '<system/small>' }),
         }
-        -- Button captions are fixed when the dialog opens; the body text follows
-        -- the language live, except for the modal's footer buttons.
         local result = LrDialogs.presentModalDialog {
             title = Version.title(),
             contents = contents,

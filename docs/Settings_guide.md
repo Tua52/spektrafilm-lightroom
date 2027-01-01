@@ -1,7 +1,5 @@
 # spektrafilm for Lightroom Classic: Settings guide
 
-**English** · [Magyar](Settings_utmutato.md)
-
 This guide explains every control under **File › Plug-in Manager › spektrafilm**.
 The plug-in's controls are arranged in six collapsible sections: the compact
 **spektrafilm** header, **Profile Packs**, **Spektrafilm Engine**, **GPU Acceleration**,
@@ -47,15 +45,9 @@ the navigation bar in every HTML guide links to the settings and expert guides a
 
 ## 2. Header and Profile Packs
 
-The compact header groups the language selector, **Help**, the settings guide
-button (**?**), and the product/version line. Primary render controls stay in the
+The compact header groups **Help**, the settings guide button (**?**), and the
+product/version line. Primary render controls stay in the
 plug-in's own dialogs; the sections below cover the settings that belong here.
-
-### Language
-
-Sets the language of the plug-in's dialogs, messages, and bundled guides: **English**
-(default) or **Magyar**. It does not translate Lightroom itself. A changed language
-applies the next time a dialog opens.
 
 The light appearance follows your browser's color-scheme preference; the guides are
 offline HTML files bundled with the plug-in and require no network connection.
@@ -257,10 +249,10 @@ window opens:
 - **Off** — only when you open it with the button below.
 
 The choice is saved with the plug-in preferences. The welcome window itself contains a
-short introduction, quick-start instructions, the language selector, the output
-**Render profile** preference (**Balanced** by default) and a **Set up / repair film
-engine** button. It has no "do not show this window again" checkbox: this popup is the
-single place that decides automatic display.
+short introduction, quick-start instructions, the output **Render profile** preference
+(**Balanced** by default) and a **Set up / repair film engine** button. It has no
+"do not show this window again" checkbox: this popup is the single place that decides
+automatic display.
 
 ### Show welcome window
 

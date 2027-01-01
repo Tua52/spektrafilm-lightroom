@@ -1,7 +1,5 @@
 # spektrafilm for Lightroom Classic: Expert guide
 
-**English** · [Magyar](Expert_utmutato.md)
-
 This English guide is for advanced users, developers, and debuggers. The basics are
 covered in the [User guide](User_guide.md), the settings in the
 [Settings guide](Settings_guide.md), and the operation of spektrafilm and the plugin in
@@ -20,7 +18,7 @@ Contents:
 9. [Metadata and Re-render](#9-metadata-and-re-render)
 10. [Performance tuning](#10-performance-tuning)
 11. [Troubleshooting](#11-troubleshooting)
-12. [Development: extending, translating, testing](#12-development)
+12. [Development: extending, testing](#12-development)
 
 ---
 
@@ -48,7 +46,7 @@ LrC Lua plugin ──(jobs.json / spec.json)──► .cmd/.sh wrapper ──►
 | `Info.lua` | Menus, metadata, and Plug-in Manager provider |
 | `Menu*.lua` | Entry points (they start after the welcome window) |
 | `Dialogs.lua`, `Params.lua` | UI and parameter definitions |
-| `I18n.lua`, `Help.lua`, `Welcome.lua` | Languages, help, first run |
+| `I18n.lua`, `Help.lua`, `Welcome.lua` | English strings, help, first run |
 | `RenderTask.lua`, `ProfileTask.lua` | The two workflows |
 | `Runtime.lua` | uv/venv installation, process launching, progress, logs |
 | `JSON.lua` | Custom JSON encoder/decoder (Lua 5.1) |
@@ -68,7 +66,6 @@ LrC Lua plugin ──(jobs.json / spec.json)──► .cmd/.sh wrapper ──►
 
 | Key | Meaning | Default |
 |---|---|---|
-| `uiLanguage` | `en` or `hu` | `en` |
 | `pythonPath` | Custom Python executable; if set, it is used instead of the managed venv | empty (managed venv) |
 | `uvPath` | uv executable | auto-detected, installed if needed |
 | `spektrafilmSource` | Source of the spektrafilm package to install (see section 3) | bundled engine wheel |
@@ -495,18 +492,10 @@ or the output folder changes, a new file is created instead.
 1. `Params.lua` › `Params.defs`: a new entry
    `{ tab, path, kind = 'number'|'bool'|'choice', min, max, default, digits, lut }`.
    The `default` value must match spektrafilm's default; a test checks this.
-2. `I18n.lua`: `p.<path>` (label) and `p.<path>.tip` (tooltip) in **both** languages.
+2. `I18n.lua`: `p.<path>` (label) and `p.<path>.tip` (tooltip) in the English table.
 3. Test: `pytest tests -q`. This checks:
-   - that the keys exist and that the two languages match;
-   - that the `%` placeholders match;
+   - that every key used by the code exists in the English string table;
    - that the defaults match spektrafilm's.
-
-### Adding a new language
-
-1. `I18n.lua`: extend the `I18n.LANGUAGES` list, and add an `S.<code>` table with the
-   complete key set.
-2. Create or translate the user, settings, and expert guides under `docs/`, add them
-   to `GUIDES` in `tools/build_help.py`, and regenerate the HTML.
 
 ### Regenerating the help
 
@@ -514,15 +503,12 @@ or the output folder changes, a new file is created instead.
 .venv\Scripts\python.exe tools\build_help.py
 ```
 
-The build creates three linked pages per language, with embedded CSS, language
-switching, and navigation between guides:
+The build creates three linked English pages with embedded CSS and navigation between
+guides:
 
 - `docs/User_guide.md` → `help/help_en.html`;
-  `docs/Felhasznaloi_utmutato.md` → `help/help_hu.html`;
 - `docs/Settings_guide.md` → `help/settings_en.html`;
-  `docs/Settings_utmutato.md` → `help/settings_hu.html`;
-- `docs/Expert_guide.md` → `help/expert_en.html`;
-  `docs/Expert_utmutato.md` → `help/expert_hu.html`.
+- `docs/Expert_guide.md` → `help/expert_en.html`.
 
 ### Engine wheel
 
@@ -555,8 +541,8 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
   SHA256, plus the GPU backend files inside it.
 - `tests/test_bw_pack.py`: the bundled FLX B&W pack (manifest, checksums, enabled and
   disabled listing, paper selection, and a finite/neutral render of all 18 films).
-- `tests/test_help_docs.py`: builds all six HTML guides and checks their language,
-  navigation, local links, and heading anchors.
+- `tests/test_help_docs.py`: builds all three HTML guides and checks their English
+  language tag, navigation, local links, and heading anchors.
 - `tests/test_lua_plugin.py`: Lua 5.1 with the `lupa` package, with mocked `Lr*` modules.
   It checks:
   - that every `.lua` file compiles;

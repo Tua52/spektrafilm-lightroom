@@ -6,6 +6,7 @@ quoting and the Python bridge are exercised end to end.
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import re
 import shutil
@@ -181,17 +182,22 @@ def _strings(lua):
     return json.loads(out)
 
 
-def _placeholders(s: str) -> list[str]:
-    import re
-    return re.findall(r"%[-+#0]*\d*(?:\.\d+)?[sdifgxq]", s.replace("%%", ""))
-
-
-def test_i18n_languages_have_same_keys_and_placeholders(tmp_path):
+def test_i18n_is_english_only(tmp_path):
     lua, _ = make_runtime(tmp_path)
     s = _strings(lua)
-    assert set(s["en"]) == set(s["hu"])
-    for key, en in s["en"].items():
-        assert _placeholders(en) == _placeholders(s["hu"][key]), key
+    assert set(s) == {"en"}
+    assert "lang.label" not in s["en"]
+    api = json.loads(lua.execute("""
+        local I = require 'I18n'
+        local J = require 'JSON'
+        return J.encode({
+            languages = I.LANGUAGES == nil,
+            lang = I.lang == nil,
+            setLang = I.setLang == nil,
+            tIn = I.tIn == nil,
+        })
+    """))
+    assert api == {"languages": True, "lang": True, "setLang": True, "tIn": True}
 
 
 def test_i18n_keys_used_in_code_exist(tmp_path):
@@ -199,7 +205,7 @@ def test_i18n_keys_used_in_code_exist(tmp_path):
 
     lua, _ = make_runtime(tmp_path)
     keys = set(_strings(lua)["en"])
-    pattern = re.compile(r"""\b(?:T|I18n\.t|tIn\(\s*\w+\s*,)\s*\(?\s*'([a-z][\w.]*)'""")
+    pattern = re.compile(r"""\b(?:T|I18n\.t)\s*\(?\s*'([a-z][\w.]*)'""")
     used = {m.group(1) for p in LUA_FILES for m in pattern.finditer(p.read_text(encoding="utf-8"))}
     assert used, "regex found no keys"
     assert sorted(k for k in used - keys if not k.endswith(".")) == []
@@ -208,12 +214,12 @@ def test_i18n_keys_used_in_code_exist(tmp_path):
         assert f"p.{d['path']}" in keys and f"p.{d['path']}.tip" in keys, d["path"]
 
 
-def test_i18n_default_language_is_english(tmp_path):
+def test_i18n_is_always_english_even_with_a_legacy_preference(tmp_path):
     lua, prefs = make_runtime(tmp_path)
     t = lua.eval("function(k) return require('I18n').t(k) end")
     assert t("btn.cancel") == "Cancel"
     prefs.uiLanguage = "hu"
-    assert t("btn.cancel") == "Mégse"
+    assert t("btn.cancel") == "Cancel"
     prefs.uiLanguage = "xx"
     assert t("btn.cancel") == "Cancel"
 
@@ -224,12 +230,12 @@ def test_help_paths_cover_user_settings_and_expert_guides(tmp_path):
         local J = require 'JSON'
         local H = require 'Help'
         return J.encode({
-            H.path('en'), H.path('hu'),
-            H.path('en', 'settings'), H.path('en', 'expert'),
+            H.path(), H.path('settings'), H.path('expert'), H.path('explorer'),
         })
     """))
     assert [Path(p).name for p in paths] == [
-        "help_en.html", "help_hu.html", "settings_en.html", "expert_en.html",
+        "help_en.html", "settings_en.html", "expert_en.html",
+        "film-explorer_en.html",
     ]
     assert all(Path(p).is_file() for p in paths)
 
@@ -1286,9 +1292,8 @@ def test_plugin_bridge_and_readme_versions_match(tmp_path):
     assert data["title"] == "spektrafilm for Lightroom v" + expected
     assert bridge_version == expected
     root = PLUGIN.parent
-    for name in ("README.md", "README.hu.md"):
-        head = (root / name).read_text(encoding="utf-8").splitlines()[:15]
-        assert any(f"**{expected}," in line for line in head), name
+    head = (root / "README.md").read_text(encoding="utf-8").splitlines()[:15]
+    assert any(f"**{expected}," in line for line in head), "README.md"
 
 
 def test_runtime_stamp_tracks_engine_python_source_rev_and_legacy_rev(tmp_path):
@@ -1856,7 +1861,7 @@ def test_recipe_records_actual_engine_and_replaces_existing_sidecar(tmp_path):
         "compute": {"backend": "mlx", "requested": True, "available": True},
     }
     assert raw["bridge"] == "0.2.1"
-    assert raw["plugin"] == "0.4.0"
+    assert raw["plugin"] == "0.5.0"
     assert sorted(p.name for p in tmp_path.glob("IMG_0001_sf_kodak_gold_200.sfrecipe.json*")) == [
         "IMG_0001_sf_kodak_gold_200.sfrecipe.json"]
 
@@ -2084,11 +2089,10 @@ def test_plugin_info_lists_generate_samples_in_both_menus(tmp_path):
     assert (PLUGIN / "MenuSamples.lua").read_text(encoding="utf-8").strip() == "require('SampleTask').run()"
 
 
-def test_sample_sheet_dialog_strings_exist_in_hungarian(tmp_path):
-    lua, prefs = make_runtime(tmp_path)
-    prefs.uiLanguage = "hu"
+def test_sample_sheet_dialog_strings_are_english(tmp_path):
+    lua, _ = make_runtime(tmp_path)
     title = lua.eval("function() return require('I18n').t('samples.title') end")()
-    assert "Mintaképek" in title
+    assert "Generate samples" in title
 
 
 def test_sample_task_end_to_end_with_real_bridge(tmp_path):
@@ -2382,12 +2386,12 @@ def _plugin_info_ui(tmp_path, *, ready=True):
 def test_plugin_info_uses_native_sections_with_a_compact_header(tmp_path):
     data = _plugin_info_ui(tmp_path)
     assert data["sections"] == [
-        {"title": "spektrafilm", "synopsis": "Version 0.4.0"},
+        {"title": "spektrafilm", "synopsis": "Version 0.5.0"},
         {"title": "Profile Packs", "synopsis": "18 profiles"},
         {"title": "Spektrafilm Engine", "synopsis": "Ready"},
         {"title": "GPU Acceleration", "synopsis": "Apple MLX · NVIDIA CUDA"},
         {"title": "Advanced Configuration", "synopsis": "Optional overrides"},
-        {"title": "Plugin Information", "synopsis": "Version 0.4.0"},
+        {"title": "Plugin Information", "synopsis": "Version 0.5.0"},
     ]
     assert data["groupBoxes"] == 0
     assert data["pictures"] == [{"width": 120, "height": 49}]
@@ -2411,7 +2415,7 @@ def test_plugin_info_uses_native_sections_with_a_compact_header(tmp_path):
     assert len(data["fields"]) == 3
 
     statics = data["statics"]
-    assert any(s["text"] == "spektrafilm for Lightroom v0.4.0"
+    assert any(s["text"] == "spektrafilm for Lightroom v0.5.0"
                and s["font"] == "<system/bold>" for s in statics)
     assert any(s["text"] == "Film simulation for Adobe Lightroom Classic" for s in statics)
     assert any(s["boundKey"] == "bwProfilePack" and s["boundTransform"] for s in statics)
@@ -2712,10 +2716,10 @@ def _welcome_ui(tmp_path, *, ready=False, mode="on"):
         local out = { result = result, title = captured.title,
             actionVerb = captured.actionVerb, cancelVerb = captured.cancelVerb,
             popups = {}, buttons = {}, statics = {}, checkboxes = 0,
-            initialProfile = props.renderProfile, initialLang = props.lang }
+            initialProfile = props.renderProfile }
         local function label(value)
             if type(value) == 'table' and value.transform then
-                return value.transform(value.key == 'lang' and 'en' or value.key)
+                return value.transform(value.key)
             end
             return value
         end
@@ -2764,11 +2768,11 @@ def _welcome_ui(tmp_path, *, ready=False, mode="on"):
     return data
 
 
-def test_welcome_window_has_language_render_profile_and_setup_controls(tmp_path):
+def test_welcome_window_has_render_profile_and_setup_controls(tmp_path):
     data = _welcome_ui(tmp_path, ready=False, mode="on")
     ui = data["ui"]
     assert ui["result"] == "setup"
-    assert ui["title"] == "spektrafilm for Lightroom v0.4.0"
+    assert ui["title"] == "spektrafilm for Lightroom v0.5.0"
     assert ui["actionVerb"] == "Get started with setup"
     assert ui["cancelVerb"] == "Close"
     assert ui["checkboxes"] == 0
@@ -2776,10 +2780,9 @@ def test_welcome_window_has_language_render_profile_and_setup_controls(tmp_path)
     assert "Open help" in ui["buttons"]
     assert ui["stopped"] == "setup"
     assert ui["initialProfile"] == "balanced"
-    assert ui["initialLang"] == "en"
     assert "Film engine: setup required" in ui["statics"]
     popups = {popup["key"]: popup for popup in ui["popups"]}
-    assert [item["value"] for item in popups["lang"]["items"]] == ["en", "hu"]
+    assert "lang" not in popups
     assert [item["value"] for item in popups["renderProfile"]["items"]] == [
         "quality", "balanced", "speed",
     ]
@@ -2796,3 +2799,2056 @@ def test_welcome_window_keeps_mode_and_offers_repair_when_ready(tmp_path):
     assert "Film engine: ready" in ui["statics"]
     assert data["mode"] == "always"
     assert data["seen"] == 2
+
+
+# Film Explorer prototype -------------------------------------------------------
+
+FILM_EXPLORER_UI_PRELUDE = r"""
+local LrView = import 'LrView'
+local LrBinding = import 'LrBinding'
+local LrFunctionContext = import 'LrFunctionContext'
+
+LrView.bind = function(x) return { key = x } end
+local function node(kind, args) return { kind = kind, args = args or {} } end
+factory = setmetatable({}, { __index = function(_, key)
+    if key == 'control_spacing' then return function() return 6 end end
+    if key == 'dialog_spacing' then return function() return 8 end end
+    return function(_, args) return node(key, args) end
+end })
+LrView.osFactory = function() return factory end
+latestProps = nil
+LrBinding.makePropertyTable = function()
+    local observers = {}
+    latestProps = {}
+    latestProps.addObserver = function(_, key, fn) observers[key] = fn end
+    latestProps.fire = function(_, key, value)
+        latestProps[key] = value
+        if observers[key] then observers[key](latestProps, key, value) end
+    end
+    return latestProps
+end
+LrFunctionContext.callWithContext = function(_, fn)
+    return fn({ addCleanupHandler = function() end })
+end
+
+function walkNodes(view, fn)
+    if type(view) ~= 'table' then return end
+    fn(view)
+    if type(view.args) == 'table' then
+        for _, child in ipairs(view.args) do walkNodes(child, fn) end
+    end
+end
+
+function findNode(view, kind)
+    local found
+    walkNodes(view, function(n)
+        if not found and n.kind == kind then found = n end
+    end)
+    return found
+end
+
+function findButton(view, title)
+    local found
+    walkNodes(view, function(n)
+        if not found and n.kind == 'push_button' and n.args.title == title then found = n end
+    end)
+    return found
+end
+
+function countNodes(view, kind)
+    local n = 0
+    walkNodes(view, function(item) if item.kind == kind then n = n + 1 end end)
+    return n
+end
+
+function staticTexts(view)
+    local out = {}
+    walkNodes(view, function(n)
+        if n.kind == 'static_text' and type(n.args.title) == 'string' then
+            out[#out + 1] = n.args.title
+        end
+    end)
+    return out
+end
+
+function hasStatic(view, text)
+    for _, title in ipairs(staticTexts(view)) do
+        if title == text then return true end
+    end
+    return false
+end
+"""
+
+
+def test_film_explorer_catalog_matches_bundled_profiles():
+    root = PLUGIN.parent
+    result = subprocess.run(
+        [sys.executable, str(root / "tools" / "build_film_catalog.py"), "--check"],
+        cwd=root, text=True, capture_output=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    data = json.loads((PLUGIN / "film-catalog.json").read_text(encoding="utf-8"))
+    assert data["format"] == "spektrafilm-lr-film-catalog"
+    assert data["format_version"] == 1
+    assert data["content_status"] == "curated"
+    assert len(data["films"]) == 35
+    profiles = [profile["id"] for film in data["films"] for profile in film["profiles"]]
+    assert len(profiles) == 38
+    assert len(profiles) == len(set(profiles))
+    assert len({film["id"] for film in data["films"]}) == 35
+    for film in data["films"]:
+        for field in ("description", "characteristics", "recommended_use", "process", "thumbnail"):
+            assert isinstance(film[field], str) and film[field].strip(), (film["id"], field)
+        assert isinstance(film["iso"], (int, float)) and film["iso"] > 0
+        assert len(film["description"]) >= 80
+        assert "sources" not in film
+        assert film["image"]["kind"] == "simulation"
+        assert film["image"]["profile"] in {profile["id"] for profile in film["profiles"]}
+        assert film["image"]["license"] == "Pexels License"
+        assert film["image"]["license_url"] == "https://www.pexels.com/license/"
+        assert film["image"]["photographer"] and film["image"]["source_page"]
+        examples = film["examples"]
+        assert set(examples) == {"source", "url"}
+        assert examples["source"] == "Lomography"
+        assert re.fullmatch(
+            r"https://www\.lomography\.com/films/[0-9]+-[a-z0-9-]+", examples["url"]), examples["url"]
+        image_path = PLUGIN / film["image"]["file"]
+        assert image_path.is_file() and image_path.stat().st_size > 20000
+        thumbnail_path = PLUGIN / film["thumbnail"]
+        assert thumbnail_path.is_file() and thumbnail_path.stat().st_size > 5000
+        for path in (image_path, thumbnail_path):
+            with path.open("rb") as handle:
+                assert handle.read(2) == b"\xff\xd8"
+    files = {path.name for path in (PLUGIN / "catalog-images").glob("*.jpg")}
+    assert files == {f"{film['id']}.jpg" for film in data["films"]}
+    thumbnails = {path.name for path in (PLUGIN / "catalog-images" / "thumbs").glob("*.jpg")}
+    assert thumbnails == files
+    assert (PLUGIN / "catalog-images" / "CREDITS.md").is_file()
+    from PIL import Image
+
+    digests = set()
+    for film in data["films"]:
+        with Image.open(PLUGIN / film["image"]["file"]) as image:
+            assert image.size == (960, 640) and image.format == "JPEG"
+        with Image.open(PLUGIN / film["thumbnail"]) as image:
+            assert image.size == (384, 256) and image.format == "JPEG"
+        digest = hashlib.sha256((PLUGIN / film["image"]["file"]).read_bytes()).hexdigest()
+        assert digest not in digests
+        digests.add(digest)
+    assert len({film["image"]["source_page"] for film in data["films"]}) == 35
+    assert len({film["image"]["source_image"] for film in data["films"]}) == 35
+    assert len({film["examples"]["url"] for film in data["films"]}) == 35
+    credits = (PLUGIN / "catalog-images" / "CREDITS.md").read_text(encoding="utf-8")
+    assert "not scans of physical film" in credits
+    assert "https://www.pexels.com/license/" in credits
+    for source in {film["image"]["photographer"] for film in data["films"]}:
+        assert source in credits
+    groups = {film["id"]: film for film in data["films"]}
+    assert [profile["id"] for profile in groups["kodak_portra_800"]["profiles"]] == [
+        "kodak_portra_800", "kodak_portra_800_push1", "kodak_portra_800_push2"]
+    assert [profile["id"] for profile in groups["kodak_tri_x_400"]["profiles"]] == [
+        "kodak_tri_x_400", "kodak_tri_x_400_push2"]
+    assert sum(film["type"] == "bw" for film in data["films"]) == 17
+    assert sum("cinema" in film["tags"] for film in data["films"]) == 6
+    assert all("cinema" not in film["tags"] or film["type"] in ("color_negative", "bw")
+               for film in data["films"])
+    assert [(category["id"], category["kind"]) for category in data["categories"]] == [
+        ("all", "all"),
+        ("color_negative", "tags"),
+        ("slide", "tags"),
+        ("bw", "tags"),
+        ("cinema", "tags"),
+        ("favorites", "favorites"),
+    ]
+    for category in data["categories"]:
+        assert set(category["labels"]) == {"en"}
+        if category["kind"] == "tags":
+            assert category["tags"]
+            assert all(name not in category["tags"] for name in (
+                "kodak_portra_400", "kodak_portra_800", "kodak_tri_x_400"))
+
+
+def test_film_catalog_searches_and_keeps_profile_identity(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local C = require 'FilmCatalog'
+        local J = require 'JSON'
+        local catalog, err = C.load(_PLUGIN.path .. '/film-catalog.json')
+        local function ids(query)
+            local out = {}
+            for _, film in ipairs(C.search(catalog, query)) do out[#out + 1] = film.id end
+            return out
+        end
+        local mini = C.decode(J.encode({
+            format = C.FORMAT, format_version = 1,
+            films = {
+                { id = 'feny', name = 'Fény Próba', manufacturer = 'Teszt', type = 'bw',
+                  tags = { 'portrait' } },
+                { id = 'iso', name = 'ISO Film', type = 'color_negative', iso = 400, process = 'C-41',
+                  description = 'Soft skin tones, fine grain', tags = { 'portrait' } },
+            },
+        }))
+        local missing = C.decode('{"format":"spektrafilm-lr-film-catalog","format_version":1,'
+            .. '"films":[{"id":"x","name":"X"}]}')
+        local dup = C.decode(J.encode({
+            format = C.FORMAT, format_version = 1,
+            films = {
+                { id = 'same', name = 'Same', profiles = { { id = 'p' }, { id = 'p' } } },
+                { id = 'same', name = 'Duplicate' },
+            },
+        }))
+        local bad, badErr = C.decode('{')
+        local wrong, wrongErr = C.decode(J.encode({
+            format = C.FORMAT, format_version = 999, films = {},
+        }))
+        local portra = C.find(catalog, 'kodak_portra_800')
+        return J.encode({
+            error = err or J.null,
+            all = #catalog.films,
+            kodakPortra = ids('KODAK PORTRA'),
+            vision = ids('vision'),
+            reversal = ids('color reversal'),
+            bw = ids('black white'),
+            portra800Push = ids('800 push'),
+            ekt = ids('ekt'),
+                missingQuery = #ids('sony'),
+                blankQuery = #ids('   '),
+                textSearch = #ids('vivid'),
+            legacyTypeSearch = #ids('színes negatív'),
+            accented = #C.search(mini, 'FENY'),
+            metadata = #C.search(mini, 'skin c-41'),
+            iso = #C.search(mini, '400'),
+            missingSafe = #C.search(missing, 'x'),
+            dupFilms = #dup.films,
+            dupProfiles = #dup.films[1].profiles,
+            dupWarnings = #dup.warnings,
+            badJson = bad == nil and #badErr > 0,
+            wrongVersion = wrong == nil and #wrongErr > 0,
+            defaultProfile = C.defaultProfile(portra).id,
+            findProfile = C.findProfile(portra, 'kodak_portra_800_push2').variant,
+            unknownProfile = C.findProfile(portra, 'not-a-profile') == nil,
+        })
+    """))
+    assert data["error"] is None
+    assert data["all"] == 35
+    assert data["kodakPortra"] == ["kodak_portra_160", "kodak_portra_400", "kodak_portra_800"]
+    assert data["vision"] == [
+        "kodak_vision3_200t", "kodak_vision3_250d", "kodak_vision3_500t", "kodak_vision3_50d"]
+    assert data["reversal"] == ["fujifilm_provia_100f", "fujifilm_velvia_100",
+                                "kodak_ektachrome_100", "kodak_kodachrome_64"]
+    assert len(data["bw"]) == 17
+    assert data["portra800Push"] == ["kodak_portra_800", "kodak_t_max_p3200"]
+    assert data["ekt"] == ["kodak_ektachrome_100", "kodak_ektar_100"]
+    assert data["missingQuery"] == 0
+    assert data["blankQuery"] == 35
+    assert data["textSearch"] > 0
+    assert data["legacyTypeSearch"] == 0
+    assert data["accented"] == 1
+    assert data["metadata"] == 1
+    assert data["iso"] == 1
+    assert data["missingSafe"] == 1
+    assert (data["dupFilms"], data["dupProfiles"], data["dupWarnings"]) == (1, 1, 2)
+    assert data["badJson"] and data["wrongVersion"]
+    assert data["defaultProfile"] == "kodak_portra_800"
+    assert data["findProfile"] == "push2"
+    assert data["unknownProfile"] is True
+
+
+def test_film_explorer_catalog_grid_search_and_empty_state(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local C = require 'FilmCatalog'
+        local E = require 'FilmExplorer'
+        local J = require 'JSON'
+        local catalog = C.load(_PLUGIN.path .. '/film-catalog.json')
+        local props = { search = '' }
+        local actions = {}
+        local view = E.catalogView(factory, props, {
+            films = catalog.films, total = #catalog.films, query = '',
+            onAction = function(action) actions[#actions + 1] = action end,
+        })
+        local scroller = findNode(view, 'scrolled_view')
+        local grid = scroller.args[1]
+        local lastRow = grid.args[#grid.args]
+        local edit = findNode(view, 'edit_field')
+        local out = {
+            bindToProps = view.args.bind_to_object == props,
+            cards = countNodes(view, 'group_box'),
+            pictures = countNodes(view, 'picture'),
+            rows = #grid.args,
+            lastRowSize = #lastRow.args,
+            lastCellKind = lastRow.args[3].kind,
+            fields = countNodes(view, 'edit_field'),
+            immediate = edit.args.immediate,
+            placeholder = edit.args.placeholder_string,
+            hasSearch = findButton(view, 'Search') ~= nil,
+            hasClear = findButton(view, 'Clear') ~= nil,
+            allCounts = hasStatic(view, '35 films'),
+            hasDescription = hasStatic(view, 'Film description'),
+            firstCardName = grid.args[1].args[1].args[2].args.title,
+        }
+        out.detailsButtons = 0
+        walkNodes(view, function(n)
+            if n.kind == 'push_button' and n.args.title == 'Details' then
+                out.detailsButtons = out.detailsButtons + 1
+            end
+        end)
+        findButton(view, 'Details').args.action()
+        props.search = 'portra 800'
+        findButton(view, 'Search').args.action()
+        findButton(view, 'Clear').args.action()
+        local empty = E.catalogView(factory, props, {
+            films = {}, total = #catalog.films, query = 'no such film',
+            onAction = function(action) actions[#actions + 1] = action end,
+        })
+        out.emptyCards = countNodes(empty, 'group_box')
+        out.emptyScroller = findNode(empty, 'scrolled_view') ~= nil
+        out.emptyMessage = hasStatic(empty, 'No films match this search.')
+        out.emptyClear = findButton(empty, 'Clear search') ~= nil
+        out.actions = actions
+        return J.encode(out)
+    """))
+    assert data["cards"] == 35
+    assert data["bindToProps"] is True
+    assert data["pictures"] == 36  # 35 card images plus the brand logo
+    assert data["rows"] == 12
+    assert data["lastRowSize"] == 3
+    assert data["lastCellKind"] == "spacer"
+    assert data["fields"] == 1
+    assert data["immediate"] is True
+    assert data["placeholder"] == "Search films or manufacturers..."
+    assert data["hasSearch"] and data["hasClear"]
+    assert data["allCounts"] is True
+    assert data["hasDescription"] is False
+    assert data["detailsButtons"] == 35
+    assert data["firstCardName"] == "Agfa APX 100"
+    assert data["actions"] == [
+        {"type": "details", "id": "agfa_apx_100"},
+        {"type": "search", "query": "portra 800"},
+        {"type": "clear"},
+    ]
+    assert data["emptyCards"] == 0
+    assert data["emptyScroller"] is False
+    assert data["emptyMessage"] and data["emptyClear"]
+
+
+def test_film_explorer_detail_view_omits_missing_content_and_lists_variants(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local C = require 'FilmCatalog'
+        local E = require 'FilmExplorer'
+        local J = require 'JSON'
+        local catalog = C.load(_PLUGIN.path .. '/film-catalog.json')
+        local film = C.find(catalog, 'kodak_portra_800')
+        local props = { profile = 'kodak_portra_800' }
+        local view = E.detailView(factory, props, { film = film })
+        local popup = findNode(view, 'popup_menu')
+        local items = {}
+        for _, item in ipairs(popup.args.items) do
+            items[#items + 1] = { title = item.title, value = item.value }
+        end
+        local out = {
+            bindToProps = view.args.bind_to_object == props,
+            items = items,
+            popupValue = popup.args.value.key,
+        }
+        local bare = {
+            id = 'bare', name = 'Bare Film', type = 'color_negative',
+            profiles = { { id = 'bare', variant = 'base' } },
+        }
+        local bareView = E.detailView(factory, { profile = 'bare' }, { film = bare })
+        out.emptyDescription = hasStatic(bareView, 'Film description')
+        out.emptyCharacteristics = hasStatic(bareView, 'Film characteristics')
+        out.emptyUse = hasStatic(bareView, 'Recommended use')
+        local noIso = false
+        for _, title in ipairs(staticTexts(bareView)) do
+            if title:find('ISO', 1, true) then noIso = true end
+        end
+        out.showsMissingIso = noIso
+        local rich = {
+            id = 'rich', name = 'Rich Film', manufacturer = 'Example', type = 'color_negative',
+            profiles = { { id = 'rich', variant = 'base' } }, iso = 400, process = 'C-41',
+            description = 'A soft film.', characteristics = { 'Fine grain', 'Low contrast' },
+            recommended_use = 'Portraits.',
+        }
+        local richView = E.detailView(factory, props, { film = rich })
+        out.rich = {
+            description = hasStatic(richView, 'Film description'),
+            characteristics = hasStatic(richView, 'Film characteristics'),
+            use = hasStatic(richView, 'Recommended use'),
+            descriptionText = hasStatic(richView, 'A soft film.'),
+            useText = hasStatic(richView, 'Portraits.'),
+            metadata = hasStatic(richView, 'Example · Color negative · ISO 400 · C-41'),
+            standard = hasStatic(richView, 'Standard'),
+        }
+        return J.encode(out)
+    """))
+    assert data["items"] == [
+        {"title": "Standard", "value": "kodak_portra_800"},
+        {"title": "Push 1", "value": "kodak_portra_800_push1"},
+        {"title": "Push 2", "value": "kodak_portra_800_push2"},
+    ]
+    assert data["popupValue"] == "profile"
+    assert data["bindToProps"] is True
+    assert not data["emptyDescription"]
+    assert not data["emptyCharacteristics"]
+    assert not data["emptyUse"]
+    assert not data["showsMissingIso"]
+    assert data["rich"]["description"]
+    assert data["rich"]["characteristics"]
+    assert data["rich"]["use"]
+    assert data["rich"]["descriptionText"] and data["rich"]["useText"]
+    assert data["rich"]["metadata"]
+    assert data["rich"]["standard"]
+
+
+def test_film_explorer_applies_search_opens_details_and_preserves_query(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local LrDialogs = import 'LrDialogs'
+        local E = require 'FilmExplorer'
+        local calls = {}
+        local pendingResult
+        LrDialogs.stopModalWithResult = function(_, result) pendingResult = result end
+        LrDialogs.message = function() end
+        LrDialogs.presentModalDialog = function(args)
+            pendingResult = nil
+            local index = #calls + 1
+            local popup
+            walkNodes(args.contents, function(n)
+                if n.kind == 'popup_menu' and n.args.value and n.args.value.key == 'profile' then
+                    popup = n
+                end
+            end)
+            local rec = {
+                kind = popup and 'detail' or 'catalog',
+                title = args.title,
+                actionVerb = args.actionVerb,
+                cancelVerb = args.cancelVerb,
+                cards = countNodes(args.contents, 'group_box'),
+                countQuery = hasStatic(args.contents, '1 of 35 films for "portra 800"'),
+                searchValue = latestProps and latestProps.search,
+                buttons = {},
+            }
+            walkNodes(args.contents, function(n)
+                if n.kind == 'push_button' then rec.buttons[#rec.buttons + 1] = n.args.title end
+            end)
+            if popup then
+                rec.variants = {}
+                for _, item in ipairs(popup.args.items) do
+                    rec.variants[#rec.variants + 1] = item.value
+                end
+            end
+            calls[index] = rec
+            if index == 1 then
+                latestProps.search = 'portra 800'
+                findButton(args.contents, 'Search').args.action()
+            elseif index == 2 then
+                findButton(args.contents, 'Details').args.action()
+            elseif index == 3 or index == 4 then
+                pendingResult = 'ok'
+            end
+            rec.result = pendingResult
+            return pendingResult
+        end
+        E.run()
+        return J.encode({ calls = calls })
+    """))
+    calls = data["calls"]
+    assert len(calls) == 4
+    first, results, detail, back = calls
+    assert first["kind"] == "catalog" and first["cards"] == 35
+    assert first["buttons"].count("Details") == 35
+    assert first["buttons"].count("Search") == 1 and first["buttons"].count("Clear") == 1
+    assert first["actionVerb"] == "Close"
+    assert first["result"] == "other"
+    assert results["kind"] == "catalog" and results["cards"] == 1
+    assert results["searchValue"] == "portra 800"
+    assert results["countQuery"] is True
+    assert results["result"] == "other"
+    assert detail["kind"] == "detail"
+    assert detail["actionVerb"] == "Back"
+    assert detail["cancelVerb"] == "Close"
+    assert detail["variants"] == [
+        "kodak_portra_800", "kodak_portra_800_push1", "kodak_portra_800_push2"]
+    assert detail["result"] == "ok"
+    assert back["kind"] == "catalog" and back["cards"] == 1
+    assert back["searchValue"] == "portra 800"
+    assert back["countQuery"] is True
+    assert back["result"] == "ok"
+
+
+def test_film_explorer_menu_is_library_only(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    info = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local plugin = loadfile(__INFO__)()
+        local function has(items)
+            for _, item in ipairs(items or {}) do
+                if item.title == 'spektrafilm: Film Explorer'
+                        and item.file == 'MenuFilmExplorer.lua' then return true end
+            end
+            return false
+        end
+        return J.encode({
+            library = has(plugin.LrLibraryMenuItems),
+            export = has(plugin.LrExportMenuItems),
+        })
+    """.replace("__INFO__", json.dumps(str(PLUGIN / "Info.lua")))))
+    assert info == {"library": True, "export": False}
+    wired = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local captured, called
+        package.loaded['FilmExplorer'] = {
+            run = function(opts) captured = opts end,
+        }
+        package.loaded['RenderTask'] = {
+            tryFilm = function(profileId) called = profileId end,
+        }
+        local chunk = assert(loadfile(__MENU__))
+        chunk()
+        captured.onTry('kodak_portra_800_push2')
+        return J.encode({ hasTry = type(captured.onTry) == 'function', called = called })
+    """.replace("__MENU__", json.dumps(str(PLUGIN / "MenuFilmExplorer.lua")))))
+    assert wired == {"hasTry": True, "called": "kodak_portra_800_push2"}
+
+
+# Rendered photos manager -------------------------------------------------------
+
+
+def test_render_history_engine_status_and_recipe_fallback(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local H = require 'RenderHistory'
+        local J = require 'JSON'
+        local cur = { commit = '5D14AF4E3B16B1FE282126943F03AC1D74D81C19', version = '0.3.4' }
+        local function st(recipe, err, engine)
+            return H.status(recipe, err, engine or cur)
+        end
+        local function base()
+            return { version = 1,
+                engine_info = { commit = '5d14af4e3b16b1fe282126943f03ac1d74d81c19',
+                                version = '0.3.4' },
+                created = '2025-01-01 10:00:00',
+                settings = { film = 'kodak_portra_400' } }
+        end
+        local current = base()
+        local older = base()
+        older.engine_info = { commit = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', version = '0.3.0' }
+        local prefix = base()
+        prefix.engine_info = { commit = '5d14af4', version = '0.3.4' }
+        local legacy = base()
+        legacy.engine_info = nil
+        legacy.engine = '5d14af4e3b16b1fe282126943f03ac1d74d81c19'
+        local byVersion = base()
+        byVersion.engine_info = { version = '0.3.4' }
+        local oldVersion = base()
+        oldVersion.engine_info = { version = '0.3.0' }
+        local oldRecipe = base()
+        oldRecipe.version = 0
+        local names = { kodak_portra_400 = 'Kodak Portra 400' }
+        local entry = H.describe { id = 'p1', path = '/photos/a.tif', recipe = older,
+            currentEngine = cur, filmNames = names }
+        local fallback = H.describe { id = 'p2', path = '/photos/b.tif', film = 'kodak_portra_400',
+            recipeErr = 'no recipe file',
+            fallbackSettings = { film = 'kodak_portra_400', values = { ['print.exposure'] = 1.1 } },
+            currentEngine = cur, filmNames = names }
+        local blocked = H.describe { id = 'p3',
+            recipeErr = 'recipe was created by a newer plugin version',
+            fallbackSettings = { film = 'x' }, currentEngine = cur }
+        return J.encode({
+            current = st(current),
+            older = st(older),
+            prefix = st(prefix),
+            legacy = st(legacy),
+            byVersion = st(byVersion),
+            oldVersion = st(oldVersion),
+            oldRecipe = st(oldRecipe),
+            missing = st(nil, 'no recipe file'),
+            invalid = st(nil, 'invalid recipe JSON: boom'),
+            newer = st(nil, 'recipe was created by a newer plugin version'),
+            unknown = H.status(current, nil, nil),
+            label = H.engineLabel({ commit = '5d14af4e3b16', version = '0.3.4' }),
+            labelUnknown = H.engineLabel(nil),
+            sameCase = H.sameEngine({ commit = '5D14AF4E3B16B1FE' }, { commit = '5d14af4e3b16b1fe' }),
+            entry = { status = entry.status, film = entry.film, name = entry.filmName,
+                      engine = entry.engineLabel, can = entry.canRerender },
+            fallback = { status = fallback.status, can = fallback.canRerender,
+                         exposure = fallback.settings and fallback.settings.values['print.exposure'] },
+            blocked = { status = blocked.status, can = blocked.canRerender },
+        })
+    """))
+    assert data["current"] == "current"
+    assert data["older"] == "outdated"
+    assert data["prefix"] == "current"
+    assert data["legacy"] == "current"
+    assert data["byVersion"] == "current"
+    assert data["oldVersion"] == "outdated"
+    assert data["oldRecipe"] == "outdated"
+    assert data["missing"] == "missing"
+    assert data["invalid"] == "invalid"
+    assert data["newer"] == "newer"
+    assert data["unknown"] == "unknown"
+    assert data["label"] == "0.3.4 · 5d14af4"
+    assert data["labelUnknown"] == "unknown"
+    assert data["sameCase"] is True
+    assert data["entry"] == {
+        "status": "outdated", "film": "kodak_portra_400", "name": "Kodak Portra 400",
+        "engine": "0.3.0 · aaaaaaa", "can": True,
+    }
+    assert data["fallback"] == {"status": "missing", "can": True, "exposure": 1.1}
+    assert data["blocked"] == {"status": "newer", "can": False}
+
+
+def test_render_history_sorts_filters_and_counts(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local H = require 'RenderHistory'
+        local J = require 'JSON'
+        local function make(id, status, created, can)
+            return { id = id, status = status, created = created,
+                     canRerender = can ~= false, filmName = 'Film ' .. id,
+                     photo = {}, settings = { film = 'f' } }
+        end
+        local entries = {
+            make('current-old', 'current', '2025-01-01 10:00:00'),
+            make('current-new', 'current', '2025-03-01 10:00:00'),
+            make('outdated-new', 'outdated', '2025-04-01 10:00:00'),
+            make('outdated-old', 'outdated', '2025-02-01 10:00:00'),
+            make('missing', 'missing', '2025-05-01 10:00:00', false),
+            make('unknown', 'unknown', '2025-06-01 10:00:00'),
+            make('newer', 'newer', '2025-07-01 10:00:00', false),
+        }
+        local function ids(list)
+            local out = {}
+            for i, entry in ipairs(list) do out[i] = entry.id end
+            return out
+        end
+        return J.encode({
+            all = ids(H.filter(entries, 'all')),
+            attention = ids(H.filter(entries, 'attention')),
+            current = ids(H.filter(entries, 'current')),
+            counts = H.counts(entries),
+        })
+    """))
+    assert data["all"] == [
+        "outdated-new", "outdated-old", "missing", "newer", "unknown",
+        "current-new", "current-old"]
+    assert data["attention"] == [
+        "outdated-new", "outdated-old", "missing", "newer", "unknown"]
+    assert data["current"] == ["current-new", "current-old"]
+    assert data["counts"] == {
+        "total": 7, "current": 2, "outdated": 2, "unusable": 2, "unknown": 1}
+
+
+def test_render_history_view_selects_outdated_and_requests_rerender(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local H = require 'RenderHistory'
+        local J = require 'JSON'
+        local LrDialogs = import 'LrDialogs'
+        local notices = {}
+        LrDialogs.message = function(title, body) notices[#notices + 1] = tostring(body) end
+        local function entry(id, status, created, can, film)
+            return { id = id, status = status, created = created,
+                     film = film or ('film_' .. id), filmName = film or ('Film ' .. id),
+                     path = '/out/' .. id .. '.tif', canRerender = can,
+                     engineLabel = status == 'current' and '0.3.4 · 5d14af4' or '0.3.0 · aaaaaaa' }
+        end
+        local entries = {
+            entry('current-1', 'current', '2025-01-01 10:00:00', true, 'Kodak Portra 400'),
+            entry('outdated-1', 'outdated', '2025-02-01 10:00:00', true, 'Kodak Gold 200'),
+            entry('missing-1', 'missing', '2025-03-01 10:00:00', true, 'Fujifilm C200'),
+            entry('newer-1', 'newer', '2025-04-01 10:00:00', false, 'Future Film'),
+        }
+        local all = H.sort(entries)
+        local props = { filter = 'all' }
+        local actions = {}
+        local view = H.view(factory, props, {
+            entries = all, all = all, currentEngineLabel = '0.3.4 · 5d14af4',
+            onAction = function(action) actions[#actions + 1] = action end,
+        })
+        local out = {
+            checkboxes = countNodes(view, 'checkbox'),
+            hasTitle = hasStatic(view, 'Rendered photos'),
+            hasEngine = hasStatic(view, 'Current engine: 0.3.4 · 5d14af4'),
+            hasSummary = hasStatic(view,
+                '4 rendered photos · 1 outdated · 2 without a usable recipe'),
+            hasPopup = findNode(view, 'popup_menu') ~= nil,
+            boundToProps = view.args.bind_to_object == props,
+            defaultFilter = props.filter,
+            buttons = {},
+        }
+        walkNodes(view, function(node)
+            if node.kind == 'push_button' then out.buttons[#out.buttons + 1] = node.args.title end
+        end)
+        local popup = findNode(view, 'popup_menu')
+        out.filterValues = {}
+        for i, item in ipairs(popup.args.items) do out.filterValues[i] = item.value end
+        findButton(view, 'Re-render selected...').args.action()
+        out.emptySelectionNotice = #notices
+        out.emptySelectionText = notices[1] or ''
+        out.afterEmptyRerender = #actions
+        findButton(view, 'Select outdated').args.action()
+        out.afterSelectOutdated = {
+            outdated = props['sel_outdated-1'] == true,
+            missing = props['sel_missing-1'] == true,
+            current = props['sel_current-1'] == true,
+            newer = props['sel_newer-1'] == true,
+        }
+        props['sel_current-1'] = true
+        findButton(view, 'Re-render selected...').args.action()
+        findButton(view, 'Clear selection').args.action()
+        out.afterClear = {
+            outdated = props['sel_outdated-1'] == true,
+            current = props['sel_current-1'] == true,
+        }
+        props.filter = 'attention'
+        findButton(view, 'Apply filter').args.action()
+        local empty = H.view(factory, { filter = 'attention' }, {
+            entries = {}, all = all, currentEngineLabel = '0.3.4 · 5d14af4',
+            onAction = function(action) actions[#actions + 1] = action end,
+        })
+        out.noFilterMessage = hasStatic(empty, 'No rendered photos match this filter.')
+        out.showAll = findButton(empty, 'Show all') ~= nil
+        findButton(empty, 'Show all').args.action()
+        local noRenders = H.view(factory, { filter = 'all' }, {
+            entries = {}, all = {}, currentEngineLabel = '0.3.4 · 5d14af4',
+            onAction = function() end,
+        })
+        out.emptyMessage = hasStatic(noRenders, 'No rendered photos were found in this catalog.')
+        out.emptyShowAll = findButton(noRenders, 'Show all') ~= nil
+        out.actions = actions
+        return J.encode(out)
+    """))
+    assert data["checkboxes"] == 3  # the newer-plugin row has no checkbox
+    assert data["hasTitle"] and data["hasEngine"] and data["hasSummary"]
+    assert data["hasPopup"] and data["filterValues"] == ["all", "attention", "current"]
+    assert data["boundToProps"] is True
+    assert data["defaultFilter"] == "all"
+    for title in ("Apply filter", "Select outdated", "Clear selection", "Re-render selected..."):
+        assert title in data["buttons"], title
+    assert data["afterSelectOutdated"] == {
+        "outdated": True, "missing": True, "current": False, "newer": False}
+    assert data["afterClear"] == {"outdated": False, "current": False}
+    assert data["emptySelectionNotice"] == 1
+    assert data["emptySelectionText"] == "Select at least one photo to re-render."
+    assert data["afterEmptyRerender"] == 0
+    assert data["noFilterMessage"] and data["showAll"]
+    assert data["emptyMessage"] and not data["emptyShowAll"]
+    assert data["actions"] == [
+        {"type": "rerender", "selected": ["outdated-1", "missing-1", "current-1"]},
+        {"type": "filter", "mode": "attention", "selected": []},
+        {"type": "filter", "mode": "all", "selected": []},
+    ]
+
+
+def test_render_history_keeps_selection_across_filter_and_dispatches(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        import('LrTasks').pcall = pcall
+        local J = require 'JSON'
+        local H = require 'RenderHistory'
+        local LrDialogs = import 'LrDialogs'
+        local LrApplication = import 'LrApplication'
+        local entries = {
+            { id = 'old', status = 'outdated', created = '2025-01-01 10:00:00',
+              film = 'film_old', filmName = 'Old Film', path = '/out/old.tif',
+              canRerender = true, settings = { film = 'film_old' }, engineLabel = '0.3.0 · aaaaaaa' },
+            { id = 'cur', status = 'current', created = '2025-02-01 10:00:00',
+              film = 'film_cur', filmName = 'Current Film', path = '/out/cur.tif',
+              canRerender = true, settings = { film = 'film_cur' }, engineLabel = '0.3.4 · 5d14af4' },
+        }
+        H.currentEngine = function() return { commit = '5d14af4e3b16', version = '0.3.4' } end
+        H.scan = function() return entries end
+        LrApplication.activeCatalog = function()
+            return { getAllPhotos = function() return {} end }
+        end
+        local rerendered
+        package.loaded['RenderTask'] = {
+            rerenderFromRecipes = function(list) rerendered = list end,
+        }
+        local calls = {}
+        local pendingResult
+        LrDialogs.stopModalWithResult = function(_, result) pendingResult = result end
+        LrDialogs.message = function() end
+        LrDialogs.presentModalDialog = function(args)
+            pendingResult = nil
+            local rec = {
+                title = args.title,
+                actionVerb = args.actionVerb,
+                checkboxes = countNodes(args.contents, 'checkbox'),
+                preselected = latestProps['sel_old'] == true,
+            }
+            local index = #calls + 1
+            calls[index] = rec
+            if index == 1 then
+                findButton(args.contents, 'Select outdated').args.action()
+                latestProps.filter = 'attention'
+                findButton(args.contents, 'Apply filter').args.action()
+            else
+                findButton(args.contents, 'Re-render selected...').args.action()
+            end
+            rec.result = pendingResult
+            return pendingResult
+        end
+        H.run()
+        local ids = {}
+        for i, entry in ipairs(rerendered or {}) do ids[i] = entry.id end
+        return J.encode({ calls = calls, rerendered = ids })
+    """))
+    assert len(data["calls"]) == 2
+    first, second = data["calls"]
+    assert first["title"] == "spektrafilm – Rendered photos"
+    assert first["actionVerb"] == "Close"
+    assert first["checkboxes"] == 2 and first["preselected"] is False
+    assert first["result"] == "other"
+    assert second["checkboxes"] == 1 and second["preselected"] is True
+    assert second["result"] == "other"
+    assert data["rerendered"] == ["old"]
+
+
+def test_render_task_rerender_plan_groups_by_look_and_finds_sources(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        import('LrTasks').pcall = pcall
+        local J = require 'JSON'
+        local T = require 'RenderTask'
+        local source1 = { name = 'src1' }
+        local source2 = { name = 'src2' }
+        local catalog = {}
+        function catalog:findPhotoByUuid(uuid)
+            if uuid == 'u1' then return source1 end
+            if uuid == 'u2' then return source2 end
+            return nil
+        end
+        function catalog:findPhotoByPath(path)
+            if path == '/src/raw3.CR3' then return source2 end
+            return nil
+        end
+        local function rendered(id, path)
+            return { id = id, path = path, getRawMetadata = function(self, key)
+                if key == 'path' then return self.path end
+                return nil
+            end }
+        end
+        local function entry(id, film, recipe, settings)
+            return { photo = rendered(id, '/out/' .. id .. '.tif'), path = '/out/' .. id .. '.tif',
+                     film = film, filmName = film, recipe = recipe, settings = settings }
+        end
+        local a = entry('a', 'portra', { source = { uuid = 'u1' } },
+            { film = 'portra', values = { x = 1 }, inputMode = 'raw' })
+        local b = entry('b', 'portra', { source = { uuid = 'u2' } },
+            { film = 'portra', values = { x = 1 }, inputMode = 'raw' })
+        local c = entry('c', 'gold', { source = { path = '/src/raw3.CR3' } },
+            { film = 'gold', values = {}, inputMode = 'raw' })
+        local missing = entry('d', 'lost', { source = { uuid = 'nope' } },
+            { film = 'lost', values = {} })
+        local nosettings = entry('e', 'x', { source = { uuid = 'u1' } }, nil)
+        local base = { outputMode = 'original', exportJpeg = false, inputMode = 'tiff',
+                       film = 'decoy', rerenderReplace = false, renderProfile = 'speed' }
+        local groups, skipped = T.rerenderPlan({ a, b, c, missing, nosettings }, catalog, base)
+        local out = { groups = {} }
+        for _, group in ipairs(groups) do
+            local rec = { settings = {}, items = {} }
+            local s = group.settings
+            rec.settings = { film = s.film, inputMode = s.inputMode, x = s.values.x,
+                             replace = s.rerenderReplace, output = s.outputMode,
+                             folder = s.outputCustomFolder, export = s.exportJpeg,
+                             profile = s.renderProfile }
+            for _, item in ipairs(group.items) do
+                rec.items[#rec.items + 1] = { source = item.photo.name, stack = item.stackWith.name,
+                    previous = item.previous.id, path = item.previousPath,
+                    film = item.previousFilm }
+            end
+            out.groups[#out.groups + 1] = rec
+        end
+        out.skipped = {}
+        for _, s in ipairs(skipped) do
+            out.skipped[#out.skipped + 1] = { id = s.entry.photo.id, reason = s.reason }
+        end
+        return J.encode(out)
+    """))
+    assert len(data["groups"]) == 2
+    portra, gold = data["groups"]
+    assert portra["settings"] == {
+        "film": "portra", "inputMode": "raw", "x": 1, "replace": True,
+        "output": "custom", "folder": "/out", "export": False, "profile": "speed"}
+    assert portra["items"] == [
+        {"source": "src1", "stack": "src1", "previous": "a", "path": "/out/a.tif", "film": "portra"},
+        {"source": "src2", "stack": "src2", "previous": "b", "path": "/out/b.tif", "film": "portra"},
+    ]
+    assert gold["settings"] == {
+        "film": "gold", "inputMode": "raw", "replace": True,
+        "output": "custom", "folder": "/out", "export": False, "profile": "speed"}
+    assert gold["items"] == [
+        {"source": "src2", "stack": "src2", "previous": "c", "path": "/out/c.tif", "film": "gold"}]
+    assert data["skipped"] == [
+        {"id": "d", "reason": "source missing"}, {"id": "e", "reason": "no settings"}]
+
+
+def test_render_history_scans_recipes_and_uses_catalog_metadata_fallback(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "a_sf_kodak_portra_400.tif").write_text("fake tiff", encoding="utf-8")
+    (out / "b.tif").write_text("fake tiff", encoding="utf-8")
+    commit = "5d14af4e3b16b1fe282126943f03ac1d74d81c19"
+    recipe = {
+        "format": "spektrafilm-lr-recipe", "version": 1,
+        "created": "2025-05-01 12:00:00", "plugin": "0.4.0",
+        "engine": commit, "engine_info": {"version": "0.3.4", "commit": commit},
+        "bridge": "0.4.0",
+        "source": {"uuid": "uuid-source", "path": "/photos/source.CR3"},
+        "settings": {"film": "kodak_portra_400", "print": "", "advanced": "", "values": {}},
+    }
+    (out / "a_sf_kodak_portra_400.sfrecipe.json").write_text(
+        json.dumps(recipe), encoding="utf-8")
+    data = json.loads(lua.execute("""
+        import('LrTasks').pcall = pcall
+        local H = require 'RenderHistory'
+        local J = require 'JSON'
+        local function photo(id, path, film, params, virtual)
+            local p = { localIdentifier = id, props = { sfFilm = film, sfParams = params } }
+            function p:getRawMetadata(key)
+                if key == 'path' then return path end
+                if key == 'isVirtualCopy' then return virtual == true end
+                return nil
+            end
+            function p:getPropertyForPlugin(plugin, key) return self.props[key] end
+            return p
+        end
+        local out = __OUT__
+        local current = photo('current', out .. '/a_sf_kodak_portra_400.tif', 'kodak_portra_400')
+        local fallback = photo('fallback', out .. '/b.tif', 'kodak_tri_x_400',
+            J.encode({ film = 'kodak_tri_x_400', values = {} }))
+        local copy = photo('copy', out .. '/a_sf_kodak_portra_400.tif', 'kodak_portra_400',
+            nil, true)
+        local unrelated = photo('other', '/photos/other.jpg', nil, nil)
+        local entries = H.scan({ current, fallback, copy, unrelated }, {
+            currentEngine = { commit = __COMMIT__ },
+            filmNames = { kodak_portra_400 = 'Kodak Portra 400' },
+        })
+        local result = {}
+        for i, entry in ipairs(entries) do
+            result[i] = { id = entry.id, status = entry.status, film = entry.film,
+                name = entry.filmName, path = entry.path, created = entry.created,
+                can = entry.canRerender, engine = entry.engineLabel }
+        end
+        return J.encode(result)
+    """.replace("__OUT__", json.dumps(str(out))).replace("__COMMIT__", json.dumps(commit))))
+    assert len(data) == 2
+    current, fallback = data
+    assert current == {
+        "id": "current", "status": "current", "film": "kodak_portra_400",
+        "name": "Kodak Portra 400", "path": str(out / "a_sf_kodak_portra_400.tif"),
+        "created": "2025-05-01 12:00:00", "can": True, "engine": "0.3.4 · 5d14af4",
+    }
+    assert fallback["id"] == "fallback"
+    assert fallback["status"] == "missing"
+    assert fallback["film"] == "kodak_tri_x_400" and fallback["can"] is True
+    assert fallback["engine"] == ""
+
+
+def test_render_history_menu_is_library_only(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    info = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local plugin = loadfile(__INFO__)()
+        local function has(items)
+            for _, item in ipairs(items or {}) do
+                if item.title == 'spektrafilm: Rendered photos...'
+                        and item.file == 'MenuRenderHistory.lua' then return true end
+            end
+            return false
+        end
+        return J.encode({
+            library = has(plugin.LrLibraryMenuItems),
+            export = has(plugin.LrExportMenuItems),
+        })
+    """.replace("__INFO__", json.dumps(str(PLUGIN / "Info.lua")))))
+    assert info == {"library": True, "export": False}
+    assert (PLUGIN / "MenuRenderHistory.lua").read_text(encoding="utf-8").strip() == \
+        "require('RenderHistory').run()"
+
+
+def test_render_history_rerenders_a_render_in_place_from_its_recipe(tmp_path):
+    """The manager replaces the selected TIFF without adding a new catalog photo."""
+    lua, prefs = make_runtime(tmp_path)
+    photos = tmp_path / "photos"
+    out = tmp_path / "out"
+    photos.mkdir()
+    out.mkdir()
+    source = photos / "IMG_0001.CR3"
+    source.write_bytes(b"fake raw")
+    output = out / "IMG_0001_sf_kodak_portra_400.tif"
+    output.write_text("old render", encoding="utf-8")
+    recipe = {
+        "format": "spektrafilm-lr-recipe", "version": 1,
+        "created": "2025-01-01 10:00:00", "plugin": "0.4.0",
+        "engine": "old-engine-commit",
+        "engine_info": {"version": "0.3.0", "commit": "old-engine-commit"},
+        "bridge": "0.4.0",
+        "source": {"uuid": "uuid-source-1", "path": str(source)},
+        "settings": {
+            "film": "kodak_portra_400", "print": "", "inputMode": "raw",
+            "inputTransform": "adobe_inverse", "autoExposure": "auto",
+            "outputColorSpace": "ProPhoto RGB", "scale": 1, "stack": True,
+            "rawWhiteBalance": "as_shot", "rawLensCorrection": False,
+            "advanced": "", "values": {},
+        },
+    }
+    (out / "IMG_0001_sf_kodak_portra_400.sfrecipe.json").write_text(
+        json.dumps(recipe), encoding="utf-8")
+    prefs.lastSettings = json.dumps({
+        "values": {}, "film": "kodak_gold_200", "inputMode": "tiff",
+        "outputMode": "original", "outputSubfolder": "spektrafilm",
+        "outputCustomFolder": "", "exportJpeg": False, "renderProfile": "speed",
+        "rerenderReplace": False, "stack": True,
+    })
+    script = """
+        local J = require 'JSON'
+        local baseImport = import
+        local LrTasks = baseImport 'LrTasks'
+        LrTasks.pcall = pcall
+        local Runtime = require 'Runtime'
+        local Welcome = require 'Welcome'
+        local Recipe = require 'Recipe'
+
+        local addedPhotos = {}
+        local function photo(fields, props)
+            local p = { props = props or {}, keywords = {} }
+            function p:getRawMetadata(key) return fields[key] end
+            function p:getPropertyForPlugin(plugin, key) return self.props[key] end
+            function p:setPropertyForPlugin(plugin, key, value) self.props[key] = value end
+            function p:addKeyword(keyword) self.keywords[#self.keywords + 1] = keyword.name end
+            return p
+        end
+        local source = photo({ fileFormat = 'RAW', path = __SOURCE__, uuid = 'uuid-source-1' })
+        local previous = photo({ fileFormat = 'TIFF', path = __OUTPUT__ })
+        local catalog = {}
+        function catalog:findPhotoByUuid(uuid)
+            if uuid == 'uuid-source-1' then return source end
+        end
+        function catalog:findPhotoByPath(path)
+            if path == __SOURCE__ then return source end
+        end
+        function catalog:addPhoto(path)
+            addedPhotos[#addedPhotos + 1] = path
+            return photo({ fileFormat = 'TIFF', path = path })
+        end
+        function catalog:withWriteAccessDo(name, fn) fn(); return 'ok' end
+        function catalog:createKeyword(name) return { name = name } end
+        function catalog:setSelectedPhotos() end
+
+        local log = { confirms = 0, messages = {}, bezels = 0 }
+        local dialogs = {
+            confirm = function(title, body)
+                log.confirms = log.confirms + 1
+                log.confirmBody = tostring(body)
+                return 'ok'
+            end,
+            message = function(title, body) log.messages[#log.messages + 1] = tostring(body) end,
+            attachErrorDialogToFunctionContext = function() end,
+            showBezel = function() log.bezels = log.bezels + 1 end,
+        }
+        local progress = { setCaption = function() end, setPortionComplete = function() end,
+            done = function() end, isCanceled = function() return false end }
+        local overrides = {
+            LrDialogs = dialogs,
+            LrApplication = { activeCatalog = function() return catalog end },
+            LrFunctionContext = { callWithContext = function(name, fn)
+                return fn({ addCleanupHandler = function() end }) end },
+            LrProgressScope = setmetatable({}, { __call = function() return progress end }),
+        }
+        import = function(name)
+            if overrides[name] ~= nil then return overrides[name] end
+            return baseImport(name)
+        end
+        Welcome.maybeShow = function() return true end
+        Runtime.isReady = function() return true end
+        Runtime.profiles = function()
+            return { films = { { id = 'kodak_portra_400', name = 'Kodak Portra 400' } }, prints = {} }
+        end
+        Runtime.runBridgeWithProgress = function(args, files)
+            local jobs = Runtime.readJson(args[3])
+            for _, job in ipairs(jobs.jobs) do Runtime.writeFile(job.output, 'new render') end
+            Runtime.writeJson(files.result, {
+                status = 'done',
+                engine = { version = '0.3.4', commit = 'new-engine-commit',
+                           compute = { backend = 'cpu' } },
+                bridge = '0.4.0',
+                results = { { id = '1', ok = true, compute = 'cpu' } },
+            })
+            return 0, ''
+        end
+
+        local recipe = Recipe.read(__OUTPUT__)
+        require('RenderTask').rerenderFromRecipes({
+            { photo = previous, path = __OUTPUT__, film = 'kodak_portra_400',
+              filmName = 'Kodak Portra 400', settings = recipe.settings, recipe = recipe },
+        })
+        local updated = Recipe.read(__OUTPUT__)
+        return J.encode({
+            added = #addedPhotos,
+            confirms = log.confirms,
+            confirmBody = log.confirmBody or '',
+            messages = log.messages,
+            bezels = log.bezels,
+            film = previous.props.sfFilm,
+            sourceUuid = previous.props.sfSource,
+            params = previous.props.sfParams or '',
+            keywords = previous.keywords,
+            engine = updated and updated.engine,
+            version = updated and updated.engine_info and updated.engine_info.version,
+            recipeSource = updated and updated.source.uuid,
+            recipeVersion = updated and updated.version,
+        })
+    """.replace("__OUTPUT__", json.dumps(str(output))).replace(
+        "__SOURCE__", json.dumps(str(source)))
+    data = json.loads(lua.execute(script))
+    assert data["added"] == 0
+    assert data["confirms"] == 1
+    assert "replaced in place" in data["confirmBody"]
+    assert data["messages"] == [] and data["bezels"] == 1
+    assert data["film"] == "kodak_portra_400"
+    assert data["sourceUuid"] == "uuid-source-1"
+    assert json.loads(data["params"])["film"] == "kodak_portra_400"
+    assert data["keywords"] == ["Kodak Portra 400"]
+    assert data["engine"] == "new-engine-commit"
+    assert data["version"] == "0.3.4"
+    assert data["recipeSource"] == "uuid-source-1"
+    assert data["recipeVersion"] == 1
+    assert output.read_text(encoding="utf-8") == "new render"
+    assert sorted(p.name for p in out.iterdir()) == [
+        "IMG_0001_sf_kodak_portra_400.sfrecipe.json",
+        "IMG_0001_sf_kodak_portra_400.tif",
+    ]
+
+
+# Film Explorer categories, filters, favorites and Try -------------------------
+
+
+def test_film_catalog_categories_filters_and_combined_results(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local C = require 'FilmCatalog'
+        local J = require 'JSON'
+        local catalog = C.load(_PLUGIN.path .. '/film-catalog.json')
+        local favorites = {
+            kodak_portra_400 = true,
+            ilford_hp5_plus = true,
+            future_film = true,
+        }
+        local function ids(films)
+            local out = {}
+            for _, film in ipairs(films) do out[#out + 1] = film.id end
+            return out
+        end
+        local all = C.results(catalog, { favorites = favorites })
+        local cinema = C.results(catalog, { category = 'cinema', favorites = favorites })
+        local filtered = C.results(catalog, {
+            manufacturer = 'Kodak', type = 'color_negative', favorites = favorites,
+        })
+        local searched = C.results(catalog, { query = 'portra', favorites = favorites })
+        local combined = C.results(catalog, {
+            query = 'portra', category = 'color_negative',
+            manufacturer = 'Kodak', favorites = favorites,
+        })
+        local favoriteResults = C.results(catalog, {
+            category = 'favorites', favorites = favorites,
+        })
+        local favoriteFiltered = C.results(catalog, {
+            manufacturer = 'Kodak', favorites = favorites,
+        })
+        local cinemaBw = C.results(catalog, {
+            category = 'cinema', type = 'bw', favorites = favorites,
+        })
+        local labels = {}
+        for _, category in ipairs(catalog.categories) do labels[category.id] = category.labels.en end
+        return J.encode({
+            total = all.total,
+            counts = all.counts,
+            cinemaCount = #cinema.films,
+            cinemaIds = ids(cinema.films),
+            cinemaBw = ids(cinemaBw.films),
+            filteredCount = #filtered.films,
+            filteredFavorites = filtered.counts.favorites,
+            searchedCount = #searched.films,
+            combinedIds = ids(combined.films),
+            favoriteIds = ids(favoriteResults.films),
+            favoriteCount = #favoriteResults.films,
+            favoriteFiltered = favoriteFiltered.counts.favorites,
+            fallback = C.results(catalog, { category = 'missing-category' }).category.id,
+            labels = labels,
+        })
+    """))
+    assert data["total"] == 35
+    assert data["counts"] == {
+        "all": 35, "color_negative": 14, "slide": 4, "bw": 17, "cinema": 6, "favorites": 2,
+    }
+    assert data["cinemaCount"] == 6
+    assert data["cinemaIds"] == [
+        "kodak_double_x_5222", "kodak_verita_200d", "kodak_vision3_200t",
+        "kodak_vision3_250d", "kodak_vision3_500t", "kodak_vision3_50d",
+    ]
+    assert data["cinemaBw"] == ["kodak_double_x_5222"]
+    assert data["filteredCount"] == 11
+    assert data["filteredFavorites"] == 1
+    assert data["searchedCount"] == 3
+    assert data["combinedIds"] == ["kodak_portra_160", "kodak_portra_400", "kodak_portra_800"]
+    assert data["favoriteIds"] == ["ilford_hp5_plus", "kodak_portra_400"]
+    assert data["favoriteCount"] == 2
+    assert data["favoriteFiltered"] == 1
+    assert data["fallback"] == "all"
+    assert data["labels"]["all"] == "All Films"
+    assert data["labels"]["cinema"] == "Cinema"
+    assert data["labels"]["favorites"] == "Favorites"
+
+
+def test_film_catalog_sorts_numeric_iso_and_missing_values_last(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local C = require 'FilmCatalog'
+        local J = require 'JSON'
+        local function film(id, name, manufacturer, kind, iso, tags)
+            local item = { id = id, name = name, type = kind, tags = tags,
+                profiles = { { id = id, variant = 'base' } } }
+            if manufacturer then item.manufacturer = manufacturer end
+            if iso then item.iso = iso end
+            return item
+        end
+        local catalog = C.decode(J.encode({
+            format = C.FORMAT, format_version = 1,
+            films = {
+                film('alpha', 'Alpha', 'Acme', 'bw', 100, { 'bw' }),
+                film('bravo', 'Bravo', 'Zed', 'color_negative', 400, { 'color_negative' }),
+                film('charlie', 'Charlie', 'Mid', 'color_negative', nil, { 'color_negative' }),
+                film('delta', 'Delta', 'Beta', 'slide', 100, { 'slide' }),
+                film('echo', 'Echo', nil, 'bw', '~200', { 'bw' }),
+            },
+        }))
+        local function ids(films)
+            local out = {}
+            for _, item in ipairs(films) do out[#out + 1] = item.id end
+            return out
+        end
+        local facets = C.facets(catalog)
+        local categoryIds = {}
+        for _, category in ipairs(catalog.categories) do categoryIds[#categoryIds + 1] = category.id end
+        return J.encode({
+            isoAsc = ids(C.sortFilms(catalog.films, 'iso_asc')),
+            isoDesc = ids(C.sortFilms(catalog.films, 'iso_desc')),
+            manufacturer = ids(C.sortFilms(catalog.films, 'manufacturer')),
+            nameDesc = ids(C.sortFilms(catalog.films, 'name_desc')),
+            unknownSort = ids(C.sortFilms(catalog.films, 'unexpected')),
+            makers = facets.manufacturers,
+            types = facets.types,
+            isos = facets.isos,
+            makerAndType = ids(C.results(catalog, { manufacturer = 'Acme', type = 'bw' }).films),
+            iso100 = ids(C.results(catalog, { iso = '100' }).films),
+            iso100Bw = ids(C.results(catalog, { iso = '100', type = 'bw' }).films),
+            categoryIds = categoryIds,
+        })
+    """))
+    assert data["isoAsc"] == ["alpha", "delta", "bravo", "charlie", "echo"]
+    assert data["isoDesc"] == ["bravo", "alpha", "delta", "charlie", "echo"]
+    assert data["manufacturer"] == ["alpha", "delta", "charlie", "bravo", "echo"]
+    assert data["nameDesc"] == ["echo", "delta", "charlie", "bravo", "alpha"]
+    assert data["unknownSort"] == ["alpha", "bravo", "charlie", "delta", "echo"]
+    assert data["makers"] == ["Acme", "Beta", "Mid", "Zed"]
+    assert data["types"] == ["bw", "color_negative", "slide"]
+    assert data["isos"] == ["100", "400", "~200"]
+    assert data["makerAndType"] == ["alpha"]
+    assert data["iso100"] == ["alpha", "delta"]
+    assert data["iso100Bw"] == ["alpha"]
+    # A catalog without category data still gets the two system categories.
+    assert data["categoryIds"] == ["all", "favorites"]
+
+
+def test_film_favorites_are_separate_atomic_and_keep_unknown_ids(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    first = json.loads(lua.execute("""
+        local F = require 'FilmFavorites'
+        local J = require 'JSON'
+        local Runtime = require 'Runtime'
+        local before, beforeErr = F.load()
+        local favorites, loadErr = F.load()
+        local added1 = F.toggle(favorites, 'kodak_portra_400')
+        local added2 = F.toggle(favorites, 'future_film')
+        local saved, saveErr = F.save(favorites)
+        local text = Runtime.readFile(F.path())
+        local reloaded, reloadErr = F.load()
+        return J.encode({
+            path = F.path(),
+            before = #(before.ids),
+            beforeErr = beforeErr or J.null,
+            loadErr = loadErr or J.null,
+            added1 = added1,
+            added2 = added2,
+            saved = saved == true,
+            saveErr = saveErr or J.null,
+            reloadErr = reloadErr or J.null,
+            stored = reloaded.ids,
+            text = text,
+        })
+    """))
+    assert first["path"].endswith("/appData/spektrafilm-lr/film-explorer-favorites.json")
+    assert "spektrafilm.lrplugin" not in first["path"]
+    assert first["before"] == 0
+    assert first["beforeErr"] is None and first["loadErr"] is None
+    assert first["added1"] is True and first["added2"] is True
+    assert first["saved"] is True and first["saveErr"] is None and first["reloadErr"] is None
+    assert first["stored"] == {"kodak_portra_400": True, "future_film": True}
+    stored = json.loads(first["text"])
+    assert stored == {
+        "format": "spektrafilm-lr-film-favorites",
+        "format_version": 1,
+        "film_ids": ["future_film", "kodak_portra_400"],
+    }
+
+    # A fresh Lua runtime represents a Lightroom restart. The file is shared.
+    second_lua, _ = make_runtime(tmp_path)
+    reloaded = json.loads(second_lua.execute("""
+        local F = require 'FilmFavorites'
+        local J = require 'JSON'
+        local favorites, err = F.load()
+        local removed = F.toggle(favorites, 'kodak_portra_400')
+        local saved = F.save(favorites)
+        return J.encode({
+            ids = favorites.ids, err = err or J.null,
+            removed = removed, known = F.isFavorite(favorites, 'future_film'),
+            unknownStillThere = F.isFavorite(favorites, 'future_film'),
+            saved = saved == true,
+        })
+    """))
+    assert reloaded == {
+        "ids": {"future_film": True}, "err": None, "removed": False,
+        "known": True, "unknownStillThere": True, "saved": True,
+    }
+    third_lua, _ = make_runtime(tmp_path)
+    final = json.loads(third_lua.execute("""
+        local F = require 'FilmFavorites'
+        local J = require 'JSON'
+        local favorites, err = F.load()
+        return J.encode({ ids = favorites.ids, err = err or J.null })
+    """))
+    assert final == {"ids": {"future_film": True}, "err": None}
+
+    # An invalid file is reported and left untouched; it is not silently treated
+    # as a valid empty list and then overwritten by the load.
+    path = Path(first["path"])
+    path.write_text('{"format": "wrong"}', encoding="utf-8")
+    lua3, _ = make_runtime(tmp_path)
+    invalid = json.loads(lua3.execute("""
+        local F = require 'FilmFavorites'
+        local J = require 'JSON'
+        local favorites, err = F.load()
+        local badJson = select(2, F.decode('{'))
+        return J.encode({
+            count = 0,
+            error = type(err) == 'string' and err ~= '',
+            badJson = type(badJson) == 'string' and badJson ~= '',
+            ids = favorites.ids,
+        })
+    """))
+    assert invalid["count"] == 0 and invalid["error"] and invalid["badJson"]
+    assert invalid["ids"] in ({}, [])
+    assert path.read_text(encoding="utf-8") == '{"format": "wrong"}'
+
+
+def test_film_explorer_catalog_exposes_data_driven_categories_filters_and_stars(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local C = require 'FilmCatalog'
+        local E = require 'FilmExplorer'
+        local J = require 'JSON'
+        local catalog = C.load(_PLUGIN.path .. '/film-catalog.json')
+        local favorites = {
+            kodak_portra_400 = true, ilford_hp5_plus = true, future_film = true,
+        }
+        local facets = C.facets(catalog)
+        local results = C.results(catalog, { favorites = favorites })
+        local props = {}
+        local actions = {}
+        local view = E.catalogView(factory, props, {
+            films = results.films, total = results.total, query = '',
+            categories = catalog.categories, counts = results.counts,
+            category = results.category, facets = facets, hasFilters = false,
+            favoriteIds = favorites, onAction = function(action) actions[#actions + 1] = action end,
+        })
+        local radios, popups = {}, {}
+        local details, filled, empty, thumbnails = 0, 0, 0, 0
+        walkNodes(view, function(n)
+            if n.kind == 'radio_button' then
+                radios[#radios + 1] = {
+                    title = n.args.title, checked = n.args.checked_value,
+                    value = n.args.value.key, width = n.args.width,
+                }
+            elseif n.kind == 'popup_menu' then
+                local items = {}
+                for _, item in ipairs(n.args.items or {}) do
+                    items[#items + 1] = { title = item.title, value = item.value }
+                end
+                local value = n.args.value
+                popups[#popups + 1] = {
+                    key = type(value) == 'table' and value.key or nil,
+                    items = items, enabled = n.args.enabled,
+                }
+            elseif n.kind == 'push_button' then
+                if n.args.title == 'Details' then details = details + 1 end
+                if n.args.title == '★' then filled = filled + 1 end
+                if n.args.title == '☆' then empty = empty + 1 end
+            elseif n.kind == 'picture' and type(n.args.value) == 'string'
+                    and n.args.value:find('/catalog-images/thumbs/', 1, true) then
+                thumbnails = thumbnails + 1
+            end
+        end)
+        local clear = findButton(view, 'Clear Filters')
+        local withoutFilters = clear.args.enabled
+        local viewWithFilters = E.catalogView(factory, props, {
+            films = results.films, total = results.total, query = '',
+            categories = catalog.categories, counts = results.counts,
+            category = results.category, facets = facets, hasFilters = true,
+            favoriteIds = favorites, onAction = function(action) actions[#actions + 1] = action end,
+        })
+        local clearWithFilters = findButton(viewWithFilters, 'Clear Filters')
+        local withFilters = clearWithFilters.args.enabled
+        clearWithFilters.args.action()
+        local byKey = {}
+        for _, popup in ipairs(popups) do byKey[popup.key] = popup end
+        return J.encode({
+            bindToProps = view.args.bind_to_object == props,
+            cards = countNodes(view, 'group_box'),
+            thumbnails = thumbnails,
+            radios = radios,
+            popups = byKey,
+            details = details,
+            filled = filled,
+            empty = empty,
+            withoutFilters = withoutFilters,
+            withFilters = withFilters,
+            actions = actions,
+        })
+    """))
+    assert data["bindToProps"] is True
+    assert data["cards"] == 35
+    assert data["thumbnails"] == 35
+    assert [r["title"] for r in data["radios"]] == [
+        "All Films (35)", "Color Negative (14)", "Color Reversal / Slide (4)",
+        "Black & White (17)", "Cinema (6)", "Favorites (2)",
+    ]
+    assert [r["checked"] for r in data["radios"]] == [
+        "all", "color_negative", "slide", "bw", "cinema", "favorites",
+    ]
+    assert all(r["value"] == "category" for r in data["radios"])
+    assert [p["key"] for p in [data["popups"][k] for k in (
+        "manufacturer", "typeFilter", "isoFilter", "sort")]] == [
+        "manufacturer", "typeFilter", "isoFilter", "sort",
+    ]
+    assert len(data["popups"]["manufacturer"]["items"]) == 6
+    assert len(data["popups"]["typeFilter"]["items"]) == 4
+    assert data["popups"]["typeFilter"]["items"][1] == {
+        "title": "Black & white", "value": "bw"}
+    assert len(data["popups"]["isoFilter"]["items"]) == 15
+    assert data["popups"]["isoFilter"]["items"][0] == {"title": "All ISO", "value": ""}
+    assert [item["title"] for item in data["popups"]["isoFilter"]["items"][1:]] == [
+        "ISO 25", "ISO 50", "ISO 64", "ISO 80", "ISO 100", "ISO 125", "ISO 160",
+        "ISO 200", "ISO 250", "ISO 400", "ISO 500", "ISO 800", "ISO 1600", "ISO 3200",
+    ]
+    assert data["popups"]["isoFilter"]["enabled"] is True
+    assert [item["title"] for item in data["popups"]["sort"]["items"]] == [
+        "Name A–Z", "Name Z–A", "Manufacturer A–Z", "ISO low to high", "ISO high to low",
+    ]
+    assert data["details"] == 35
+    assert (data["filled"], data["empty"]) == (2, 33)
+    assert data["withoutFilters"] is False
+    assert data["withFilters"] is True
+    assert data["actions"] == [{"type": "clearFilters"}]
+
+
+def test_film_explorer_detail_has_favorite_and_try_actions(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local C = require 'FilmCatalog'
+        local E = require 'FilmExplorer'
+        local J = require 'JSON'
+        local catalog = C.load(_PLUGIN.path .. '/film-catalog.json')
+        local film = C.find(catalog, 'kodak_portra_800')
+        local props = { profile = 'kodak_portra_800_push2' }
+        local actions = {}
+        local view = E.detailView(factory, props, {
+            film = film, isFavorite = true,
+            onAction = function(action) actions[#actions + 1] = action end,
+        })
+        local tryButton = findButton(view, 'Try on Current Photo')
+        local favoriteButton = findButton(view, 'Remove from favorites')
+        tryButton.args.action()
+        favoriteButton.args.action()
+        local noProfile = {
+            id = 'no_profile', name = 'No Profile Film', type = 'bw', tags = { 'bw' },
+            profiles = {},
+        }
+        local emptyProps = { profile = '' }
+        local noProfileView = E.detailView(factory, emptyProps, {
+            film = noProfile, isFavorite = false,
+            onAction = function() end,
+        })
+        return J.encode({
+            tryEnabled = tryButton.args.enabled,
+            favoriteEnabled = favoriteButton.args.enabled ~= false,
+            disabledTry = findButton(noProfileView, 'Try on Current Photo').args.enabled,
+            addFavorite = findButton(noProfileView, 'Add to favorites') ~= nil,
+            actions = actions,
+            scroller = findNode(view, 'scrolled_view') ~= nil,
+        })
+    """))
+    assert data["tryEnabled"] is True
+    assert data["favoriteEnabled"] is True
+    assert data["disabledTry"] is False
+    assert data["addFavorite"] is True
+    assert data["scroller"] is True
+    assert data["actions"] == [
+        {"type": "try", "profileId": "kodak_portra_800_push2"},
+        {"type": "favorite", "id": "kodak_portra_800", "value": False,
+         "profileId": "kodak_portra_800_push2"},
+    ]
+
+
+def test_film_explorer_detail_shows_credited_samples_and_speed_notes(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local C = require 'FilmCatalog'
+        local E = require 'FilmExplorer'
+        local catalog = C.load(_PLUGIN.path .. '/film-catalog.json')
+        local portra = C.find(catalog, 'kodak_portra_400')
+        local view = E.detailView(factory, { profile = 'kodak_portra_400' }, { film = portra })
+        local samplePath
+        walkNodes(view, function(n)
+            if n.kind == 'picture' and type(n.args.value) == 'string'
+                    and n.args.value:find('/catalog-images/', 1, true) then
+                samplePath = n.args.value
+            end
+        end)
+        local p3200 = C.find(catalog, 'kodak_t_max_p3200')
+        local p3200View = E.detailView(factory, { profile = 'kodak_t_max_p3200' }, { film = p3200 })
+        return J.encode({
+            description = hasStatic(view, 'Film description'),
+            characteristics = hasStatic(view, 'Film characteristics'),
+            recommendedUse = hasStatic(view, 'Recommended use'),
+            credit = hasStatic(view, 'Sample: cropped source photo by Adrinil Dennis, Pexels '
+                .. '(Pexels License), rendered with Spektrafilm using the default profile.'),
+            metadata = hasStatic(view, 'Kodak · Color negative · ISO 400 · C-41'),
+            samplePath = samplePath or J.null,
+            noSources = hasStatic(view, 'Sources'),
+            noteHeading = hasStatic(p3200View, 'Notes'),
+            noteText = hasStatic(p3200View,
+                "The P in P3200 denotes push processing. Kodak's nominal speed is ISO 800, not ISO 3200; "
+                .. 'the film must be developed for the exposure index used.'),
+            p3200Metadata = hasStatic(p3200View,
+                'Kodak · Black & white · ISO 800 · EI 3200 push · B&W negative'),
+            p3200Credit = hasStatic(p3200View,
+                'Sample: cropped source photo by Jonathan Cooper, Pexels (Pexels License), '
+                .. 'rendered with Spektrafilm using the default profile.'),
+        })
+    """))
+    assert data["description"] and data["characteristics"] and data["recommendedUse"]
+    assert data["credit"]
+    assert data["metadata"] is True
+    assert data["samplePath"].endswith("/catalog-images/kodak_portra_400.jpg")
+    assert data["noSources"] is False
+    assert data["noteHeading"] and data["noteText"]
+    assert data["p3200Metadata"] is True
+    assert data["p3200Credit"]
+
+
+def test_film_explorer_category_filters_and_sort_update_together(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local LrDialogs = import 'LrDialogs'
+        local E = require 'FilmExplorer'
+        local calls = {}
+        local pendingResult
+        LrDialogs.stopModalWithResult = function(_, result) pendingResult = result end
+        LrDialogs.message = function() end
+        LrDialogs.presentModalDialog = function(args)
+            pendingResult = nil
+            local index = #calls + 1
+            local rec = {
+                kind = 'catalog',
+                cards = countNodes(args.contents, 'group_box'),
+                category = latestProps.category,
+                search = latestProps.search,
+                manufacturer = latestProps.manufacturer,
+                typeFilter = latestProps.typeFilter,
+                isoFilter = latestProps.isoFilter,
+                sort = latestProps.sort,
+            }
+            calls[index] = rec
+            if index == 1 then
+                latestProps:fire('category', 'cinema')
+            elseif index == 2 then
+                latestProps:fire('manufacturer', 'Kodak')
+            elseif index == 3 then
+                latestProps:fire('typeFilter', 'color_negative')
+            elseif index == 4 then
+                latestProps:fire('sort', 'name_desc')
+            elseif index == 5 then
+                findButton(args.contents, 'Clear Filters').args.action()
+            else
+                pendingResult = 'ok'
+            end
+            rec.result = pendingResult
+            return pendingResult
+        end
+        E.run()
+        return J.encode({ calls = calls })
+    """))
+    calls = data["calls"]
+    assert len(calls) == 6
+    assert (calls[0]["cards"], calls[0]["category"], calls[0]["sort"]) == (35, "all", "name_asc")
+    assert (calls[1]["cards"], calls[1]["category"], calls[1]["manufacturer"]) == (6, "cinema", "")
+    assert calls[2]["cards"] == 6 and calls[2]["manufacturer"] == "Kodak"
+    assert calls[3]["cards"] == 5
+    assert (calls[3]["category"], calls[3]["manufacturer"], calls[3]["typeFilter"]) == (
+        "cinema", "Kodak", "color_negative")
+    assert calls[4]["cards"] == 5 and calls[4]["sort"] == "name_desc"
+    assert calls[5]["category"] == "cinema"
+    assert calls[5]["search"] == ""
+    assert calls[5]["manufacturer"] == "" and calls[5]["typeFilter"] == ""
+    assert calls[5]["isoFilter"] == ""
+    assert calls[5]["sort"] == "name_desc"
+    assert calls[5]["cards"] == 6
+    assert calls[5]["result"] == "ok"
+
+
+def test_film_explorer_cards_toggle_and_persist_favorites(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local LrDialogs = import 'LrDialogs'
+        local F = require 'FilmFavorites'
+        local E = require 'FilmExplorer'
+        local seeded = F.new()
+        F.toggle(seeded, 'kodak_portra_400')
+        F.toggle(seeded, 'future_film')
+        assert(F.save(seeded) == true)
+        local calls, messages = {}, 0
+        local pendingResult
+        LrDialogs.stopModalWithResult = function(_, result) pendingResult = result end
+        LrDialogs.message = function() messages = messages + 1 end
+        LrDialogs.presentModalDialog = function(args)
+            pendingResult = nil
+            local index = #calls + 1
+            local rec = {
+                cards = countNodes(args.contents, 'group_box'),
+                filled = 0, empty = 0, category = latestProps.category,
+            }
+            walkNodes(args.contents, function(n)
+                if n.kind == 'push_button' then
+                    if n.args.title == '★' then rec.filled = rec.filled + 1 end
+                    if n.args.title == '☆' then rec.empty = rec.empty + 1 end
+                end
+            end)
+            calls[index] = rec
+            if index == 1 then
+                findButton(args.contents, '☆').args.action()
+            elseif index == 2 then
+                latestProps:fire('category', 'favorites')
+            elseif index == 3 then
+                findButton(args.contents, '★').args.action()
+            else
+                pendingResult = 'ok'
+            end
+            rec.result = pendingResult
+            return pendingResult
+        end
+        E.run()
+        local final, err = F.load()
+        local ids = {}
+        for id in pairs(final.ids) do ids[#ids + 1] = id end
+        table.sort(ids)
+        return J.encode({ calls = calls, ids = ids, loadError = err or J.null,
+            messages = messages })
+    """))
+    calls = data["calls"]
+    assert len(calls) == 4
+    assert calls[0]["result"] == "other"
+    assert (calls[0]["filled"], calls[0]["empty"], calls[0]["cards"]) == (1, 34, 35)
+    assert (calls[1]["filled"], calls[1]["empty"], calls[1]["cards"]) == (2, 33, 35)
+    assert calls[2]["category"] == "favorites" and calls[2]["cards"] == 2
+    assert (calls[2]["filled"], calls[2]["empty"]) == (2, 0)
+    assert calls[3]["category"] == "favorites" and calls[3]["cards"] == 1
+    assert (calls[3]["filled"], calls[3]["empty"]) == (1, 0)
+    assert calls[3]["result"] == "ok"
+    assert data["ids"] == ["future_film", "kodak_portra_400"]
+    assert data["loadError"] is None
+    assert data["messages"] == 0
+
+
+def test_film_explorer_try_closes_and_hands_the_selected_variant_to_the_callback(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local LrDialogs = import 'LrDialogs'
+        local E = require 'FilmExplorer'
+        local calls = {}
+        local pendingResult
+        LrDialogs.stopModalWithResult = function(_, result) pendingResult = result end
+        LrDialogs.message = function() end
+        LrDialogs.presentModalDialog = function(args)
+            pendingResult = nil
+            local index = #calls + 1
+            local profilePopup
+            walkNodes(args.contents, function(n)
+                if n.kind == 'popup_menu' and n.args.value and n.args.value.key == 'profile' then
+                    profilePopup = n
+                end
+            end)
+            local rec = {
+                kind = profilePopup and 'detail' or 'catalog',
+                cards = countNodes(args.contents, 'group_box'),
+                actionVerb = args.actionVerb,
+                variants = {},
+            }
+            if profilePopup then
+                for _, item in ipairs(profilePopup.args.items) do
+                    rec.variants[#rec.variants + 1] = item.value
+                end
+            end
+            calls[index] = rec
+            if index == 1 then
+                latestProps.search = 'portra 800'
+                findButton(args.contents, 'Search').args.action()
+            elseif index == 2 then
+                findButton(args.contents, 'Details').args.action()
+            elseif index == 3 then
+                latestProps.profile = 'kodak_portra_800_push2'
+                findButton(args.contents, 'Try on Current Photo').args.action()
+            end
+            rec.result = pendingResult
+            return pendingResult
+        end
+        local tried
+        E.run({ onTry = function(profileId) tried = profileId end })
+        return J.encode({ calls = calls, tried = tried or J.null })
+    """))
+    calls = data["calls"]
+    assert len(calls) == 3
+    assert calls[0]["kind"] == "catalog" and calls[0]["cards"] == 35
+    assert calls[1]["kind"] == "catalog" and calls[1]["cards"] == 1
+    assert calls[2]["kind"] == "detail"
+    assert calls[2]["actionVerb"] == "Back"
+    assert calls[2]["variants"] == [
+        "kodak_portra_800", "kodak_portra_800_push1", "kodak_portra_800_push2"]
+    assert calls[2]["result"] == "other"
+    assert data["tried"] == "kodak_portra_800_push2"
+
+
+def test_film_explorer_web_link_carries_state_favorites_and_film(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local W = require 'FilmExplorerWeb'
+        local favorites = {
+            ids = { kodak_portra_400 = true, agfa_apx_100 = true, future_film = true },
+        }
+        local state = {
+            query = '  portra 800 ', category = 'favorites',
+            filters = { manufacturer = 'Kodak', type = 'color_negative', iso = '400' },
+            sort = 'iso_desc',
+        }
+        local saved = W.path
+        W.path = function() return '/definitely/missing/film-explorer_en.html' end
+        local missingUrl, missingErr = W.open(state, favorites, nil)
+        W.path = saved
+        return J.encode({
+            url = W.url(state, favorites, nil),
+            fragment = W.fragment(state, favorites, 'kodak_portra_400'),
+            plain = W.url({ query = '', category = 'all', filters = {}, sort = 'name_asc' },
+                {}, nil),
+            encoded = W.encode('Kodak C-41 & more'),
+            missingUrl = missingUrl or J.null,
+            missingErr = missingErr,
+        })
+    """))
+    from urllib.parse import parse_qs, urlsplit
+
+    parts = urlsplit(data["url"])
+    assert parts.scheme == "file"
+    assert parts.path.endswith("/help/film-explorer_en.html")
+    assert parse_qs(parts.fragment, strict_parsing=True) == {
+        "fav": ["agfa_apx_100,future_film,kodak_portra_400"],
+        "q": ["portra 800"],
+        "category": ["favorites"],
+        "manufacturer": ["Kodak"],
+        "type": ["color_negative"],
+        "iso": ["400"],
+        "sort": ["iso_desc"],
+    }
+    assert data["fragment"].endswith(
+        "&sort=iso_desc&film=kodak_portra_400")
+    assert data["plain"].endswith("/help/film-explorer_en.html")
+    assert "#" not in data["plain"]
+    assert data["encoded"] == "Kodak%20C-41%20%26%20more"
+    assert data["missingUrl"] is None
+    assert data["missingErr"] == "missing"
+
+
+def test_film_explorer_exposes_the_html_link_in_catalog_and_detail(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local C = require 'FilmCatalog'
+        local E = require 'FilmExplorer'
+        local J = require 'JSON'
+        local catalog = C.load(_PLUGIN.path .. '/film-catalog.json')
+        local opened = {}
+        local view = E.catalogView(factory, {}, {
+            films = catalog.films, total = #catalog.films, query = '',
+            onOpenHtml = function() opened[#opened + 1] = 'catalog' end,
+        })
+        local catalogButton = findButton(view, 'Open HTML version')
+        catalogButton.args.action()
+        local film = C.find(catalog, 'kodak_portra_400')
+        local detail = E.detailView(factory, { profile = 'kodak_portra_400' }, {
+            film = film,
+            onOpenHtml = function() opened[#opened + 1] = 'detail' end,
+        })
+        local detailButton = findButton(detail, 'Open HTML version')
+        detailButton.args.action()
+        return J.encode({ opened = opened, catalog = catalogButton ~= nil,
+            detail = detailButton ~= nil })
+    """))
+    assert data == {"opened": ["catalog", "detail"], "catalog": True, "detail": True}
+
+
+def test_film_explorer_open_html_uses_the_current_query_and_favorites(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local LrDialogs = import 'LrDialogs'
+        local LrHttp = import 'LrHttp'
+        local E = require 'FilmExplorer'
+        local opened, messages, calls = {}, 0, {}
+        LrHttp.openUrlInBrowser = function(url)
+            opened[#opened + 1] = url
+            return true
+        end
+        LrDialogs.message = function() messages = messages + 1 end
+        local pendingResult
+        LrDialogs.stopModalWithResult = function(_, result) pendingResult = result end
+        LrDialogs.presentModalDialog = function(args)
+            pendingResult = nil
+            local index = #calls + 1
+            calls[index] = { index = index }
+            if index == 1 then
+                latestProps.search = 'portra 800'
+                findButton(args.contents, 'Search').args.action()
+            elseif index == 2 then
+                local card
+                walkNodes(args.contents, function(n)
+                    if not card and n.kind == 'group_box' then
+                        for _, child in ipairs(n.args) do
+                            if type(child) == 'table' and child.kind == 'static_text'
+                                    and child.args.title == 'Kodak Portra 800' then card = n end
+                        end
+                    end
+                end)
+                findButton(card, '☆').args.action()
+            elseif index == 3 then
+                findButton(args.contents, 'Open HTML version').args.action()
+                pendingResult = 'cancel'
+            end
+            calls[index].result = pendingResult
+            return pendingResult
+        end
+        E.run()
+        return J.encode({ opened = opened, messages = messages, calls = #calls })
+    """))
+    from urllib.parse import parse_qs, urlsplit
+
+    assert data["calls"] == 3
+    assert data["messages"] == 0
+    parts = urlsplit(data["opened"][0])
+    assert parts.scheme == "file"
+    assert parts.path.endswith("/help/film-explorer_en.html")
+    assert parse_qs(parts.fragment, strict_parsing=True) == {
+        "fav": ["kodak_portra_800"], "q": ["portra 800"],
+    }
+
+
+def test_try_on_current_photo_preflights_then_opens_existing_render_dialog(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    original = tmp_path / "IMG_0001.CR3"
+    original.write_bytes(b"fake raw")
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local LrDialogs = import 'LrDialogs'
+        local LrApplication = import 'LrApplication'
+        local messages = {}
+        LrDialogs.message = function(title, body, style)
+            messages[#messages + 1] = { title = title, body = body, style = style }
+        end
+        local renderCalls = {}
+        package.loaded['Dialogs'] = {
+            render = function(initial, info)
+                renderCalls[#renderCalls + 1] = {
+                    film = initial.film, print = initial.print, inputMode = initial.inputMode,
+                    outputMode = initial.outputMode, scale = initial.scale, values = initial.values,
+                    count = info.count, rawCount = info.rawCount,
+                    hasPhoto = info.photo ~= nil, rawPath = info.rawPath,
+                }
+                -- Simulate the user cancelling the render dialog.
+                return nil
+            end,
+        }
+        local RT = require 'RenderTask'
+        local Params = require 'Params'
+        local Runtime = require 'Runtime'
+        local prefs = import('LrPrefs').prefsForPlugin()
+        Params.save({
+            film = 'kodak_portra_400', print = 'kodak_endura_premier',
+            inputMode = 'raw', outputMode = 'subfolder', scale = 0.75,
+            values = { ['film_render.grain.active'] = false },
+        })
+        local ensureCalls = 0
+        RT.ensureRuntime = function() ensureCalls = ensureCalls + 1; return true end
+        local profiles = { { id = 'kodak_portra_800_push2', name = 'Kodak Portra 800 (Push 2)' } }
+        Runtime.profiles = function() return { films = profiles, prints = {} } end
+        local photos = {}
+        local function photo(format)
+            return { getRawMetadata = function(self, key)
+                if key == 'fileFormat' then return format end
+                if key == 'path' then return __ORIGINAL__ end
+                return nil
+            end }
+        end
+        local function setPhotos(list)
+            photos = list
+            LrApplication.activeCatalog = function()
+                return { getTargetPhotos = function() return photos end }
+            end
+        end
+
+        setPhotos({})
+        RT.tryFilm('kodak_portra_800_push2')
+        setPhotos({ photo('RAW'), photo('RAW') })
+        RT.tryFilm('kodak_portra_800_push2')
+        setPhotos({ photo('VIDEO') })
+        RT.tryFilm('kodak_portra_800_push2')
+        local ensureAfterGating = ensureCalls
+
+        setPhotos({ photo('RAW') })
+        profiles = {}
+        RT.tryFilm('kodak_portra_800_push2')
+
+        Runtime.profiles = function() return nil, 'profile failure' end
+        RT.tryFilm('kodak_portra_800_push2')
+
+        profiles = { { id = 'kodak_portra_800_push2', name = 'Kodak Portra 800 (Push 2)' } }
+        Runtime.profiles = function() return { films = profiles, prints = {} } end
+        RT.tryFilm('kodak_portra_800_push2')
+
+        local saved = Params.load()
+        return J.encode({
+            messages = messages,
+            ensureAfterGating = ensureAfterGating,
+            ensureCalls = ensureCalls,
+            renderCalls = renderCalls,
+            stillSavedFilm = saved.film,
+            dialogMessages = #messages,
+        })
+    """.replace("__ORIGINAL__", json.dumps(str(original)))))
+    messages = data["messages"]
+    assert [message["style"] for message in messages] == [
+        "info", "info", "warning", "warning", "critical",
+    ]
+    assert messages[0]["body"] == "Select exactly one photo before using Try on Current Photo."
+    assert messages[1]["body"] == messages[0]["body"]
+    assert messages[2]["body"] == "Videos cannot be rendered. Select a photo instead."
+    assert messages[3]["body"].startswith("The selected film variant has no available Spektrafilm profile.")
+    assert messages[4]["body"] == "Could not load the film profiles.\n\nprofile failure"
+    assert data["ensureAfterGating"] == 0
+    assert data["ensureCalls"] == 3
+    # Selection and profile checks gate the handoff; there is no file write
+    # before the existing render dialog is confirmed.
+    assert len(data["renderCalls"]) == 1
+    call = data["renderCalls"][0]
+    assert call["film"] == "kodak_portra_800_push2"
+    assert call["print"] == "kodak_endura_premier"
+    assert call["inputMode"] == "raw" and call["outputMode"] == "subfolder"
+    assert call["scale"] == 0.75
+    assert call["values"] == {"film_render.grain.active": False}
+    assert call["count"] == 1 and call["rawCount"] == 1
+    assert call["hasPhoto"] is True
+    assert call["rawPath"] == str(original)
+    assert data["stillSavedFilm"] == "kodak_portra_400"
+    assert data["dialogMessages"] == 5
+
+
+def test_render_history_scans_the_catalog_inside_an_async_task(tmp_path):
+    """LrCatalog:getAllPhotos may only wait for the catalog inside a task."""
+    lua, _ = make_runtime(tmp_path)
+    lua.execute(FILM_EXPLORER_UI_PRELUDE)
+    data = json.loads(lua.execute("""
+        local LrTasks = import 'LrTasks'
+        LrTasks.pcall = pcall
+        local J = require 'JSON'
+        local H = require 'RenderHistory'
+        local LrDialogs = import 'LrDialogs'
+        local LrApplication = import 'LrApplication'
+        local inTask = false
+        LrTasks.startAsyncTask = function(fn, ...)
+            local was = inTask
+            inTask = true
+            local ok, err = pcall(fn, ...)
+            inTask = was
+            if not ok then error(err) end
+        end
+        local photo = { localIdentifier = 'p1', props = { sfFilm = 'kodak_portra_400' } }
+        function photo:getRawMetadata(key)
+            if key == 'path' then return '/out/IMG_0001_sf_kodak_portra_400.tif' end
+            if key == 'isVirtualCopy' then return false end
+            return nil
+        end
+        function photo:getPropertyForPlugin(plugin, key) return self.props[key] end
+        local catalog = {}
+        function catalog:getAllPhotos()
+            if not inTask then error('We can only wait from within a task') end
+            return { photo }
+        end
+        LrApplication.activeCatalog = function() return catalog end
+        H.currentEngine = function() return { commit = '5d14af4e3b16', version = '0.3.4' } end
+        local calls = {}
+        LrDialogs.stopModalWithResult = function() end
+        LrDialogs.message = function(title, body) calls.message = tostring(body) end
+        LrDialogs.presentModalDialog = function(args)
+            calls.rows = countNodes(args.contents, 'scrolled_view')
+            calls.hasTitle = hasStatic(args.contents, 'Rendered photos')
+            calls.hasFilm = hasStatic(args.contents, 'kodak_portra_400')
+            calls.hasNoRecipe = hasStatic(args.contents, 'No recipe')
+            return 'ok'
+        end
+        H.run()
+        return J.encode(calls)
+    """))
+    assert data["rows"] == 1
+    assert data["hasTitle"] and data["hasFilm"]
+    assert data["hasNoRecipe"]
+    assert "message" not in data

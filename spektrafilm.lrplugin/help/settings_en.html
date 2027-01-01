@@ -27,13 +27,12 @@ body {
 }
 .brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.tabs a, .lang {
+.tabs a {
   color: var(--muted); text-decoration: none; font-size: 14px;
   padding: 5px 10px; border-radius: 999px;
 }
-.tabs a:hover, .lang:hover { color: var(--text); background: var(--code-bg); }
+.tabs a:hover { color: var(--text); background: var(--code-bg); }
 .tabs a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
-.lang { margin-left: auto; border: 1px solid var(--line); font-weight: 600; }
 main { max-width: 960px; margin: 0 auto; padding: 28px 24px 64px; }
 .page {
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
@@ -71,7 +70,6 @@ h1, h2, h3 { scroll-margin-top: 20px; }
 @media (max-width: 640px) {
   .topbar-inner { padding: 10px 16px; gap: 6px 12px; }
   .brand span { display: none; }
-  .lang { margin-left: 0; }
   main { padding: 16px 12px 40px; }
   .page { padding: 24px 20px 34px; border-radius: 12px; }
   table { display: block; overflow-x: auto; white-space: normal; }
@@ -92,10 +90,9 @@ h1, h2, h3 { scroll-margin-top: 20px; }
   .page { border: 0; box-shadow: none; padding: 0; }
   pre, table { break-inside: avoid; }
 }
-</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html">User guide</a><a href="settings_en.html" aria-current="page">Settings</a><a href="expert_en.html">Expert guide</a></nav><a class="lang" href="settings_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html">User guide</a><a href="settings_en.html" aria-current="page">Settings</a><a href="expert_en.html">Expert guide</a><a href="film-explorer_en.html">Film Explorer</a></nav></div></header>
 <main><article class="page">
 <h1 id="spektrafilm-for-lightroom-classic-settings-guide">spektrafilm for Lightroom Classic: Settings guide</h1>
-<p><strong>English</strong> · <a href="settings_hu.html">Magyar</a></p>
 <p>This guide explains every control under <strong>File › Plug-in Manager › spektrafilm</strong>.
 The plug-in's controls are arranged in six collapsible sections: the compact
 <strong>spektrafilm</strong> header, <strong>Profile Packs</strong>, <strong>Spektrafilm Engine</strong>, <strong>GPU Acceleration</strong>,
@@ -178,13 +175,9 @@ internal details and command-line workflows, see the
 the navigation bar in every HTML guide links to the settings and expert guides as well.</p>
 <hr />
 <h2 id="2-header-and-profile-packs">2. Header and Profile Packs</h2>
-<p>The compact header groups the language selector, <strong>Help</strong>, the settings guide
-button (<strong>?</strong>), and the product/version line. Primary render controls stay in the
+<p>The compact header groups <strong>Help</strong>, the settings guide button (<strong>?</strong>), and the
+product/version line. Primary render controls stay in the
 plug-in's own dialogs; the sections below cover the settings that belong here.</p>
-<h3 id="language">Language</h3>
-<p>Sets the language of the plug-in's dialogs, messages, and bundled guides: <strong>English</strong>
-(default) or <strong>Magyar</strong>. It does not translate Lightroom itself. A changed language
-applies the next time a dialog opens.</p>
 <p>The light appearance follows your browser's color-scheme preference; the guides are
 offline HTML files bundled with the plug-in and require no network connection.</p>
 <h3 id="help">Help</h3>
@@ -355,10 +348,10 @@ window opens:</p>
 <li><strong>Off</strong> — only when you open it with the button below.</li>
 </ul>
 <p>The choice is saved with the plug-in preferences. The welcome window itself contains a
-short introduction, quick-start instructions, the language selector, the output
-<strong>Render profile</strong> preference (<strong>Balanced</strong> by default) and a <strong>Set up / repair film
-engine</strong> button. It has no &quot;do not show this window again&quot; checkbox: this popup is the
-single place that decides automatic display.</p>
+short introduction, quick-start instructions, the output <strong>Render profile</strong> preference
+(<strong>Balanced</strong> by default) and a <strong>Set up / repair film engine</strong> button. It has no
+&quot;do not show this window again&quot; checkbox: this popup is the single place that decides
+automatic display.</p>
 <h3 id="show-welcome-window">Show welcome window</h3>
 <p>Opens the welcome window now. It does not change the <strong>Show automatically</strong> setting.
 The same window also starts the film-engine setup, so it remains useful after the first

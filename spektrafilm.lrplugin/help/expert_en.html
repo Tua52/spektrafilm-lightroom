@@ -27,13 +27,12 @@ body {
 }
 .brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.tabs a, .lang {
+.tabs a {
   color: var(--muted); text-decoration: none; font-size: 14px;
   padding: 5px 10px; border-radius: 999px;
 }
-.tabs a:hover, .lang:hover { color: var(--text); background: var(--code-bg); }
+.tabs a:hover { color: var(--text); background: var(--code-bg); }
 .tabs a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
-.lang { margin-left: auto; border: 1px solid var(--line); font-weight: 600; }
 main { max-width: 960px; margin: 0 auto; padding: 28px 24px 64px; }
 .page {
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
@@ -71,7 +70,6 @@ h1, h2, h3 { scroll-margin-top: 20px; }
 @media (max-width: 640px) {
   .topbar-inner { padding: 10px 16px; gap: 6px 12px; }
   .brand span { display: none; }
-  .lang { margin-left: 0; }
   main { padding: 16px 12px 40px; }
   .page { padding: 24px 20px 34px; border-radius: 12px; }
   table { display: block; overflow-x: auto; white-space: normal; }
@@ -92,10 +90,9 @@ h1, h2, h3 { scroll-margin-top: 20px; }
   .page { border: 0; box-shadow: none; padding: 0; }
   pre, table { break-inside: avoid; }
 }
-</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html">User guide</a><a href="settings_en.html">Settings</a><a href="expert_en.html" aria-current="page">Expert guide</a></nav><a class="lang" href="expert_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html">User guide</a><a href="settings_en.html">Settings</a><a href="expert_en.html" aria-current="page">Expert guide</a><a href="film-explorer_en.html">Film Explorer</a></nav></div></header>
 <main><article class="page">
 <h1 id="spektrafilm-for-lightroom-classic-expert-guide">spektrafilm for Lightroom Classic: Expert guide</h1>
-<p><strong>English</strong> · <a href="expert_hu.html">Magyar</a></p>
 <p>This English guide is for advanced users, developers, and debuggers. The basics are
 covered in the <a href="help_en.html">User guide</a>, the settings in the
 <a href="settings_en.html">Settings guide</a>, and the operation of spektrafilm and the plugin in
@@ -113,7 +110,7 @@ the <a href="https://github.com/Tua52/spektrafilm-lightroom/blob/main/README.md"
 <li><a href="#9-metadata-and-re-render">Metadata and Re-render</a></li>
 <li><a href="#10-performance-tuning">Performance tuning</a></li>
 <li><a href="#11-troubleshooting">Troubleshooting</a></li>
-<li><a href="#12-development">Development: extending, translating, testing</a></li>
+<li><a href="#12-development">Development: extending, testing</a></li>
 </ol>
 <hr />
 <h2 id="1-architecture-in-brief">1. Architecture in brief</h2>
@@ -155,7 +152,7 @@ between images (during rendering) or between profiles (during baking).</li>
 </tr>
 <tr>
 <td><code>I18n.lua</code>, <code>Help.lua</code>, <code>Welcome.lua</code></td>
-<td>Languages, help, first run</td>
+<td>English strings, help, first run</td>
 </tr>
 <tr>
 <td><code>RenderTask.lua</code>, <code>ProfileTask.lua</code></td>
@@ -213,11 +210,6 @@ between images (during rendering) or between profiles (during baking).</li>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><code>uiLanguage</code></td>
-<td><code>en</code> or <code>hu</code></td>
-<td><code>en</code></td>
-</tr>
 <tr>
 <td><code>pythonPath</code></td>
 <td>Custom Python executable; if set, it is used instead of the managed venv</td>
@@ -791,34 +783,23 @@ It must be set before starting Lightroom.</li>
 <li><code>Params.lua</code> › <code>Params.defs</code>: a new entry
 <code>{ tab, path, kind = 'number'|'bool'|'choice', min, max, default, digits, lut }</code>.
 The <code>default</code> value must match spektrafilm's default; a test checks this.</li>
-<li><code>I18n.lua</code>: <code>p.&lt;path&gt;</code> (label) and <code>p.&lt;path&gt;.tip</code> (tooltip) in <strong>both</strong> languages.</li>
+<li><code>I18n.lua</code>: <code>p.&lt;path&gt;</code> (label) and <code>p.&lt;path&gt;.tip</code> (tooltip) in the English table.</li>
 <li>Test: <code>pytest tests -q</code>. This checks:
 <ul>
-<li>that the keys exist and that the two languages match;</li>
-<li>that the <code>%</code> placeholders match;</li>
+<li>that every key used by the code exists in the English string table;</li>
 <li>that the defaults match spektrafilm's.</li>
 </ul>
 </li>
 </ol>
-<h3 id="adding-a-new-language">Adding a new language</h3>
-<ol>
-<li><code>I18n.lua</code>: extend the <code>I18n.LANGUAGES</code> list, and add an <code>S.&lt;code&gt;</code> table with the
-complete key set.</li>
-<li>Create or translate the user, settings, and expert guides under <code>docs/</code>, add them
-to <code>GUIDES</code> in <code>tools/build_help.py</code>, and regenerate the HTML.</li>
-</ol>
 <h3 id="regenerating-the-help">Regenerating the help</h3>
 <pre><code class="language-powershell">.venv\Scripts\python.exe tools\build_help.py
 </code></pre>
-<p>The build creates three linked pages per language, with embedded CSS, language
-switching, and navigation between guides:</p>
+<p>The build creates three linked English pages with embedded CSS and navigation between
+guides:</p>
 <ul>
-<li><code>docs/User_guide.md</code> → <code>help/help_en.html</code>;
-<code>docs/Felhasznaloi_utmutato.md</code> → <code>help/help_hu.html</code>;</li>
-<li><code>docs/Settings_guide.md</code> → <code>help/settings_en.html</code>;
-<code>docs/Settings_utmutato.md</code> → <code>help/settings_hu.html</code>;</li>
-<li><code>docs/Expert_guide.md</code> → <code>help/expert_en.html</code>;
-<code>docs/Expert_utmutato.md</code> → <code>help/expert_hu.html</code>.</li>
+<li><code>docs/User_guide.md</code> → <code>help/help_en.html</code>;</li>
+<li><code>docs/Settings_guide.md</code> → <code>help/settings_en.html</code>;</li>
+<li><code>docs/Expert_guide.md</code> → <code>help/expert_en.html</code>.</li>
 </ul>
 <h3 id="engine-wheel">Engine wheel</h3>
 <p>The plug-in ships the tested engine wheel in <code>spektrafilm.lrplugin/vendor</code>
@@ -844,8 +825,8 @@ profile encoding (round-trip encoding, identity table, small bake).</li>
 SHA256, plus the GPU backend files inside it.</li>
 <li><code>tests/test_bw_pack.py</code>: the bundled FLX B&amp;W pack (manifest, checksums, enabled and
 disabled listing, paper selection, and a finite/neutral render of all 18 films).</li>
-<li><code>tests/test_help_docs.py</code>: builds all six HTML guides and checks their language,
-navigation, local links, and heading anchors.</li>
+<li><code>tests/test_help_docs.py</code>: builds all three HTML guides and checks their English
+language tag, navigation, local links, and heading anchors.</li>
 <li><code>tests/test_lua_plugin.py</code>: Lua 5.1 with the <code>lupa</code> package, with mocked <code>Lr*</code> modules.
 It checks:
 <ul>

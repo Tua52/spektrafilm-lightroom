@@ -27,13 +27,12 @@ body {
 }
 .brand span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.tabs a, .lang {
+.tabs a {
   color: var(--muted); text-decoration: none; font-size: 14px;
   padding: 5px 10px; border-radius: 999px;
 }
-.tabs a:hover, .lang:hover { color: var(--text); background: var(--code-bg); }
+.tabs a:hover { color: var(--text); background: var(--code-bg); }
 .tabs a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
-.lang { margin-left: auto; border: 1px solid var(--line); font-weight: 600; }
 main { max-width: 960px; margin: 0 auto; padding: 28px 24px 64px; }
 .page {
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
@@ -71,7 +70,6 @@ h1, h2, h3 { scroll-margin-top: 20px; }
 @media (max-width: 640px) {
   .topbar-inner { padding: 10px 16px; gap: 6px 12px; }
   .brand span { display: none; }
-  .lang { margin-left: 0; }
   main { padding: 16px 12px 40px; }
   .page { padding: 24px 20px 34px; border-radius: 12px; }
   table { display: block; overflow-x: auto; white-space: normal; }
@@ -92,10 +90,9 @@ h1, h2, h3 { scroll-margin-top: 20px; }
   .page { border: 0; box-shadow: none; padding: 0; }
   pre, table { break-inside: avoid; }
 }
-</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html" aria-current="page">User guide</a><a href="settings_en.html">Settings</a><a href="expert_en.html">Expert guide</a></nav><a class="lang" href="help_hu.html" lang="hu" title="Switch to Hungarian">Magyar</a></div></header>
+</style></head><body><header class="topbar"><div class="topbar-inner"><a class="brand" href="help_en.html"><img class="brand-logo" src="spektrafilm_lr_logo.png" alt="spektrafilm" width="200" height="81"><span>Lightroom Classic documentation</span></a><nav class="tabs" aria-label="Documentation"><a href="help_en.html" aria-current="page">User guide</a><a href="settings_en.html">Settings</a><a href="expert_en.html">Expert guide</a><a href="film-explorer_en.html">Film Explorer</a></nav></div></header>
 <main><article class="page">
 <h1 id="spektrafilm-for-lightroom-classic-user-guide">spektrafilm for Lightroom Classic: User guide</h1>
-<p><strong>English</strong> · <a href="help_hu.html">Magyar</a></p>
 <p>A step-by-step guide that needs no technical background. For the controls in the
 Plug-in Manager, see the <a href="settings_en.html">settings guide</a>; the in-depth reference
 is the <a href="expert_en.html">expert guide</a>.</p>
@@ -160,7 +157,6 @@ favourite photos for the full effect.</p>
 </li>
 <li><strong>Welcome window</strong>: it appears the first time you use a menu item.
 <ul>
-<li>You can choose the language here (English by default).</li>
 <li>Choose the <strong>Render profile</strong> preference here; <strong>Balanced</strong> is the default.</li>
 <li><strong>Set up film engine now</strong> starts the installation.</li>
 <li>The main button reads <strong>Get started with setup</strong> until the engine is installed,
@@ -180,18 +176,10 @@ without changing that setting.</li>
 <li><strong>The first render is slower</strong>: about a minute extra, because the numeric code is
 compiled once. Later renders are faster.</li>
 </ol>
-<p><a id="language"></a></p>
-<h2 id="language-and-help">Language and help</h2>
+<p><a id="help"></a></p>
+<h2 id="help">Help</h2>
 <ul>
-<li>The plugin is available in <strong>English</strong> and <strong>Hungarian</strong>; English is the default.</li>
-<li>To switch language, use any of these:
-<ul>
-<li>the welcome window (switches immediately);</li>
-<li>the <strong>Language</strong> menu at the top of any plugin dialog (applies the next time a dialog opens);</li>
-<li><strong>File › Plug-in Manager › spektrafilm</strong>.</li>
-</ul>
-</li>
-<li>Menu item names always stay in English because of Lightroom's limitations.</li>
+<li>The plugin interface and its bundled guides are in English.</li>
 <li><strong>Hover over any option</strong> to see a short explanation.</li>
 <li>The <strong>Help</strong> button opens this guide in your browser.</li>
 <li>In the Plug-in Manager, the <strong>?</strong> button opens the settings guide. Every HTML guide
@@ -256,6 +244,20 @@ version. Re-render can restore the look from it even if the catalog plugin metad
 lost.</li>
 <li>The film and paper names are also added as keywords under the <code>spektrafilm</code> keyword.</li>
 </ul>
+<h3 id="rendered-photos-in-the-catalog">Rendered photos in the catalog</h3>
+<p><strong>Library › Plug-in Extras › spektrafilm: Rendered photos…</strong> lists every spektrafilm
+render in the current catalog. Each row shows the rendered file, film, engine and render
+date, plus the state of its recipe. A render is <strong>Outdated engine</strong> when its recipe
+records a different engine from the one currently installed, and <strong>No recipe</strong> or
+<strong>Unreadable recipe</strong> when the <code>.sfrecipe.json</code> sidecar is missing or cannot be read.
+Renders whose recipe needs a newer plug-in version are listed but this version cannot
+re-render them.</p>
+<p>Tick one or more rows (or use <strong>Select outdated</strong>) and press <strong>Re-render selected…</strong>.
+Each selected photo is rendered again with its own saved look and the current engine,
+after one confirmation. The render files are updated in place, in their existing folder,
+and the catalog entries are kept. When the recipe sidecar is missing, the settings stored
+in the catalog are used instead. The <strong>Show</strong> filter can keep only the renders
+that need attention or only the up-to-date ones.</p>
 <h3 id="larger-batches">Larger batches</h3>
 <ul>
 <li>When you render more than one photo, the plugin shows a rough estimate of output size,
@@ -434,6 +436,57 @@ folder.</li>
 </tr>
 </tbody>
 </table>
+<p><a id="film-explorer"></a></p>
+<h2 id="6-film-explorer">6. Film Explorer</h2>
+<p><strong>Library › Plug-in Extras › spektrafilm: Film Explorer</strong> opens a native
+film library. The catalog contains 35 film stocks, grouped from the 38 film profiles
+available with the black &amp; white pack enabled. The Portra 800 Push 1/Push 2 and Tri-X
+400 Push 2 profiles appear as variants of their film stock in the detail view. Each
+entry has a description, characteristics, recommended use, speed and process
+data. Each stock uses its own distinct, credited Pexels source photograph. The sample is
+a Spektrafilm simulation rendered with that stock's default profile, not a scan of
+physical film.</p>
+<ul>
+<li>Type in the search field, then press <strong>Search</strong> to apply it. Search is case-insensitive
+and ignores accents. Name, manufacturer, type, tags, ISO, process and profile terms
+are checked first; if no film matches all of those, the same terms are also checked in
+the descriptions and recommendations. This keeps a query such as <code>portra</code> focused on
+Portra films while still allowing subject or text searches. <strong>Clear</strong> removes the
+applied search.</li>
+<li>The categories All Films, Color Negative, Color Reversal / Slide, Black &amp; White,
+Cinema and Favorites come from the catalog data. Their counts follow the current
+search and the other filters. Cinema overlaps the colour and black &amp; white categories.</li>
+<li><strong>Manufacturer</strong>, <strong>Type</strong> and <strong>ISO</strong> filters combine with the category and with each
+other. <strong>Sort</strong> offers name A–Z/Z–A, manufacturer, and ISO low-to-high/high-to-low.
+Films without an ISO value would sort last. <strong>Clear Filters</strong> resets the three filters,
+not the search, category or sort.</li>
+<li>Every card has a star button. The detail view also has an <strong>Add to favorites</strong> /
+<strong>Remove from favorites</strong> button. Favorites are stored separately from the catalog in
+the plug-in data folder. If a profile pack is disabled or a film is temporarily missing
+from the catalog, its favorite id is kept and the film returns when the record returns.</li>
+<li>Open a card with <strong>Details</strong>. The description, characteristics, recommended use, any
+speed cautions and image credit are shown there. The action row stays below the
+scrolling content, so <strong>Try on Current Photo</strong>
+is always visible. If a film has several profile variants, choose one before invoking
+Try. The sample image always uses the stock's default profile.</li>
+<li>Before using <strong>Try on Current Photo</strong>, select exactly one photo in the Library. The
+Explorer then closes and opens the normal render dialog with only that film profile
+prefilled; all other current render settings remain as they were. Check the settings
+and press <strong>Render</strong> to confirm. Nothing is rendered or written before that confirmation.
+No photo, several selected photos, a video, a missing engine/profile or a disabled
+profile pack produces a clear message instead.</li>
+<li>The <strong>Open HTML version</strong> button in the catalog header and in a film's detail view
+opens an offline HTML <strong>Film Explorer</strong> page in your browser. It is generated from
+the same catalog, and the link carries the applied search, category, filters, sort
+and favorites; opening it from a film's detail view also opens that film. The page
+offers a four-column grid or a list view, the same categories, filters and sort
+order and a detail dialog. Favorites are read-only there: change
+them in Lightroom and reopen the page to refresh. The <strong>Film Explorer</strong> tab in the
+bundled guides opens the same page without your Lightroom favorites.
+In a film's detail dialog, the <strong>Real-life examples</strong> section links to the film's
+Lomography page in a new tab. That page shows real photographs taken with the stock
+by the Lomography community, not Spektrafilm simulations.</li>
+</ul>
 <p><a id="faq"></a></p>
 <h2 id="faq">FAQ</h2>
 <ul>

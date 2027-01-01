@@ -1,4 +1,4 @@
---[[ Plug-in Manager section: language, help, runtime status and expert settings. ]]
+--[[ Plug-in Manager section: help, runtime status and expert settings. ]]
 
 local LrDialogs = import 'LrDialogs'
 local LrFunctionContext = import 'LrFunctionContext'
@@ -109,8 +109,6 @@ local function startDialog(props)
     props.gpuAcceleration = prefs.gpuAcceleration ~= false
     props.gpuStatusText = ''
     props.welcomeMode = Welcome.mode()
-    -- Default to English and normalize a missing/invalid stored language.
-    prefs.uiLanguage = I18n.lang()
     props.spektrafilmInstalledText = T('src.checking')
     props.spektrafilmLoadedPath = ''
     props.setupRunning = false

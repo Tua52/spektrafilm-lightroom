@@ -1,0 +1,328 @@
+{
+  "format": "spektrafilm-lr-film-sample-sources",
+  "format_version": 1,
+  "license": {
+    "name": "Pexels License",
+    "url": "https://www.pexels.com/license/"
+  },
+  "note": "One distinct Pexels source photograph per film. The rendered samples are Spektrafilm simulations with each stock's default profile, not scans of physical film.",
+  "sources": {
+    "agfa_apx_100": {
+      "photographer": "Jan van der Wolf",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/modern-architectural-building-facade-with-glass-windows-38499130/",
+      "image_url": "https://images.pexels.com/photos/38499130/pexels-photo-38499130.jpeg",
+      "crop_top": 0,
+      "alt": "A geometric glass and metal office facade."
+    },
+    "agfa_apx_25": {
+      "photographer": "Valentin Ivantsov",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/artistic-composition-of-vintage-glass-bottles-34616480/",
+      "image_url": "https://images.pexels.com/photos/34616480/pexels-photo-34616480.jpeg",
+      "crop_top": 650,
+      "alt": "Three vintage glass bottles arranged with reflections."
+    },
+    "agfa_apx_400": {
+      "photographer": "Marcel Gierschick",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/urban-streetscape-with-modern-architecture-at-dusk-40751868/",
+      "image_url": "https://images.pexels.com/photos/40751868/pexels-photo-40751868.jpeg",
+      "crop_top": 650,
+      "alt": "A modern building beside a wet city street and older facade at dusk."
+    },
+    "fujifilm_c200": {
+      "photographer": "nhavantuonglai",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/contemplative-woman-with-camera-in-sunlit-interior-36616472/",
+      "image_url": "https://images.pexels.com/photos/36616472/pexels-photo-36616472.jpeg",
+      "crop_top": 0,
+      "alt": "A woman holding a vintage camera, sitting in warm sunlight beside a wall."
+    },
+    "fujifilm_neopan_100_acros_ii": {
+      "photographer": "Karography",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/charming-historic-parisian-building-facade-32707325/",
+      "image_url": "https://images.pexels.com/photos/32707325/pexels-photo-32707325.jpeg",
+      "crop_top": 600,
+      "alt": "An ornate stone facade of a historic Parisian building."
+    },
+    "fujifilm_neopan_1600": {
+      "photographer": "Hoàng Minh",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/vibrant-tokyo-street-scene-at-night-in-rain-39326225/",
+      "image_url": "https://images.pexels.com/photos/39326225/pexels-photo-39326225.jpeg",
+      "crop_top": 1250,
+      "alt": "A crowded rainy city street at night, with umbrellas and shop lights."
+    },
+    "fujifilm_pro_400h": {
+      "photographer": "Oktay Köseoğlu",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/elegant-outdoor-wedding-portrait-by-lake-36644481/",
+      "image_url": "https://images.pexels.com/photos/36644481/pexels-photo-36644481.jpeg",
+      "crop_top": 0,
+      "alt": "A couple in wedding attire pose beside a lake at sunset."
+    },
+    "fujifilm_provia_100f": {
+      "photographer": "Valentin Ivantsov",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/elegant-still-life-with-wine-glass-and-flower-35055919/",
+      "image_url": "https://images.pexels.com/photos/35055919/pexels-photo-35055919.jpeg",
+      "crop_top": 550,
+      "alt": "A still life with a wine glass and a daffodil in a small vase."
+    },
+    "fujifilm_velvia_100": {
+      "photographer": "Leia-Yalu Feng",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/scenic-view-of-yamdrok-lake-and-himalayan-mountains-38279774/",
+      "image_url": "https://images.pexels.com/photos/38279774/pexels-photo-38279774.jpeg",
+      "crop_top": 66,
+      "alt": "A broad blue lake winding between mountain ranges under a clear sky."
+    },
+    "fujifilm_xtra_400": {
+      "photographer": "Martin Olaf Morf",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/people-walking-by-brandenburg-gate-in-berlin-34956237/",
+      "image_url": "https://images.pexels.com/photos/34956237/pexels-photo-34956237.jpeg",
+      "crop_top": 600,
+      "alt": "People walk past the Brandenburg Gate on a sunny day."
+    },
+    "ilford_delta_100": {
+      "photographer": "Van Mailian",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/modern-architectural-facade-in-yerevan-34675813/",
+      "image_url": "https://images.pexels.com/photos/34675813/pexels-photo-34675813.jpeg",
+      "crop_top": 600,
+      "alt": "A close view of a geometric modern building facade."
+    },
+    "ilford_delta_3200": {
+      "photographer": "Fausto Ferreira",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/large-crowd-at-nighttime-concert-event-36027794/",
+      "image_url": "https://images.pexels.com/photos/36027794/pexels-photo-36027794.jpeg",
+      "crop_top": 0,
+      "alt": "A dense crowd at a night concert illuminated by stage lights."
+    },
+    "ilford_delta_400": {
+      "photographer": "M.Emin BİLİR",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/modern-subway-station-with-blurred-commuters-29183524/",
+      "image_url": "https://images.pexels.com/photos/29183524/pexels-photo-29183524.jpeg",
+      "crop_top": 0,
+      "alt": "Commuters blur through a modern subway station."
+    },
+    "ilford_fp4_plus": {
+      "photographer": "Susanne Jutzeler, suju-foto",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/elegant-white-dahlias-in-a-glass-vase-38586957/",
+      "image_url": "https://images.pexels.com/photos/38586957/pexels-photo-38586957.jpeg",
+      "crop_top": 0,
+      "alt": "White dahlias in a glass vase on a pale surface."
+    },
+    "ilford_hp5_plus": {
+      "photographer": "Doğan Alpaslan Demir",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/sunny-day-at-izmir-ferry-terminal-38088047/",
+      "image_url": "https://images.pexels.com/photos/38088047/pexels-photo-38088047.jpeg",
+      "crop_top": 0,
+      "alt": "A busy ferry terminal in warm daylight."
+    },
+    "ilford_ortho_plus": {
+      "photographer": "Wolfgang Weiser",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/historic-brick-building-facade-in-bleckede-38190782/",
+      "image_url": "https://images.pexels.com/photos/38190782/pexels-photo-38190782.jpeg",
+      "crop_top": 0,
+      "alt": "A historic timber-framed building facade with ornate carvings."
+    },
+    "ilford_pan_f_plus": {
+      "photographer": "Rideep Mahato",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/vibrant-sunflowers-in-full-bloom-at-sunrise-37894262/",
+      "image_url": "https://images.pexels.com/photos/37894262/pexels-photo-37894262.jpeg",
+      "crop_top": 0,
+      "alt": "A sunflower field in soft sunrise light."
+    },
+    "kodak_double_x_5222": {
+      "photographer": "Bastian Riccardi",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/blurred-subway-train-at-marienplatz-station-28702305/",
+      "image_url": "https://images.pexels.com/photos/28702305/pexels-photo-28702305.jpeg",
+      "crop_top": 650,
+      "alt": "A subway train blurs through a station."
+    },
+    "kodak_ektachrome_100": {
+      "photographer": "Raul Ling",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/majestic-mountain-in-the-faroe-islands-30767902/",
+      "image_url": "https://images.pexels.com/photos/30767902/pexels-photo-30767902.jpeg",
+      "crop_top": 0,
+      "alt": "Dramatic cloud cover over the mountains of the Faroe Islands."
+    },
+    "kodak_ektar_100": {
+      "photographer": "Юрий Жданов",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/majestic-mountain-view-of-altai-in-summer-38548029/",
+      "image_url": "https://images.pexels.com/photos/38548029/pexels-photo-38548029.jpeg",
+      "crop_top": 0,
+      "alt": "Snow-capped mountains in Altai beneath dramatic clouds."
+    },
+    "kodak_gold_200": {
+      "photographer": "Gus Wanderley",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/casual-portrait-of-woman-in-natural-light-33716419/",
+      "image_url": "https://images.pexels.com/photos/33716419/pexels-photo-33716419.jpeg",
+      "crop_top": 350,
+      "alt": "A woman poses by a wooden window in natural light."
+    },
+    "kodak_kodachrome_64": {
+      "photographer": "Vadim Malitskii",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/stunning-mountain-landscape-with-turquoise-lake-31846683/",
+      "image_url": "https://images.pexels.com/photos/31846683/pexels-photo-31846683.jpeg",
+      "crop_top": 450,
+      "alt": "Turquoise alpine water framed by conifers and cloud-covered mountain peaks."
+    },
+    "kodak_portra_160": {
+      "photographer": "Black Wolf",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/elegant-portrait-of-woman-in-studio-lighting-41240843/",
+      "image_url": "https://images.pexels.com/photos/41240843/pexels-photo-41240843.jpeg",
+      "crop_top": 380,
+      "alt": "A studio portrait of a woman under controlled lighting."
+    },
+    "kodak_portra_400": {
+      "photographer": "Adrinil Dennis",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/young-woman-with-vintage-camera-outdoors-40121287/",
+      "image_url": "https://images.pexels.com/photos/40121287/pexels-photo-40121287.jpeg",
+      "crop_top": 560,
+      "alt": "A woman holding a vintage camera up to her face against a dark green background."
+    },
+    "kodak_portra_800": {
+      "photographer": "Ndumiso Zimu",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/romantic-sunset-wedding-embrace-outdoors-36664146/",
+      "image_url": "https://images.pexels.com/photos/36664146/pexels-photo-36664146.jpeg",
+      "crop_top": 500,
+      "alt": "A couple embrace outdoors at sunset on their wedding day."
+    },
+    "kodak_t_max_100": {
+      "photographer": "Shojol Islam",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/modern-architectural-interior-with-light-and-shadow-40788444/",
+      "image_url": "https://images.pexels.com/photos/40788444/pexels-photo-40788444.jpeg",
+      "crop_top": 500,
+      "alt": "Geometric sunlight and shadow fill a modern interior."
+    },
+    "kodak_t_max_p3200": {
+      "photographer": "Jonathan Cooper",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/photo-of-people-raising-their-hands-12529502/",
+      "image_url": "https://images.pexels.com/photos/12529502/pexels-photo-12529502.jpeg",
+      "crop_top": 0,
+      "alt": "A concert crowd raises hands under stage lights."
+    },
+    "kodak_tri_x_400": {
+      "photographer": "Alinson Torres",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/crowded-urban-street-at-sunset-silhouette-34891807/",
+      "image_url": "https://images.pexels.com/photos/34891807/pexels-photo-34891807.jpeg",
+      "crop_top": 0,
+      "alt": "Silhouettes of pedestrians on a crowded city street at sunset."
+    },
+    "kodak_ultramax_400": {
+      "photographer": "SweeMing YOUNG",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/elderly-man-in-bright-green-shirt-outdoors-36298152/",
+      "image_url": "https://images.pexels.com/photos/36298152/pexels-photo-36298152.jpeg",
+      "crop_top": 200,
+      "alt": "An elderly man in a green shirt stands outdoors in natural light."
+    },
+    "kodak_verita_200d": {
+      "photographer": "Vikesh zen",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/portrait-of-a-man-outdoors-in-natural-light-39998098/",
+      "image_url": "https://images.pexels.com/photos/39998098/pexels-photo-39998098.jpeg",
+      "crop_top": 60,
+      "alt": "A bearded man in profile outdoors in natural light."
+    },
+    "kodak_vision3_200t": {
+      "photographer": "Magda Ehlers",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/elegant-vintage-bar-interior-with-chandeliers-38262297/",
+      "image_url": "https://images.pexels.com/photos/38262297/pexels-photo-38262297.jpeg",
+      "crop_top": 500,
+      "alt": "A vintage bar interior with chandeliers and warm ambient light."
+    },
+    "kodak_vision3_250d": {
+      "photographer": "Peter Marie",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/cozy-indoor-cafe-seating-with-natural-light-37152974/",
+      "image_url": "https://images.pexels.com/photos/37152974/pexels-photo-37152974.jpeg",
+      "crop_top": 0,
+      "alt": "A quiet cafe interior with tables and chairs in natural window light."
+    },
+    "kodak_vision3_500t": {
+      "photographer": "Khoi Pham",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/vibrant-sydney-skyline-illuminated-at-night-38315566/",
+      "image_url": "https://images.pexels.com/photos/38315566/pexels-photo-38315566.jpeg",
+      "crop_top": 0,
+      "alt": "An illuminated city skyline and light display at night."
+    },
+    "kodak_vision3_50d": {
+      "photographer": "Jonathan Borba",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/dramatic-cliffs-of-county-clare-ireland-33893284/",
+      "image_url": "https://images.pexels.com/photos/33893284/pexels-photo-33893284.jpeg",
+      "crop_top": 0,
+      "alt": "Ocean waves meet high cliffs along the Irish coast."
+    },
+    "leica_monopan_50": {
+      "photographer": "Sergei Starostin",
+      "source": "Pexels",
+      "page_url": "https://www.pexels.com/photo/modern-architectural-facade-with-wooden-details-39467795/",
+      "image_url": "https://images.pexels.com/photos/39467795/pexels-photo-39467795.jpeg",
+      "crop_top": 640,
+      "alt": "A contemporary concrete and timber facade with planting."
+    }
+  },
+  "films": {
+    "agfa_apx_100": "agfa_apx_100",
+    "agfa_apx_25": "agfa_apx_25",
+    "agfa_apx_400": "agfa_apx_400",
+    "fujifilm_c200": "fujifilm_c200",
+    "fujifilm_neopan_100_acros_ii": "fujifilm_neopan_100_acros_ii",
+    "fujifilm_neopan_1600": "fujifilm_neopan_1600",
+    "fujifilm_pro_400h": "fujifilm_pro_400h",
+    "fujifilm_provia_100f": "fujifilm_provia_100f",
+    "fujifilm_velvia_100": "fujifilm_velvia_100",
+    "fujifilm_xtra_400": "fujifilm_xtra_400",
+    "ilford_delta_100": "ilford_delta_100",
+    "ilford_delta_3200": "ilford_delta_3200",
+    "ilford_delta_400": "ilford_delta_400",
+    "ilford_fp4_plus": "ilford_fp4_plus",
+    "ilford_hp5_plus": "ilford_hp5_plus",
+    "ilford_ortho_plus": "ilford_ortho_plus",
+    "ilford_pan_f_plus": "ilford_pan_f_plus",
+    "kodak_double_x_5222": "kodak_double_x_5222",
+    "kodak_ektachrome_100": "kodak_ektachrome_100",
+    "kodak_ektar_100": "kodak_ektar_100",
+    "kodak_gold_200": "kodak_gold_200",
+    "kodak_kodachrome_64": "kodak_kodachrome_64",
+    "kodak_portra_160": "kodak_portra_160",
+    "kodak_portra_400": "kodak_portra_400",
+    "kodak_portra_800": "kodak_portra_800",
+    "kodak_t_max_100": "kodak_t_max_100",
+    "kodak_t_max_p3200": "kodak_t_max_p3200",
+    "kodak_tri_x_400": "kodak_tri_x_400",
+    "kodak_ultramax_400": "kodak_ultramax_400",
+    "kodak_verita_200d": "kodak_verita_200d",
+    "kodak_vision3_200t": "kodak_vision3_200t",
+    "kodak_vision3_250d": "kodak_vision3_250d",
+    "kodak_vision3_500t": "kodak_vision3_500t",
+    "kodak_vision3_50d": "kodak_vision3_50d",
+    "leica_monopan_50": "leica_monopan_50"
+  }
+}

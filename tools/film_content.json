@@ -1,0 +1,411 @@
+{
+  "format": "spektrafilm-lr-film-content",
+  "format_version": 1,
+  "note": "Original editorial summaries written for the Film Explorer catalog.",
+  "films": {
+    "kodak_portra_160": {
+      "description": "Portra 160 is the low-speed professional color negative in Kodak's Portra family. It pairs very fine grain and high sharpness with smooth, natural skin tones, and is designed for controlled daylight, portrait, fashion and commercial work.",
+      "characteristics": "Very fine grain and high sharpness; neutral, natural color with smooth skin tones; strong enlargement and scanning performance.",
+      "recommended_use": "Studio or location portraits, fashion and commercial photography where smooth skin tones and fine detail matter.",
+      "iso": 160,
+      "process": "C-41",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871916076-kodak-portra-160"
+      }
+    },
+    "kodak_portra_400": {
+      "description": "Portra 400 is the ISO 400 mainstay of Kodak's professional color-negative range. It combines fine grain and high sharpness with natural skin tones and strong color, and remains versatile as light and subject speed change.",
+      "characteristics": "Fine grain for an ISO 400 film; high sharpness; natural skin tones with strong color saturation; forgiving exposure latitude over varied lighting.",
+      "recommended_use": "Portrait and fashion sessions, plus nature, travel and outdoor photography when faster subjects or changing light call for ISO 400.",
+      "iso": 400,
+      "process": "C-41",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871910984-kodak-portra-400"
+      }
+    },
+    "kodak_portra_800": {
+      "description": "Portra 800 is the high-speed option in the Portra color-negative family, intended for low light and long lenses. It pairs ISO 800 speed with fine grain, high sharpness and natural skin tones, even in difficult mixed lighting.",
+      "characteristics": "Fine grain for its speed; balanced saturation and natural skin tones; strong underexposure latitude. Kodak supports push processing to EI 1600.",
+      "recommended_use": "Low-light portraits, events and interiors, and telephoto work where ISO 800 helps keep shutter speeds usable.",
+      "iso": 800,
+      "process": "C-41",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871963249-kodak-portra-800"
+      }
+    },
+    "kodak_gold_200": {
+      "description": "Kodak Gold 200 is an affordable ISO 200 color negative with a warm, saturated character. It balances fine grain and sharpness with forgiving exposure latitude, making it a practical daylight and flash film.",
+      "characteristics": "Fine grain and high sharpness; warm, saturated color; wide exposure latitude, quoted by Kodak as two stops under to three stops over.",
+      "recommended_use": "Daylight snapshots, family gatherings, beach and travel scenes, and general flash photography where bright color and forgiving exposure are useful.",
+      "iso": 200,
+      "process": "C-41",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871958647-kodak-gold-200"
+      }
+    },
+    "kodak_ultramax_400": {
+      "description": "UltraMax 400 is Kodak's ISO 400 consumer color negative, built as a fast, go-anywhere film for general photography. It combines fine grain and sharpness with bright color and extra protection against underexposure.",
+      "characteristics": "Fine grain and high sharpness; bright, saturated color with accurate skin tones; good underexposure tolerance and extended flash range.",
+      "recommended_use": "Everyday indoor and outdoor photography, low-light and flash shots, children at play, action, zoom lenses and general snapshots.",
+      "iso": 400,
+      "process": "C-41",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871958665-kodak-ultramax-400"
+      }
+    },
+    "kodak_ektar_100": {
+      "description": "Ektar 100 sits at the vivid, high-saturation end of Kodak's professional color-negative range. It is engineered for fine grain, sharpness and strong color, with enlargement from 35mm and scanning in mind.",
+      "characteristics": "Extremely fine grain; high saturation with vivid color; high sharpness and clean detail; designed for strong enlargement and scanning.",
+      "recommended_use": "Nature, travel and outdoor scenes, plus fashion and product photography where intense color and crisp detail are wanted.",
+      "iso": 100,
+      "process": "C-41",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871912245-kodak-ektar-100"
+      }
+    },
+    "kodak_ektachrome_100": {
+      "description": "Ektachrome E100 is Kodak's ISO 100 daylight-balanced color-reversal film for E-6 processing. It combines very fine grain with bright, clean whites, a neutral color balance and moderately enhanced saturation.",
+      "characteristics": "Very fine grain (Kodak lists RMS 8); low-contrast tonal scale; neutral balance with moderately enhanced color; clean highlight and shadow detail.",
+      "recommended_use": "Fashion and landscape work in studio or on location, plus daylight subjects that benefit from clean whites, natural skin tones and a scan-friendly transparency.",
+      "iso": 100,
+      "process": "E-6",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871911299-kodak-ektachrome-100"
+      }
+    },
+    "kodak_kodachrome_64": {
+      "description": "Kodachrome 64 Professional was the middle-speed member of Kodak's professional Kodachrome transparency range. It was known for very fine grain, high sharpness and restrained, natural color, and used the dedicated K-14 process rather than E-6.",
+      "characteristics": "Extremely fine grain and very high sharpness; restrained, natural color; archival transparency intended for projection; Kodak did not recommend push processing the 64 film.",
+      "recommended_use": "Historically used for outdoor, travel and nature photography, and for advertising, editorial and medical work requiring fine detail and natural color.",
+      "iso": 64,
+      "process": "K-14",
+      "notes": "Kodak retired the Kodachrome line in 2009. K-14 processing is no longer generally available; treat the stock as historical.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871935825-kodak-kodachrome-64"
+      }
+    },
+    "fujifilm_c200": {
+      "description": "Fujicolor C200 is an everyday ISO 200 daylight color negative for snapshots, portraits and flash-assisted indoor work. It emphasizes fine, even grain, clean sharpness and natural-looking skin tones rather than a specialist look.",
+      "characteristics": "Fine, smooth grain; clean sharpness; wide exposure latitude; enhanced color reproduction with natural-looking skin tones.",
+      "recommended_use": "Everyday daylight photography and indoor flash work, including portraits, group shots and general snapshots.",
+      "iso": 200,
+      "process": "C-41",
+      "notes": "The Fujicolor 200 name is used differently by region and has appeared on films reported to use a different emulsion. Check the actual product and market before assuming a particular C200 lineage.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871961293-fujifilm-c200"
+      }
+    },
+    "fujifilm_pro_400h": {
+      "description": "Pro 400H is a professional ISO 400 daylight color negative built around Fujifilm's fourth color layer. It is known for wide exposure latitude, faithful neutral grays and smooth skin-tone gradation, with restrained shadow saturation.",
+      "characteristics": "Fine grain for its speed; wide exposure latitude with neutral grays; smooth skin-tone gradation; clear highlights and controlled shadow saturation.",
+      "recommended_use": "Wedding, portrait and fashion photography, and other people-focused work in mixed or changing light where ISO 400 speed and wide latitude help.",
+      "iso": 400,
+      "process": "C-41",
+      "notes": "Discontinued. Fujifilm's US product page marks it as discontinued, and Fujifilm Japan lists shipments as ending in March 2022.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871911509-fujifilm-pro-400h"
+      }
+    },
+    "fujifilm_provia_100f": {
+      "description": "Provia 100F is a professional ISO 100 daylight E-6 transparency that favors balanced, realistic color over maximum saturation. It combines very fine grain with medium contrast and smooth tonal transitions.",
+      "characteristics": "Very fine grain (Fujifilm lists RMS 8); medium saturation and contrast; smooth highlight-to-shadow gradation; useful push/pull latitude.",
+      "recommended_use": "Product, landscape, nature, fashion and portrait photography, plus general slide work where a neutral, versatile response is preferred.",
+      "iso": 100,
+      "process": "E-6",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871918227-fujifilm-provia-100f"
+      }
+    },
+    "fujifilm_velvia_100": {
+      "description": "Velvia 100 is a high-saturation ISO 100 E-6 transparency that continues the intense-color character of Velvia 50. It pairs high contrast and strong color with very fine grain and high sharpness.",
+      "characteristics": "High color saturation; high contrast; very fine grain (Fujifilm lists RMS 8); high sharpness; limited push/pull latitude compared with negative film.",
+      "recommended_use": "Landscape and nature photography, especially subjects with strong red and green color, where bold saturation and contrast are desired.",
+      "iso": 100,
+      "process": "E-6",
+      "notes": "Discontinued in the United States in 2021 because of a chemical-regulation restriction. Fujifilm Japan still lists it as a current film; availability varies by market.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871925787-fujifilm-velvia-100"
+      }
+    },
+    "fujifilm_xtra_400": {
+      "description": "Superia X-Tra 400 is a general-purpose ISO 400 daylight color negative for snapshots, action and low-light flash photography. It combines fine grain for its speed with a practical sensitivity for indoor and outdoor work.",
+      "characteristics": "Fine grain for an ISO 400 consumer film; useful speed for low light and flash; natural-looking skin tones.",
+      "recommended_use": "General snapshots, action and low-light work with flash, indoors or outdoors, and everyday photography with zoom or compact cameras.",
+      "iso": 400,
+      "process": "C-41",
+      "notes": "Fujifilm Japan replaced Superia X-Tra 400 with FUJIFILM 400 in 2024; the older name still appears on some regional Fujifilm pages, so availability varies.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871922085-fujifilm-x-tra-400"
+      }
+    },
+    "ilford_hp5_plus": {
+      "description": "Ilford HP5 Plus is a high-speed, medium-contrast black-and-white negative from the Plus line. It combines fine grain and sharpness with enough exposure latitude for reportage, travel and pushed low-light work.",
+      "characteristics": "Fine grain, medium contrast and high sharpness at ISO 400; wide exposure latitude; Ilford permits push processing up to EI 3200/36°.",
+      "recommended_use": "Documentary, photojournalism, travel, sport and action in daylight or available light; a flexible black-and-white film when medium contrast and exposure latitude are wanted.",
+      "iso": 400,
+      "process": "B&W negative",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871911956-ilford-hp5-plus-400"
+      }
+    },
+    "ilford_fp4_plus": {
+      "description": "Ilford FP4 Plus is a medium-speed, all-purpose black-and-white negative in the Plus range. It pairs very fine grain and high sharpness with wide exposure latitude, making it a dependable generalist in good light.",
+      "characteristics": "Very fine grain, medium contrast and high sharpness at ISO 125; wide exposure latitude that supports push and pull development.",
+      "recommended_use": "Portraits, fashion, street, product, landscape and architectural photography in good indoor or outdoor light, especially where fine detail and balanced contrast are wanted.",
+      "iso": 125,
+      "process": "B&W negative",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871928650-ilford-fp4-plus"
+      }
+    },
+    "ilford_delta_100": {
+      "description": "Ilford Delta 100 Professional is a medium-speed black-and-white film made with Core-shell crystal technology. It targets maximum sharpness and detail, with exceptionally fine grain for enlargement and fine-art work.",
+      "characteristics": "Exceptionally fine grain and high sharpness at EI 100; useful quality across approximately EI 50-200; a lower grain-to-speed ratio than the Plus films, with less exposure latitude.",
+      "recommended_use": "Fine-art, landscape, architectural and studio work where maximum detail and sharpness matter, especially for subjects intended for cropping or enlargement.",
+      "iso": 100,
+      "process": "B&W negative",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871926464-ilford-delta-100"
+      }
+    },
+    "ilford_delta_400": {
+      "description": "Ilford Delta 400 Professional is a high-speed black-and-white film built on Core-shell crystal technology for fine grain, sharpness and detail. It aims to combine ISO 400 versatility with image quality approaching slower films.",
+      "characteristics": "Fine grain and high sharpness at ISO 400; useful results over Ilford's stated EI 200-1600 range; lower grain-to-speed ratio than Plus films, with less exposure latitude.",
+      "recommended_use": "Handheld reportage, action, street, portrait and available-light photography, plus general pictorial work where ISO 400 speed is an advantage.",
+      "iso": 400,
+      "process": "B&W negative",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871911584-ilford-delta-400"
+      }
+    },
+    "ilford_delta_3200": {
+      "description": "Ilford Delta 3200 Professional is a very high-speed panchromatic black-and-white film for difficult light. It uses Core-shell crystal technology and is designed for extended development at EI 3200.",
+      "characteristics": "Restrained grain for its working speed, wide tonal range and high sharpness. Ilford rates usable quality from EI 400 to EI 6400, especially EI 1600-6400, with matching development.",
+      "recommended_use": "Low-light action and available-light work, including concerts, indoor sports, night documentary work and dim interiors where flash is unsuitable.",
+      "iso": 3200,
+      "speed_label": "EI 3200 · measured ISO 1000",
+      "process": "B&W negative",
+      "notes": "Ilford's measured ISO speed is 1000/31°, but the film is designed and marketed for EI 3200/36° with extended development. Use the exposure index as a starting point, not the name alone.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871924744-ilford-delta-3200"
+      }
+    },
+    "ilford_pan_f_plus": {
+      "description": "Ilford Pan F Plus is a slow-speed, high-contrast black-and-white negative from the Plus line. It is distinguished by exceptionally fine grain and high resolution, for detailed work where speed is secondary.",
+      "characteristics": "Exceptionally fine grain, high resolution and sharp edge contrast; high contrast and ISO 50 speed suited to bright, controlled conditions rather than low light.",
+      "recommended_use": "Bright natural light, sunny outdoor scenes, controlled studio lighting, landscapes, portraits and fine-detail still life; not a low-light film.",
+      "iso": 50,
+      "process": "B&W negative",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871959963-ilford-pan-f-plus"
+      }
+    },
+    "ilford_ortho_plus": {
+      "description": "Ilford Ortho Plus is a fine-grain, high-resolution orthochromatic black-and-white film. It was designed as a high-resolution copy film and is also suited to pictorial and technical work.",
+      "characteristics": "Orthochromatic response: sensitive to blue and green but not red, so reds and oranges record much darker than on panchromatic film. Fine grain and high sharpness; deep-red safelight handling is possible.",
+      "recommended_use": "Landscapes, architecture, portraits and copy work; rate ISO 80/20° in daylight or ISO 40/17° under tungsten. Reds and oranges will record darker than expected.",
+      "iso": 80,
+      "process": "B&W negative",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871969064-ilford-ortho-plus"
+      }
+    },
+    "kodak_tri_x_400": {
+      "description": "Kodak Tri-X 400 (400TX) is a high-speed panchromatic black-and-white negative with a long documentary and photojournalistic reputation. Its classic grain, wide latitude and push response make it a flexible available-light film.",
+      "characteristics": "Fine grain with high sharpness; broad exposure latitude with rich tonality; pushing adds contrast and grain while reducing shadow detail.",
+      "recommended_use": "Street, documentary and photojournalistic still photography, including low-light events, fast action and environmental portraiture.",
+      "iso": 400,
+      "process": "B&W negative",
+      "notes": "Kodak Alaris cites pushability to EI 1600; the technical sheet also gives development times for pushes to EI 3200, with more contrast and grain.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871911232-kodak-tri-x-400"
+      }
+    },
+    "kodak_t_max_100": {
+      "description": "Kodak T-Max 100 is a continuous-tone panchromatic black-and-white negative built on T-GRAIN technology. It targets detailed subjects where clean scans, fine grain and very large prints matter.",
+      "characteristics": "Very fine grain, high sharpness and high resolving power; good exposure latitude and highlight separation; improved reciprocity compared with conventional films.",
+      "recommended_use": "Landscape, architecture, studio, product and fine-art photography where maximum detail is needed, plus copying and photomicrography.",
+      "iso": 100,
+      "process": "B&W negative",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871912688-kodak-t-max-100"
+      }
+    },
+    "kodak_t_max_p3200": {
+      "description": "Kodak T-Max P3200 is a multi-speed, ultra-high-speed panchromatic T-GRAIN black-and-white negative for night work, dim venues and fast action. Kodak rates the film at ISO 800 and designs it for push processing to EI 3200 or higher.",
+      "characteristics": "Nominal ISO 800, with development specified for EI 1600, 3200 or 6400. Fine grain for a high-speed film and high sharpness; higher indices bring more contrast and grain and reduce shadow detail.",
+      "recommended_use": "Available-light street and night photography, concerts, dim interiors and handheld long-lens work. EI 1600 is a strong working speed; EI 3200 and 6400 are for more extreme conditions.",
+      "iso": 800,
+      "speed_label": "ISO 800 · EI 3200 push",
+      "process": "B&W negative",
+      "notes": "The P in P3200 denotes push processing. Kodak's nominal speed is ISO 800, not ISO 3200; the film must be developed for the exposure index used.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871933147-kodak-t-max-p3200"
+      }
+    },
+    "kodak_double_x_5222": {
+      "description": "Eastman Double-X (5222 in 35mm, 7222 in 16mm) is a high-speed panchromatic black-and-white motion-picture negative for general production outdoors and in the studio. It is intended for available light and deeper focus without adding illumination.",
+      "characteristics": "Fine grain, high sharpness and a broad tonal range for a cinema negative; normally exposed at EI 250 in daylight or EI 200 under tungsten; pushing increases contrast and grain.",
+      "recommended_use": "Black-and-white motion pictures, especially low-light interiors, night exteriors and deep-focus work. It is also used by still photographers when 35mm 5222 is respooled.",
+      "iso": 250,
+      "speed_label": "EI 250 daylight / EI 200 tungsten",
+      "process": "B&W negative",
+      "notes": "Kodak lists separate exposure indexes for daylight and tungsten rather than a single still-film ISO. Process as a B&W negative, not ECN-2.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871966173-kodak-double-x-5222"
+      }
+    },
+    "kodak_verita_200d": {
+      "description": "Kodak Verita 200D (5206/7206) is a daylight-balanced, ISO 200 color-negative motion-picture stock introduced in 2026. It is positioned as a specialty emulsion with a warmer, richer and more classical cinematic character than Vision3.",
+      "characteristics": "Bold, saturated color with deep blacks, detailed highlights and warm skin tones. Its dynamic range is deliberately shorter than Vision3's, giving a denser look; early scans may trend toward magenta highlights that are intended to be graded.",
+      "recommended_use": "Daylight feature, commercial and music-film production where a warm, saturated, classical cinematic look is wanted. Rate at EI 200 in daylight.",
+      "iso": 200,
+      "process": "ECN-2",
+      "notes": "Introduced in April 2026 as a specialty stock. It requires ECN-2 processing, not C-41, and availability may vary by market and format.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871982730-kodak-verita-200d"
+      }
+    },
+    "kodak_vision3_200t": {
+      "description": "Kodak Vision3 200T (5213/7213) is a tungsten-balanced ISO 200 color negative for motion pictures. Kodak positions it as a 200-speed emulsion with the image structure of a slower film, for controlled interiors and demanding exteriors.",
+      "characteristics": "Tungsten balance (3200K); fine image structure with reduced shadow grain; wide highlight latitude; suited to tungsten interiors and high-contrast exteriors.",
+      "recommended_use": "Studio and location interiors lit for tungsten, night work and high-contrast exterior scenes. Rate at EI 200 in tungsten or EI 125 in daylight with an 85 filter.",
+      "iso": 200,
+      "process": "ECN-2",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871968838-kodak-vision3-200t"
+      }
+    },
+    "kodak_vision3_250d": {
+      "description": "Kodak Vision3 250D (5207/7207) is a medium-speed, daylight-balanced color negative for motion pictures. It is designed for daylight exteriors and daylight-temperature interiors, combining ISO 250 speed with modern Vision3 color.",
+      "characteristics": "Daylight balance (5500K); reduced shadow grain; extra highlight latitude from Kodak's Sub-Micron technology; strong skin tones and shadow detail.",
+      "recommended_use": "Daylight exteriors, window-lit interiors and other daylight-temperature scenes. Rate at EI 250 in daylight or EI 64 under tungsten with an 80A filter.",
+      "iso": 250,
+      "process": "ECN-2",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871939862-kodak-vision3-250d"
+      }
+    },
+    "kodak_vision3_500t": {
+      "description": "Kodak Vision3 500T (5219/7219) is a high-speed, tungsten-balanced color negative for motion pictures. It is built for night interiors, low-light scenes and mixed-light productions that demand latitude and shadow detail.",
+      "characteristics": "Tungsten balance (3200K); reduced shadow grain; extra highlight latitude; wide exposure latitude and strong color and skin-tone reproduction in underexposed areas.",
+      "recommended_use": "Night interiors and exteriors, low-light stage or location work, and general narrative or commercial cinematography. Rate at EI 500 under tungsten or EI 320 in daylight with an 85 filter.",
+      "iso": 500,
+      "process": "ECN-2",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871932805-kodak-vision3-500t"
+      }
+    },
+    "kodak_vision3_50d": {
+      "description": "Kodak Vision3 50D (5203/7203) is a low-speed, daylight-balanced color negative for motion pictures. It is the finest-grained stock in the Vision3 range, intended for daylight exteriors and bright scenes where color and detail are priorities.",
+      "characteristics": "Daylight balance (5500K); the finest grain in Vision3; high sharpness and expanded dynamic range; wide highlight latitude in high-contrast daylight.",
+      "recommended_use": "Sunlit exteriors and other high-contrast daytime work. Rate at EI 50 in daylight or EI 12 under tungsten with an 80A filter.",
+      "iso": 50,
+      "process": "ECN-2",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871968331-kodak-vision3-50d"
+      }
+    },
+    "agfa_apx_25": {
+      "description": "Agfapan APX 25 was an ultra-low-speed ISO 25 professional black-and-white negative, introduced in 1989. It built a reputation for very fine grain and high sharpness before production ended around 2000.",
+      "characteristics": "Extremely fine grain and high resolution with crisp edge sharpness. Panchromatic response with clean blacks and smooth midtones; contrast and exposure index vary with developer and long exposures need correction.",
+      "recommended_use": "Landscape, architecture, still life and other bright-light or tripod work where low speed can be supported and maximum fine detail is wanted.",
+      "iso": 25,
+      "process": "B&W negative",
+      "notes": "Discontinued around 2000; remaining rolls are expired and results depend on storage. This is not the current AgfaPhoto APX 100/400.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871922233-agfa-apx-25"
+      }
+    },
+    "agfa_apx_100": {
+      "description": "AgfaPhoto APX 100 is a medium-speed black-and-white negative for general indoor and outdoor photography in good light. It is an AgfaPhoto-branded product under license, not the original Agfa-Gevaert APX 100 emulsion.",
+      "characteristics": "Fine grain, good sharpness and a broad tonal range with good contrast and exposure latitude. It can be developed in standard B&W chemistry and is rated at ISO 100.",
+      "recommended_use": "General photography in good light, including portraits, landscapes, architecture, travel and still life, and for larger prints from 35mm negatives.",
+      "iso": 100,
+      "process": "B&W negative",
+      "notes": "Current AgfaPhoto-branded product, produced for and distributed by Lupus Imaging & Media; the original Agfa-Gevaert APX 100 is discontinued.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871912608-agfa-apx-100"
+      }
+    },
+    "agfa_apx_400": {
+      "description": "AgfaPhoto APX 400 is the high-speed member of the current APX line, intended for action, dynamic scenes and low-light photography. It is an AgfaPhoto-branded product, later than the original Agfa-Gevaert APX 400.",
+      "characteristics": "ISO 400 panchromatic film with fine grain, good detail and a wide tonal range. AgfaPhoto lists wide exposure latitude and push processing to ISO 800; it accepts standard colour filters.",
+      "recommended_use": "Action, street, documentary and photojournalistic work, plus indoor or low-light scenes where ISO 400 and some push latitude are useful.",
+      "iso": 400,
+      "process": "B&W negative",
+      "notes": "Current AgfaPhoto-branded product distributed by Lupus Imaging & Media; it is a later generation, not the original Agfa-Gevaert APX 400.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871910992-agfa-apx-400"
+      }
+    },
+    "fujifilm_neopan_100_acros_ii": {
+      "description": "Neopan 100 Acros II is Fujifilm's current ISO 100 black-and-white film, released in Japan in November 2019 as the successor to the original Acros. It uses Fujifilm's Super Fine grain technology and improves long-exposure reciprocity.",
+      "characteristics": "Very fine grain, rich gradation and high sharpness with an orthopanchromatic response. Wide exposure latitude and strong reciprocity: no compensation under 120 seconds, with only small corrections for longer exposures.",
+      "recommended_use": "Portraits, landscapes, architecture, product and still life, plus night scenes and astrophotography where its long-exposure behaviour matters.",
+      "iso": 100,
+      "process": "B&W negative",
+      "notes": "Current production. Successor to the original Neopan 100 Acros, which Fujifilm discontinued in 2018; it is not the high-speed Neopan 1600.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871969555-fuji-neopan-acros-100-ii"
+      }
+    },
+    "fujifilm_neopan_1600": {
+      "description": "Fujifilm Neopan 1600 Professional was a high-speed black-and-white negative for low-light and stage work. It was engineered to use the same short development times as Neopan 400, and Fujifilm Japan ended shipments in January 2011.",
+      "characteristics": "High-speed panchromatic film rated at ISO/EI 1600 with visible grain, good sharpness and firm contrast at box speed. Pushing increases grain and contrast and extends its use to night and low light.",
+      "recommended_use": "Sports, stage and concert photography, photojournalism and other low-light situations where high sensitivity is needed.",
+      "iso": 1600,
+      "process": "B&W negative",
+      "notes": "Discontinued. Fujifilm Japan ended shipments of Neopan 1600 / Super Presto in January 2011; remaining stock is expired.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871916718-fujifilm-neopan-1600"
+      }
+    },
+    "leica_monopan_50": {
+      "description": "Leica Monopan 50 is Leica's first 35mm film, announced in June 2025 for the centenary of the Leica I. It is a low-speed, super-panchromatic black-and-white film with ultra-fine grain and near-infrared sensitivity.",
+      "characteristics": "Ultra-fine grain and high resolution (up to 280 lp/mm at 1000:1), with super-panchromatic sensitivity reaching 780 nm and an anti-halation layer. Reviewers describe a sharp, contrasty rendering that demands accurate exposure.",
+      "recommended_use": "Landscape, architecture, cityscape and travel photography in bright light. Its extended red sensitivity also makes it suitable for infrared photography with appropriate filters.",
+      "iso": 50,
+      "process": "B&W negative",
+      "notes": "Announced in June 2025 and available from 21 August 2025 as a 36-exposure 35mm film. Leica states it is produced in Germany; it does not name the manufacturing partner in its official release.",
+      "examples": {
+        "source": "Lomography",
+        "url": "https://www.lomography.com/films/871979176-leica-monopan-50"
+      }
+    }
+  }
+}
