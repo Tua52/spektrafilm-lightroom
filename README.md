@@ -7,7 +7,7 @@ An Adobe Lightroom Classic plugin that brings Andrea Volpato's
 spektrafilm is a spectral, physically based simulation of analog film and photographic
 printing.
 
-> Status: **0.1.0, experimental.** The Python side, the Lua code, and the bundled
+> Status: **0.2.0, experimental.** The Python side, the Lua code, and the bundled
 > documentation are covered by automated tests. Behaviour inside Lightroom Classic
 > itself still has to be checked by hand (see the
 > [manual test checklist](#manual-test-checklist-in-lrc)).
@@ -23,6 +23,7 @@ Documentation:
 - [Expert guide (English)](docs/Expert_guide.md) · [Expert útmutató (magyar)](docs/Expert_utmutato.md):
   CLI, JSON schemas, colour management maths, extending, debugging. English is the
   default edition.
+- [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md): released changes and planned work.
 - [spektrafilm in depth](#spektrafilm-in-depth): what the engine does, the film
   catalogue, sample renders and recipes.
 

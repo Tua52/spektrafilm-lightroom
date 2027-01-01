@@ -221,7 +221,7 @@ Ez a szakasz a Lightroomtól származik, nem a spektrafilmtől.
 | **Path** | A telepített `.lrplugin` csomag, amelyet a Lightroom betöltött. Segít ellenőrizni, melyik példány aktív, ha több is létezik. |
 | **Show in Finder** | A bővítménycsomagot mutatja meg a Finderben. A Lua-bővítménykódot nyitja meg, nem a Python-környezetet és nem a motor csomagját. |
 | **Web Site** | Az upstream spektrafilm projektet nyitja meg a GitHubon. Nem a helyi útmutató; azokhoz a Súgó vagy a ? gomb vezet. |
-| **Version** | A Lightroom-bővítmény verziója, 0.1.0.1 (a felül látható cím 0.1.0-t mutat). Nem összefüggésben áll a 3. szakasz spektrafilm-motor verziójával. |
+| **Version** | A Lightroom-bővítmény verziója. A Lightroom az `Info.lua` négytagú `VERSION` mezőjét mutatja (major.minor.revision.build); a dialógusok tetején a háromtagú kiadási verzió (`major.minor.revision`) látható. Nem függ össze a 3. szakasz spektrafilm-motor verziójával. |
 | **Status** | Megmutatja, hogy a bővítmény engedélyezett és betöltött-e. |
 | **Enable / Disable** | Engedélyezi vagy kiüríti a bővítményt. Ha engedélyezett, az Enable nem használható, a Disable aktív. A letiltás nem eltávolítás: nem törli a bővítményt, a beállításait vagy a Python-környezetét. |
 

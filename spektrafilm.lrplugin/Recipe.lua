@@ -25,12 +25,29 @@ end
 
 function Recipe.build(settings, info)
     info = info or {}
+    local engine = info.engine
+    local engineDetails = type(engine) == 'table' and engine or {}
+    local engineCommit = engineDetails.commit
+    local engineVersion = engineDetails.version
+    local engineSource = engineDetails.source
+    if type(engine) == 'string' then engineCommit = engine end
+    -- Legacy "engine" string: the commit when known, otherwise the actual version.
+    -- The pinned commit is only a fallback for callers that do not provide engine info.
+    local engineRef = engineCommit
+    if engineRef == nil or engineRef == '' then engineRef = engineVersion end
+    if engineRef == nil or engineRef == '' then engineRef = Runtime.SPEKTRAFILM_COMMIT end
     return {
         format = Recipe.FORMAT,
         version = Recipe.VERSION,
         created = LrDate.timeToUserFormat(LrDate.currentTime(), '%Y-%m-%d %H:%M:%S'),
         plugin = Version.number(),
-        engine = info.engine or Runtime.SPEKTRAFILM_COMMIT,
+        engine = engineRef,
+        engine_info = JSON.object({
+            version = engineVersion,
+            commit = engineCommit,
+            source = engineSource,
+        }),
+        bridge = info.bridge or Version.number(),
         source = {
             uuid = info.sourceUuid,
             path = info.sourcePath,
@@ -42,7 +59,7 @@ end
 -- Writes <output without extension>.sfrecipe.json. Returns path or nil, error.
 function Recipe.write(outputPath, settings, info)
     local path = Recipe.pathFor(outputPath)
-    local ok, err = pcall(Runtime.writeFile, path, JSON.encode(Recipe.build(settings, info), true))
+    local ok, err = Runtime.writeFileAtomic(path, JSON.encode(Recipe.build(settings, info), true))
     if not ok then return nil, tostring(err) end
     return path
 end
@@ -66,6 +83,8 @@ function Recipe.read(outputPath)
         settings = Params.presetSettings(settings),
         source = type(data.source) == 'table' and data.source or {},
         engine = data.engine,
+        engine_info = type(data.engine_info) == 'table' and data.engine_info or nil,
+        bridge = data.bridge,
         plugin = data.plugin,
         created = data.created,
     }

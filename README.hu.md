@@ -7,7 +7,7 @@ Adobe Lightroom Classic plugin, amely Andrea Volpato
 Lightroomba. A spektrafilm az analóg film és a fotónagyítás spektrális, fizikai alapú
 szimulációja.
 
-> Státusz: **0.1.0, kísérleti.** A Python oldal, a Lua kód és a csomagolt dokumentáció
+> Státusz: **0.2.0, kísérleti.** A Python oldal, a Lua kód és a csomagolt dokumentáció
 > automatikusan tesztelt, a Lightroom Classic-on belüli működést viszont még kézzel kell
 > kipróbálni (lásd [Kézi teszt-ellenőrzőlista](#kézi-teszt-ellenőrzőlista-lrc-ben)).
 
@@ -23,6 +23,7 @@ Dokumentáció:
 - [Expert útmutató (magyar)](docs/Expert_utmutato.md) · [Expert guide (English)](docs/Expert_guide.md):
   CLI, JSON sémák, színkezelési matek, bővítés, hibakeresés. Az alapértelmezett
   kiadás az angol.
+- [Változásnapló](CHANGELOG.md) · [Ütemterv](ROADMAP.md): kiadott változások és tervezett munka.
 - [A spektrafilm részletesen](#a-spektrafilm-részletesen): mit csinál a motor,
   film-katalógus, mintarenderek, receptek.
 

@@ -212,7 +212,7 @@ This section is provided by Lightroom, not by spektrafilm.
 | **Path** | The installed `.lrplugin` bundle Lightroom loaded. Useful for confirming which copy is active when several exist. |
 | **Show in Finder** | Reveals that plug-in bundle in Finder. This opens the Lua plug-in code, not the Python runtime or the engine package. |
 | **Web Site** | Opens the upstream spektrafilm project on GitHub. It is not the local guide; use Help or ? for that. |
-| **Version** | The Lightroom plug-in version, 0.1.0.1 (the title at the top shows 0.1.0). It is unrelated to the spektrafilm engine version in section 3. |
+| **Version** | The Lightroom plug-in version. Lightroom shows the four-part `VERSION` from `Info.lua` (major.minor.revision.build); the title at the top of the dialogs shows the three-part release version (`major.minor.revision`). It is unrelated to the spektrafilm engine version in section 3. |
 | **Status** | Shows whether the plug-in is enabled and loaded. |
 | **Enable / Disable** | Enables or unloads the plug-in. When it is enabled, Enable is unavailable and Disable is active. Disabling is not uninstalling: it does not remove the plug-in, its preferences, or its Python environment. |
 

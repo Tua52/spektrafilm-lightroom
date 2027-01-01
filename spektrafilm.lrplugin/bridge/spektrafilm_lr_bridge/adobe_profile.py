@@ -10,6 +10,7 @@ re-encoded. Recipe after ThomasHMD/SpektraLR.
 from __future__ import annotations
 
 import hashlib
+import os
 import struct
 import uuid
 import zlib
@@ -234,8 +235,6 @@ def profile_xmp(name: str, group: str, table_raw: bytes, description: str = "",
 
 
 def default_install_dir(group: str) -> Path:
-    import os
-
     if os.name == "nt":
         base = Path(os.environ.get("APPDATA", Path.home())) / "Adobe" / "CameraRaw" / "Settings"
     else:
@@ -270,7 +269,16 @@ def build_profile(spec: dict[str, Any], progress=None) -> dict[str, Any]:
     )
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{_safe_name(name)}.xmp"
-    path.write_text(xmp, encoding="utf-8")
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(xmp, encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
     if progress:
         progress(1.0, "Done")
     return {"path": str(path), "fingerprint": fingerprint(raw), **info}

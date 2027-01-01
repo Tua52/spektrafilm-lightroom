@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
-import os
 import platform
 import sys
 import time
@@ -23,6 +22,7 @@ import traceback
 from typing import Any
 
 from . import __version__, params_map
+from .engine import engine_info
 from .protocol import Progress, read_json, write_json_atomic
 
 
@@ -36,18 +36,23 @@ def _emit(data: Any, out: str | None) -> None:
 def cmd_doctor(args) -> int:
     info: dict[str, Any] = {"bridge_version": __version__, "python": sys.version.split()[0],
                             "executable": sys.executable, "platform": platform.platform()}
-    ok = True
-    try:
-        from importlib.metadata import version
-
-        import spektrafilm
-
-        info["spektrafilm"] = version("spektrafilm")
-        info["spektrafilm_path"] = os.path.dirname(os.path.abspath(spektrafilm.__file__))
-        info["profiles"] = len(params_map.list_profile_infos())
-    except Exception as exc:  # noqa: BLE001
-        ok = False
-        info["error"] = f"{type(exc).__name__}: {exc}"
+    engine = engine_info()
+    info.update(engine)
+    ok = engine.get("version") is not None and not engine.get("error")
+    if engine.get("version"):
+        # Legacy doctor keys used by older plugin builds.
+        info["spektrafilm"] = engine["version"]
+        info["spektrafilm_path"] = engine.get("path")
+        info["spektrafilm_source"] = engine.get("source")
+        info["spektrafilm_commit"] = engine.get("commit")
+    if engine.get("error"):
+        info["error"] = engine["error"]
+    if ok:
+        try:
+            info["profiles"] = len(params_map.list_profile_infos())
+        except Exception as exc:  # noqa: BLE001
+            ok = False
+            info["error"] = f"{type(exc).__name__}: {exc}"
     if ok and args.full:
         t0 = time.time()
         try:

@@ -359,11 +359,18 @@ Every render also writes a `<output name>.sfrecipe.json` sidecar next to the TIF
 ```json
 {
   "format": "spektrafilm-lr-recipe", "version": 1,
-  "plugin": "0.1.0", "engine": "<commit>", "created": "2027-01-01 10:00:00",
+  "plugin": "0.2.0", "engine": "<actual commit or version>",
+  "engine_info": { "version": "0.3.4", "commit": "<commit>", "source": "<install source URL or path>" },
+  "bridge": "0.2.0", "created": "2027-01-01 10:00:00",
   "source": { "uuid": "<catalog UUID>", "path": "/photos/IMG_0001.CR3" },
   "settings": { "film": "kodak_portra_400", "print": "", "values": { }, "advanced": "" }
 }
 ```
+
+`engine_info` records the spektrafilm package that was actually loaded by the bridge
+(version, commit when it can be determined, and the install source), not just the
+plugin's pinned commit. `engine` is the legacy commit field; without engine information
+it falls back to the pinned commit.
 
 The sidecar is written without output-destination options, so it is portable. When
 `sfParams` is missing, *Re-render* falls back to this file and finds the source by UUID or

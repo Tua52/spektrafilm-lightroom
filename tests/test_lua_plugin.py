@@ -49,6 +49,13 @@ def make_runtime(tmp_path: Path):
             os.remove(p)
         return True
 
+    def move(a, b):
+        a, b = str(a), str(b)
+        if os.path.exists(b):
+            return False, "destination exists"
+        os.replace(a, b)
+        return True
+
     mocks = {
         "LrPathUtils": {
             "child": lambda a, b: os.path.join(str(a), str(b)),
@@ -61,6 +68,7 @@ def make_runtime(tmp_path: Path):
             "exists": exists,
             "createAllDirectories": lambda p: os.makedirs(str(p), exist_ok=True) or True,
             "delete": delete,
+            "move": move,
         },
         "LrTasks": {
             "execute": execute,
@@ -620,3 +628,237 @@ def test_render_preflight_estimates_and_detects_free_space(tmp_path):
     assert 0 < data["low"] < data["high"]
     assert data["unknown"] == 0
     assert data["unknown2"] == 1
+
+
+def test_plugin_bridge_and_readme_versions_match(tmp_path):
+    from spektrafilm_lr_bridge import __version__ as bridge_version
+
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local Info = require 'Info'
+        local V = require 'Version'
+        return J.encode({ number = V.number(), title = V.title(), version = Info.VERSION })
+    """))
+    v = data["version"]
+    expected = f"{v['major']}.{v['minor']}.{v['revision']}"
+    assert data["number"] == expected
+    assert data["title"] == "spektrafilm for Lightroom v" + expected
+    assert bridge_version == expected
+    root = PLUGIN.parent
+    for name in ("README.md", "README.hu.md"):
+        head = (root / name).read_text(encoding="utf-8").splitlines()[:15]
+        assert any(f"**{expected}," in line for line in head), name
+
+
+def test_runtime_stamp_tracks_engine_python_source_rev_and_legacy_rev(tmp_path):
+    lua, prefs = make_runtime(tmp_path)
+    venv_python = (tmp_path / "std dir" / "appData" / "spektrafilm-lr" / "venv" /
+                   ("Scripts" if os.name == "nt" else "bin") /
+                   ("python.exe" if os.name == "nt" else "python"))
+    venv_python.parent.mkdir(parents=True, exist_ok=True)
+    venv_python.write_text("", encoding="utf-8")
+    out = lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        local P = import('LrPrefs').prefsForPlugin()
+        local commit0, py0, rev0 = R.SPEKTRAFILM_COMMIT, R.PYTHON_VERSION, R.RUNTIME_REV
+        local stamp = R.runtimeStamp()
+        P.runtimeStamp = stamp
+        local same = R.needsUpdate()
+        R.SPEKTRAFILM_COMMIT = '1111111111111111111111111111111111111111'
+        local changedCommit = R.needsUpdate()
+        P.runtimeStamp = R.runtimeStamp()
+        R.PYTHON_VERSION = '3.14'
+        local changedPython = R.needsUpdate()
+        P.runtimeStamp = R.runtimeStamp()
+        P.spektrafilmSource = '-e /tmp/local clone'
+        local changedSource = R.needsUpdate()
+        P.runtimeStamp = R.runtimeStamp()
+        R.RUNTIME_REV = 999
+        local changedRev = R.needsUpdate()
+        -- Legacy environment (created before runtimeStamp): the old RUNTIME_REV contract.
+        R.SPEKTRAFILM_COMMIT, R.PYTHON_VERSION, R.RUNTIME_REV = commit0, py0, rev0
+        P.spektrafilmSource = nil
+        P.runtimeStamp = nil
+        P.runtimeRev = rev0
+        local legacySame = R.needsUpdate()
+        local legacyAdopted = P.runtimeStamp ~= nil
+        P.runtimeStamp = nil
+        P.runtimeRev = rev0 - 1
+        local legacyOld = R.needsUpdate()
+        return J.encode({ stamp = stamp, same = same, changedCommit = changedCommit,
+            changedPython = changedPython, changedSource = changedSource, changedRev = changedRev,
+            legacySame = legacySame, legacyAdopted = legacyAdopted, legacyOld = legacyOld })
+    """)
+    data = json.loads(out)
+    assert "3bb2c2d2801ff68b92019cf1dbcbb133d60832bc|3.13|2|" in data["stamp"]
+    assert data["same"] is False
+    assert data["changedCommit"] is True
+    assert data["changedPython"] is True
+    assert data["changedSource"] is True
+    assert data["changedRev"] is True
+    assert data["legacySame"] is False
+    assert data["legacyAdopted"] is True
+    assert data["legacyOld"] is True
+
+
+def test_profile_cache_is_cleared_after_setup(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        local calls = 0
+        R.callBridge = function()
+            calls = calls + 1
+            return { films = { { id = 'film_' .. calls } }, prints = {} }
+        end
+        local first = R.profiles()
+        local again = R.profiles()
+        R.clearProfileCache()
+        local refreshed = R.profiles()
+        return J.encode({ calls = calls, first = first.films[1].id, again = again.films[1].id,
+            refreshed = refreshed.films[1].id })
+    """))
+    assert data == {"calls": 2, "first": "film_1", "again": "film_1", "refreshed": "film_2"}
+
+
+def test_setup_builds_in_staging_and_keeps_the_working_environment_on_failure(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    out = lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        local P = import('LrPrefs').prefsForPlugin()
+        local FU = import 'LrFileUtils'
+        local PU = import 'LrPathUtils'
+        local target = R.venvDir()
+        local staging = target .. '.new'
+        local backup = target .. '.old'
+
+        FU.createAllDirectories(PU.parent(R.venvPython()))
+        local f = io.open(R.venvPython(), 'wb'); f:write('old'); f:close()
+        local m = io.open(target .. '/old-marker', 'wb'); m:write('old'); m:close()
+
+        R.findUv = function() return 'uv' end
+        local doctorPython
+        R.callBridge = function(args, python)
+            doctorPython = python
+            return { spektrafilm = '0.3.4', python = '3.13.18', spektrafilm_path = '/x/spektrafilm' }
+        end
+        local mode = 'ok'
+        R.runArgv = function(argv)
+            local isVenv = false
+            for _, a in ipairs(argv) do if a == 'venv' then isVenv = true end end
+            if isVenv then
+                local stage = argv[#argv]
+                local py = R.venvPython(stage)
+                FU.createAllDirectories(PU.parent(py))
+                local nf = io.open(py, 'wb'); nf:write('new'); nf:close()
+                local nm = io.open(stage .. '/new-marker', 'wb'); nm:write('new'); nm:close()
+                return 0
+            end
+            for _, a in ipairs(argv) do
+                if a == 'pip' and mode == 'pip-fail' then return 1 end
+            end
+            return 0
+        end
+
+        local ok = R.setup(nil)
+        local afterOk = {
+            ok = ok,
+            newMarker = FU.exists(target .. '/new-marker') == 'file',
+            oldMarkerGone = FU.exists(target .. '/old-marker') == false,
+            stamp = P.runtimeStamp == R.runtimeStamp(),
+            rev = P.runtimeRev == R.RUNTIME_REV,
+            pythonPathCleared = P.pythonPath == nil,
+            stagingGone = FU.exists(staging) == false,
+            backupGone = FU.exists(backup) == false,
+            doctorPython = doctorPython,
+        }
+        local nf = io.open(R.venvPython(), 'rb'); afterOk.newPython = nf:read('*a'); nf:close()
+
+        mode = 'pip-fail'
+        local ok2 = R.setup(nil)
+        local afterFail = {
+            ok = ok2,
+            newMarker = FU.exists(target .. '/new-marker') == 'file',
+            stagingGone = FU.exists(staging) == false,
+            backupGone = FU.exists(backup) == false,
+            stampSame = P.runtimeStamp == R.runtimeStamp(),
+        }
+
+        mode = 'ok'
+        R.callBridge = function() return nil, 'doctor boom' end
+        local ok3 = R.setup(nil)
+        local afterDoctorFail = {
+            ok = ok3,
+            newMarker = FU.exists(target .. '/new-marker') == 'file',
+            stagingGone = FU.exists(staging) == false,
+        }
+        return J.encode({ afterOk = afterOk, afterFail = afterFail,
+            afterDoctorFail = afterDoctorFail })
+    """)
+    data = json.loads(out)
+    ok = data["afterOk"]
+    assert ok["ok"] is True and ok["newMarker"] and ok["oldMarkerGone"]
+    assert ok["stamp"] and ok["rev"] and ok["pythonPathCleared"]
+    assert ok["stagingGone"] and ok["backupGone"]
+    assert ok["newPython"] == "new"
+    expected = tmp_path / "std dir" / "appData" / "spektrafilm-lr" / "venv.new"
+    expected = expected / ("Scripts" if os.name == "nt" else "bin") / (
+        "python.exe" if os.name == "nt" else "python")
+    assert ok["doctorPython"] == str(expected)
+    fail = data["afterFail"]
+    assert fail["ok"] is False and fail["newMarker"]
+    assert fail["stagingGone"] and fail["backupGone"] and fail["stampSame"]
+    doctor_fail = data["afterDoctorFail"]
+    assert doctor_fail["ok"] is False and doctor_fail["newMarker"] and doctor_fail["stagingGone"]
+
+
+def test_recipe_records_actual_engine_and_replaces_existing_sidecar(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    output = tmp_path / "IMG_0001_sf_kodak_gold_200.tif"
+    script = """
+        local J = require 'JSON'
+        local Recipe = require 'Recipe'
+        local output = __OUTPUT__
+        local settings = { film = 'kodak_gold_200', print = '', advanced = '', values = {} }
+        local first, err = Recipe.write(output, settings, {
+            sourceUuid = 'u', sourcePath = '/p/IMG.CR3',
+            engine = { version = '0.3.9', commit = 'abcdef1234567',
+                       source = 'https://example/archive/abcdef1234567.zip' },
+            bridge = '0.2.0',
+        })
+        local read1 = Recipe.read(output)
+        local second, err2 = Recipe.write(output, settings, {
+            sourceUuid = 'u', sourcePath = '/p/IMG.CR3',
+            engine = { version = '0.4.0', commit = '9999999999999', source = 'file:///local' },
+            bridge = '0.2.1',
+        })
+        local read2 = Recipe.read(output)
+        local fallback = Recipe.build(settings, {})
+        return J.encode({
+            first = first or J.null, second = second or J.null, err = err or J.null, err2 = err2 or J.null,
+            e1 = read1.engine, v1 = read1.engine_info and read1.engine_info.version,
+            s1 = read1.engine_info and read1.engine_info.source, b1 = read1.bridge,
+            e2 = read2.engine, v2 = read2.engine_info and read2.engine_info.version,
+            s2 = read2.engine_info and read2.engine_info.source, b2 = read2.bridge,
+            fallbackEngine = fallback.engine,
+            fallbackInfo = fallback.engine_info,
+        })
+    """.replace("__OUTPUT__", json.dumps(str(output)))
+    data = json.loads(lua.execute(script))
+    assert data["err"] is None and data["err2"] is None
+    assert data["e1"] == "abcdef1234567" and data["v1"] == "0.3.9"
+    assert data["s1"] == "https://example/archive/abcdef1234567.zip" and data["b1"] == "0.2.0"
+    assert data["e2"] == "9999999999999" and data["v2"] == "0.4.0"
+    assert data["s2"] == "file:///local" and data["b2"] == "0.2.1"
+    assert data["fallbackEngine"] == "3bb2c2d2801ff68b92019cf1dbcbb133d60832bc"
+    assert data["fallbackInfo"] in ({}, [])
+    raw = json.loads((tmp_path / "IMG_0001_sf_kodak_gold_200.sfrecipe.json").read_text(encoding="utf-8"))
+    assert raw["engine"] == "9999999999999"
+    assert raw["engine_info"] == {"version": "0.4.0", "commit": "9999999999999", "source": "file:///local"}
+    assert raw["bridge"] == "0.2.1"
+    assert raw["plugin"] == "0.2.0"
+    assert sorted(p.name for p in tmp_path.glob("IMG_0001_sf_kodak_gold_200.sfrecipe.json*")) == [
+        "IMG_0001_sf_kodak_gold_200.sfrecipe.json"]

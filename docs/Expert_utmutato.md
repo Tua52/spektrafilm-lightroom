@@ -353,11 +353,18 @@ Minden render mellé kerül a TIFF mellé egy `<kimeneti név>.sfrecipe.json` ol
 ```json
 {
   "format": "spektrafilm-lr-recipe", "version": 1,
-  "plugin": "0.1.0", "engine": "<commit>", "created": "2027-01-01 10:00:00",
+  "plugin": "0.2.0", "engine": "<tényleges commit vagy verzió>",
+  "engine_info": { "version": "0.3.4", "commit": "<commit>", "source": "<telepítési forrás URL vagy útvonal>" },
+  "bridge": "0.2.0", "created": "2027-01-01 10:00:00",
   "source": { "uuid": "<katalógus-UUID>", "path": "/photos/IMG_0001.CR3" },
   "settings": { "film": "kodak_portra_400", "print": "", "values": { }, "advanced": "" }
 }
 ```
+
+Az `engine_info` a bridge által ténylegesen betöltött spektrafilm-csomagot rögzíti
+(verzió, ha megállapítható, commit, és a telepítési forrás), nem csak a bővítmény
+rögzített commitját. Az `engine` az örökölt commit-mező; engine-információ nélkül a
+rögzített commitra esik vissza.
 
 Az oldalkártya nem tartalmazza a kimeneti mappa beállításait, így hordozható. Ha az
 `sfParams` hiányzik, a *Re-render* ebből a fájlból tölti be a beállításokat, és UUID vagy

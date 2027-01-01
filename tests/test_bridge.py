@@ -1,11 +1,12 @@
 import json
 import re
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from spektrafilm_lr_bridge import adobe_profile as ap
-from spektrafilm_lr_bridge import cli, color, params_map
+from spektrafilm_lr_bridge import __version__, adobe_profile as ap
+from spektrafilm_lr_bridge import cli, color, params_map, render
 
 
 # ---------------------------------------------------------------- params
@@ -137,6 +138,8 @@ def test_render_job_and_cli(tmp_path):
     result = json.loads((tmp_path / "r.json").read_text(encoding="utf-8"))
     assert result["status"] == "partial"
     assert [r["ok"] for r in result["results"]] == [True, False]
+    assert result["bridge"] == __version__
+    assert result["engine"]["version"]
     out = load_image_oiio(str(tmp_path / "o ut.tif"))
     assert out.shape[:2] == (32, 48) and 0 < out.mean() < 1
     assert json.loads((tmp_path / "p.json").read_text())["fraction"] == 1.0
@@ -321,3 +324,42 @@ def test_preview_raw_source_uses_embedded_jpeg(tmp_path, monkeypatch):
     assert img.shape == (30, 20, 3)
     assert abs(float(img.mean()) - 0.5) < 0.02
     assert not (tmp_path / "embedded.jpg").exists()
+
+
+def test_save_output_keeps_the_old_file_when_writing_fails(tmp_path, monkeypatch):
+    import spektrafilm.utils.io as uio
+
+    final = tmp_path / "out.tif"
+    final.write_bytes(b"old")
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(uio, "save_image_oiio", boom)
+    with pytest.raises(RuntimeError, match="disk full"):
+        render.save_output(np.zeros((2, 2, 3)),
+                           {"output": str(final), "input": str(tmp_path / "in.tif")}, "sRGB")
+    assert final.read_bytes() == b"old"
+    assert not list(tmp_path.glob("*.sftmp*"))
+
+
+def test_engine_info_reports_the_loaded_package():
+    from importlib.metadata import version
+
+    from spektrafilm_lr_bridge.engine import engine_info
+
+    info = engine_info()
+    assert info["version"] == version("spektrafilm")
+    assert info["path"] and Path(info["path"]).name == "spektrafilm"
+    assert "error" not in info
+    assert info["source"] is None or isinstance(info["source"], str)
+    assert info["commit"] is None or isinstance(info["commit"], str)
+
+
+def test_archive_commit_parsing():
+    from spektrafilm_lr_bridge.engine import _archive_commit
+
+    sha = "3bb2c2d2801ff68b92019cf1dbcbb133d60832bc"
+    assert _archive_commit(f"https://github.com/a/b/archive/{sha}.zip") == sha
+    assert _archive_commit(f"https://github.com/a/b/archive/refs/tags/{sha}.zip") == sha
+    assert _archive_commit("https://github.com/a/b/archive/refs/tags/v0.3.4.zip") is None

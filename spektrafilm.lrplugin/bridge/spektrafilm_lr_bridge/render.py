@@ -25,6 +25,7 @@ jobs.json::
 from __future__ import annotations
 
 import gc
+import os
 import time
 import traceback
 from pathlib import Path
@@ -32,7 +33,8 @@ from typing import Any, Callable
 
 import numpy as np
 
-from . import color, memory, params_map, tiled
+from . import __version__, color, memory, params_map, tiled
+from .engine import engine_info
 from .protocol import Progress, read_json, write_json_atomic
 
 OUTPUT_COLOR_SPACES = [
@@ -92,21 +94,35 @@ def _strip_develop_settings(meta) -> None:
 def save_output(img: np.ndarray, job: dict[str, Any], color_space: str) -> None:
     from spektrafilm.utils.io import read_image_metadata, save_image_oiio, write_image_metadata
 
-    out = str(job["output"])
-    Path(out).parent.mkdir(parents=True, exist_ok=True)
-    save_image_oiio(out, img, int(job.get("bit_depth", 16)), color_space=color_space, cctf_encoding=True)
-    meta = None
-    src = job.get("metadata_source") or job["input"]
+    final = Path(job["output"])
+    final.parent.mkdir(parents=True, exist_ok=True)
+    # Keep the extension: OpenImageIO picks the format from it. The final file is only
+    # replaced after the image and its metadata were written completely.
+    tmp = final.with_name(f"{final.stem}.sftmp{final.suffix}")
     try:
-        meta = read_image_metadata(str(src))
-        if meta is not None:
-            _strip_develop_settings(meta)
-    except Exception:  # noqa: BLE001
+        save_image_oiio(str(tmp), img, int(job.get("bit_depth", 16)), color_space=color_space,
+                        cctf_encoding=True)
         meta = None
-    try:
-        write_image_metadata(out, meta, saving_color_space=color_space, saving_cctf_encoding=True)
-    except Exception:  # noqa: BLE001
-        write_image_metadata(out, None, saving_color_space=color_space, saving_cctf_encoding=True)
+        src = job.get("metadata_source") or job["input"]
+        try:
+            meta = read_image_metadata(str(src))
+            if meta is not None:
+                _strip_develop_settings(meta)
+        except Exception:  # noqa: BLE001
+            meta = None
+        try:
+            write_image_metadata(str(tmp), meta, saving_color_space=color_space,
+                                 saving_cctf_encoding=True)
+        except Exception:  # noqa: BLE001
+            write_image_metadata(str(tmp), None, saving_color_space=color_space,
+                                 saving_cctf_encoding=True)
+        os.replace(tmp, final)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
 
 
 # Enlarger/scanner spectral steps through spektrafilm's own 3D LUTs: ~2x faster and about half
@@ -169,6 +185,7 @@ def run_jobs(jobs_file: str, curve_source: str | None = None) -> int:
     defaults = spec.get("defaults") or {}
     jobs = [{**defaults, **j} for j in spec.get("jobs", [])]
     progress = Progress(spec.get("progress_file"), spec.get("cancel_file"), len(jobs))
+    engine = engine_info()
     results: list[dict[str, Any]] = []
     status = "ok"
 
@@ -195,12 +212,14 @@ def run_jobs(jobs_file: str, curve_source: str | None = None) -> int:
         results.append(entry)
         gc.collect()
         if spec.get("result_file"):
-            write_json_atomic(spec["result_file"], {"status": "running", "results": results})
+            write_json_atomic(spec["result_file"], {"status": "running", "results": results,
+                                                    "engine": engine, "bridge": __version__})
 
     if status != "cancelled":
         progress.update(len(jobs), "Done")
     if status == "partial" and not any(r.get("ok") for r in results):
         status = "failed"
     if spec.get("result_file"):
-        write_json_atomic(spec["result_file"], {"status": status, "results": results})
+        write_json_atomic(spec["result_file"], {"status": status, "results": results,
+                                                "engine": engine, "bridge": __version__})
     return 0 if status in ("ok", "cancelled") else (2 if status == "partial" else 1)

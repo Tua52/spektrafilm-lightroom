@@ -641,11 +641,17 @@ Filter by film: Library Filter › Metadata › <em>spektrafilm film</em>.</p>
 <p>Every render also writes a <code>&lt;output name&gt;.sfrecipe.json</code> sidecar next to the TIFF:</p>
 <pre><code class="language-json">{
   &quot;format&quot;: &quot;spektrafilm-lr-recipe&quot;, &quot;version&quot;: 1,
-  &quot;plugin&quot;: &quot;0.1.0&quot;, &quot;engine&quot;: &quot;&lt;commit&gt;&quot;, &quot;created&quot;: &quot;2027-01-01 10:00:00&quot;,
+  &quot;plugin&quot;: &quot;0.2.0&quot;, &quot;engine&quot;: &quot;&lt;actual commit or version&gt;&quot;,
+  &quot;engine_info&quot;: { &quot;version&quot;: &quot;0.3.4&quot;, &quot;commit&quot;: &quot;&lt;commit&gt;&quot;, &quot;source&quot;: &quot;&lt;install source URL or path&gt;&quot; },
+  &quot;bridge&quot;: &quot;0.2.0&quot;, &quot;created&quot;: &quot;2027-01-01 10:00:00&quot;,
   &quot;source&quot;: { &quot;uuid&quot;: &quot;&lt;catalog UUID&gt;&quot;, &quot;path&quot;: &quot;/photos/IMG_0001.CR3&quot; },
   &quot;settings&quot;: { &quot;film&quot;: &quot;kodak_portra_400&quot;, &quot;print&quot;: &quot;&quot;, &quot;values&quot;: { }, &quot;advanced&quot;: &quot;&quot; }
 }
 </code></pre>
+<p><code>engine_info</code> records the spektrafilm package that was actually loaded by the bridge
+(version, commit when it can be determined, and the install source), not just the
+plugin's pinned commit. <code>engine</code> is the legacy commit field; without engine information
+it falls back to the pinned commit.</p>
 <p>The sidecar is written without output-destination options, so it is portable. When
 <code>sfParams</code> is missing, <em>Re-render</em> falls back to this file and finds the source by UUID or
 by path. The film/paper names are additionally added as real Lightroom keywords (child

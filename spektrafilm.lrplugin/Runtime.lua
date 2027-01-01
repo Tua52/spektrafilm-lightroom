@@ -22,7 +22,9 @@ Runtime.SPEKTRAFILM_COMMIT = '3bb2c2d2801ff68b92019cf1dbcbb133d60832bc'
 Runtime.SPEKTRAFILM_URL = 'https://github.com/andreavolpato/spektrafilm/archive/'
     .. Runtime.SPEKTRAFILM_COMMIT .. '.zip'
 Runtime.PYTHON_VERSION = '3.13'
--- Bump when the managed environment must be rebuilt (new Python / dependencies).
+-- Bump when the managed environment must be rebuilt for reasons other than the
+-- engine pin, the Python version or the selected source (those are part of
+-- runtimeStamp below).
 Runtime.RUNTIME_REV = 2
 
 local isWin = WIN_ENV == true
@@ -64,9 +66,10 @@ function Runtime.venvDir()
     return join(Runtime.dataDir(), 'venv')
 end
 
-function Runtime.venvPython()
-    if isWin then return join(Runtime.venvDir(), 'Scripts', 'python.exe') end
-    return join(Runtime.venvDir(), 'bin', 'python')
+function Runtime.venvPython(dir)
+    dir = dir or Runtime.venvDir()
+    if isWin then return join(dir, 'Scripts', 'python.exe') end
+    return join(dir, 'bin', 'python')
 end
 
 function Runtime.pythonPath()
@@ -90,6 +93,42 @@ function Runtime.writeFile(path, text)
     local f = assert(io.open(path, 'wb'))
     f:write(text)
     f:close()
+end
+
+--[[ Writes text to a temporary sibling and moves it over path, so a crash or a full
+     disk never leaves a truncated file in place. LrFileUtils.move refuses to overwrite,
+     so an existing destination is first moved aside and restored if the swap fails. ]]
+function Runtime.writeFileAtomic(path, text)
+    local tmp = path .. '.tmp'
+    local bak = path .. '.bak'
+    local ok, err = pcall(Runtime.writeFile, tmp, text)
+    if not ok then
+        if LrFileUtils.exists(tmp) then LrFileUtils.delete(tmp) end
+        return nil, tostring(err)
+    end
+    -- Recover from an interrupted earlier swap: the old file is in .bak and the
+    -- destination is missing. Otherwise a leftover backup is stale.
+    if LrFileUtils.exists(path) ~= 'file' and LrFileUtils.exists(bak) == 'file' then
+        LrFileUtils.move(bak, path)
+    elseif LrFileUtils.exists(bak) then
+        LrFileUtils.delete(bak)
+    end
+    local hadOld = LrFileUtils.exists(path) == 'file'
+    if hadOld then
+        local moved, merr = LrFileUtils.move(path, bak)
+        if not moved then
+            LrFileUtils.delete(tmp)
+            return nil, tostring(merr)
+        end
+    end
+    local moved, merr = LrFileUtils.move(tmp, path)
+    if not moved then
+        if hadOld then LrFileUtils.move(bak, path) end
+        LrFileUtils.delete(tmp)
+        return nil, tostring(merr)
+    end
+    if hadOld then LrFileUtils.delete(bak) end
+    return true
 end
 
 function Runtime.readJson(path)
@@ -152,14 +191,14 @@ end
 
 -- Bridge -----------------------------------------------------------------------
 
-function Runtime.bridgeArgv(args)
-    local argv = { Runtime.pythonPath(), Runtime.bridgeScript() }
+function Runtime.bridgeArgv(args, python)
+    local argv = { python or Runtime.pythonPath(), Runtime.bridgeScript() }
     for _, a in ipairs(args) do argv[#argv + 1] = a end
     return argv
 end
 
 -- Runs a quick bridge command that writes JSON via --out. Returns (data, errorText).
-function Runtime.callBridge(args)
+function Runtime.callBridge(args, python)
     local workDir = Runtime.newWorkDir('bridge')
     local out = join(workDir, 'out.json')
     local log = join(Runtime.logDir(), 'bridge-' .. args[1] .. '.log')
@@ -167,7 +206,7 @@ function Runtime.callBridge(args)
     for _, a in ipairs(args) do argv[#argv + 1] = a end
     argv[#argv + 1] = '--out'
     argv[#argv + 1] = out
-    local code = Runtime.runArgv(Runtime.bridgeArgv(argv), log)
+    local code = Runtime.runArgv(Runtime.bridgeArgv(argv, python), log)
     local data = Runtime.readJson(out)
     LrFileUtils.delete(workDir)
     if data and data.ok ~= false and code == 0 then return data end
@@ -255,6 +294,18 @@ function Runtime.spektrafilmSource()
     return 'spektrafilm @ ' .. Runtime.SPEKTRAFILM_URL
 end
 
+--[[ Identity of the managed runtime. When any component changes, Setup must rebuild
+     the environment; deriving it means the engine pin, Python version or selected
+     source cannot change without the installed environment following. ]]
+function Runtime.runtimeStamp()
+    return table.concat({
+        Runtime.SPEKTRAFILM_COMMIT,
+        Runtime.PYTHON_VERSION,
+        tostring(Runtime.RUNTIME_REV),
+        Runtime.spektrafilmSource(),
+    }, '|')
+end
+
 -- Local folder of an editable ('-e <dir>') source, or nil.
 function Runtime.localSourceDir(source)
     source = source or Runtime.spektrafilmSource()
@@ -301,39 +352,81 @@ function Runtime.setup(progress)
     if Runtime.runArgv({ uv, 'python', 'install', '--upgrade', Runtime.PYTHON_VERSION }, pyLog) ~= 0 then
         Runtime.runArgv({ uv, 'python', 'install', Runtime.PYTHON_VERSION }, pyLog) -- older uv without --upgrade
     end
+
+    -- Build the new environment next to the current one. The working environment is
+    -- only replaced after the new one passed the self-test, so a failed download or
+    -- install leaves the user with a usable runtime.
+    local target = Runtime.venvDir()
+    local staging = target .. '.new'
+    local backup = target .. '.old'
+    local function removeDir(path)
+        if LrFileUtils.exists(path) then LrFileUtils.delete(path) end
+    end
+    removeDir(staging)
+    removeDir(backup)
+
     local venvLog = join(Runtime.logDir(), 'setup-venv.log')
-    if LrFileUtils.exists(Runtime.venvDir()) then LrFileUtils.delete(Runtime.venvDir()) end
     local code = Runtime.runArgv({ uv, 'venv', '--managed-python', '--python', Runtime.PYTHON_VERSION,
-        Runtime.venvDir() }, venvLog)
+        staging }, venvLog)
     if code ~= 0 then
         code = Runtime.runArgv({ uv, 'venv', '--allow-existing', '--python', Runtime.PYTHON_VERSION,
-            Runtime.venvDir() }, venvLog)
+            staging }, venvLog)
     end
     if code ~= 0 then
+        removeDir(staging)
         return false, 'uv venv failed\n\n' .. Runtime.tail(venvLog)
     end
 
     step(I18n.t('rt.install'), 0.35)
     local pipLog = join(Runtime.logDir(), 'setup-pip.log')
-    local pipArgs = { uv, 'pip', 'install', '--python', Runtime.venvPython(), '--upgrade' }
+    local pipArgs = { uv, 'pip', 'install', '--python', Runtime.venvPython(staging), '--upgrade' }
     local source = Runtime.spektrafilmSource()
     local editable = Runtime.localSourceDir(source)
     if editable then
         local valid, verr = Runtime.validateSourceDir(editable)
-        if not valid then return false, verr end
+        if not valid then
+            removeDir(staging)
+            return false, verr
+        end
         pipArgs[#pipArgs + 1] = '-e'
         pipArgs[#pipArgs + 1] = editable
     else
         pipArgs[#pipArgs + 1] = source
     end
     code = Runtime.runArgv(pipArgs, pipLog)
-    if code ~= 0 then return false, I18n.t('rt.installFailed', Runtime.tail(pipLog)) end
+    if code ~= 0 then
+        removeDir(staging)
+        return false, I18n.t('rt.installFailed', Runtime.tail(pipLog))
+    end
 
     step(I18n.t('rt.warmup'), 0.75)
+    local data, derr = Runtime.callBridge({ 'doctor', '--full' }, Runtime.venvPython(staging))
+    if not data then
+        removeDir(staging)
+        return false, I18n.t('rt.selftestFailed', tostring(derr))
+    end
+
+    -- Swap. Keep the old environment until the new one is in place.
+    local hadTarget = LrFileUtils.exists(target) ~= false
+    if hadTarget then
+        local moved, merr = LrFileUtils.move(target, backup)
+        if not moved then
+            removeDir(staging)
+            return false, 'could not move the old environment:\n\n' .. tostring(merr)
+        end
+    end
+    local moved, merr = LrFileUtils.move(staging, target)
+    if not moved then
+        if hadTarget then LrFileUtils.move(backup, target) end
+        removeDir(staging)
+        return false, 'could not install the new environment:\n\n' .. tostring(merr)
+    end
+    if hadTarget then LrFileUtils.delete(backup) end
+
     prefs.pythonPath = nil
-    local data, derr = Runtime.callBridge({ 'doctor', '--full' })
-    if not data then return false, I18n.t('rt.selftestFailed', tostring(derr)) end
     prefs.runtimeRev = Runtime.RUNTIME_REV
+    prefs.runtimeStamp = Runtime.runtimeStamp()
+    Runtime.clearProfileCache()
     step(I18n.t('rt.ready'), 1)
     local msg = I18n.t('rt.readyMsg', tostring(data.spektrafilm), tostring(data.python))
     if data.spektrafilm_path then msg = msg .. '\n' .. I18n.t('src.loadedFrom', data.spektrafilm_path) end
@@ -344,16 +437,32 @@ function Runtime.isReady()
     return LrFileUtils.exists(Runtime.pythonPath()) == 'file' and not Runtime.needsUpdate()
 end
 
--- True if the managed environment was built by an older plugin version (e.g. older Python).
+-- True if the managed environment was built for a different engine pin, source, Python
+-- version or runtime revision.
 function Runtime.needsUpdate()
     local prefs = LrPrefs.prefsForPlugin()
     if prefs.pythonPath and prefs.pythonPath ~= '' then return false end
-    return LrFileUtils.exists(Runtime.venvPython()) == 'file' and prefs.runtimeRev ~= Runtime.RUNTIME_REV
+    if LrFileUtils.exists(Runtime.venvPython()) ~= 'file' then return false end
+    if not prefs.runtimeStamp then
+        -- Environments created before runtimeStamp existed: the old RUNTIME_REV was
+        -- the compatibility contract. Adopt them when it matches so the first update
+        -- after this does not force a needless rebuild.
+        if prefs.runtimeRev == Runtime.RUNTIME_REV then
+            prefs.runtimeStamp = Runtime.runtimeStamp()
+            return false
+        end
+        return true
+    end
+    return prefs.runtimeStamp ~= Runtime.runtimeStamp()
 end
 
 -- Cached profile list ----------------------------------------------------------
 
 local profileCache
+function Runtime.clearProfileCache()
+    profileCache = nil
+end
+
 function Runtime.profiles()
     if profileCache then return profileCache end
     local data, err = Runtime.callBridge({ 'list-profiles' })

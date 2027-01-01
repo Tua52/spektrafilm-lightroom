@@ -532,6 +532,8 @@ local function run(context, items, settings, opts)
         local _, rerr = Recipe.write(it.finalOutput, settings, {
             sourceUuid = src:getRawMetadata('uuid'),
             sourcePath = src:getRawMetadata('path'),
+            engine = result.engine,
+            bridge = result.bridge,
         })
         if rerr then failures[#failures + 1] = T('r.recipeFailed', tostring(LrPathUtils.leafName(it.finalOutput)), tostring(rerr)) end
         finished[#finished + 1] = { photo = t.photo, item = it, replace = it.replace }

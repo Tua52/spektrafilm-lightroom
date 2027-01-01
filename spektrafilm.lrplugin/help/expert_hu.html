@@ -635,11 +635,17 @@ Szűrés filmre: Library Filter › Metadata › <em>spektrafilm film</em>.</p>
 <p>Minden render mellé kerül a TIFF mellé egy <code>&lt;kimeneti név&gt;.sfrecipe.json</code> oldalkártya:</p>
 <pre><code class="language-json">{
   &quot;format&quot;: &quot;spektrafilm-lr-recipe&quot;, &quot;version&quot;: 1,
-  &quot;plugin&quot;: &quot;0.1.0&quot;, &quot;engine&quot;: &quot;&lt;commit&gt;&quot;, &quot;created&quot;: &quot;2027-01-01 10:00:00&quot;,
+  &quot;plugin&quot;: &quot;0.2.0&quot;, &quot;engine&quot;: &quot;&lt;tényleges commit vagy verzió&gt;&quot;,
+  &quot;engine_info&quot;: { &quot;version&quot;: &quot;0.3.4&quot;, &quot;commit&quot;: &quot;&lt;commit&gt;&quot;, &quot;source&quot;: &quot;&lt;telepítési forrás URL vagy útvonal&gt;&quot; },
+  &quot;bridge&quot;: &quot;0.2.0&quot;, &quot;created&quot;: &quot;2027-01-01 10:00:00&quot;,
   &quot;source&quot;: { &quot;uuid&quot;: &quot;&lt;katalógus-UUID&gt;&quot;, &quot;path&quot;: &quot;/photos/IMG_0001.CR3&quot; },
   &quot;settings&quot;: { &quot;film&quot;: &quot;kodak_portra_400&quot;, &quot;print&quot;: &quot;&quot;, &quot;values&quot;: { }, &quot;advanced&quot;: &quot;&quot; }
 }
 </code></pre>
+<p>Az <code>engine_info</code> a bridge által ténylegesen betöltött spektrafilm-csomagot rögzíti
+(verzió, ha megállapítható, commit, és a telepítési forrás), nem csak a bővítmény
+rögzített commitját. Az <code>engine</code> az örökölt commit-mező; engine-információ nélkül a
+rögzített commitra esik vissza.</p>
 <p>Az oldalkártya nem tartalmazza a kimeneti mappa beállításait, így hordozható. Ha az
 <code>sfParams</code> hiányzik, a <em>Re-render</em> ebből a fájlból tölti be a beállításokat, és UUID vagy
 útvonal alapján keresi meg a forrást. A film és a papír neve valódi Lightroom-kulcsszóként
