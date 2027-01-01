@@ -3,8 +3,8 @@
 **English** · [Magyar](Settings_utmutato.md)
 
 This guide explains every control under **File › Plug-in Manager › spektrafilm**.
-The plug-in's controls are arranged in five collapsible sections: the compact
-**spektrafilm** header, **Profile Packs**, **Spektrafilm Engine**,
+The plug-in's controls are arranged in six collapsible sections: the compact
+**spektrafilm** header, **Profile Packs**, **Spektrafilm Engine**, **GPU Acceleration**,
 **Advanced Configuration**, and **Plugin Information**. The sections after these
 belong to Lightroom. For day-to-day use, see the [user guide](User_guide.md). For
 internal details and command-line workflows, see the
@@ -38,6 +38,7 @@ Contents:
 | Export Lightroom plug-in diagnostics | **Save Diagnostic Log to File...** |
 | Enable or disable the bundled black-and-white films | **Black & white films – FLX Film Lab** under Profile Packs (on by default) |
 | Choose when the welcome window opens automatically | **Welcome window › Show automatically** under Plugin Information (On, Always on, Off) |
+| Enable or disable GPU acceleration on Apple Silicon or Windows NVIDIA | **Use the GPU when available (Apple MLX / NVIDIA CUDA)** under GPU Acceleration (on by default) |
 
 The **?** button is the quickest way back to this page. **Help** opens the user guide;
 the navigation bar in every HTML guide links to the settings and expert guides as well.
@@ -102,8 +103,9 @@ keeps the combined **Set up / repair film engine…** wording. It:
 1. finds `uv`, installing it if necessary;
 2. installs a suitable Python release;
 3. deletes and recreates the managed `venv`;
-4. installs the pinned spektrafilm engine and the bridge's locked core dependencies
-   (a local or custom source is installed with its own dependencies);
+4. installs the bundled spektrafilm engine wheel and the bridge's locked core dependencies
+   (a local or custom source is installed with its own dependencies); with an offline
+   bundle configured, the Python, uv and wheels come from that bundle instead of the network;
 5. clears the custom **Python executable** override;
 6. runs a warm-up and a full self-test.
 
@@ -133,7 +135,7 @@ answers "where is this code running from?", not "where is the plug-in installed?
 The source Setup will install next. It is independent of the currently loaded
 version until you reinstall:
 
-- **tested version (commit ..., downloaded from GitHub)** — the default, pinned
+- **tested version (commit ..., bundled in the plug-in)** — the default, bundled
   stable engine. It does not change on its own.
 - **your local folder** — an editable checkout you chose with Browse.
 - **custom source** — any other pip-compatible source entered under Advanced Configuration.
@@ -154,9 +156,25 @@ without another setup. A `git pull` is therefore enough when only code changed. 
 
 ### Use tested version
 
-Restores the pinned GitHub source. This is the safe fallback when a local or custom
+Restores the bundled engine wheel. This is the safe fallback when a local or custom
 version breaks. Like Browse, it saves the selection and offers **Reinstall now**;
 the environment really changes only after that reinstallation.
+
+### GPU Acceleration
+
+**Use the GPU when available (Apple MLX / NVIDIA CUDA)** (on by default) lets previews,
+renders, sample sheets and profile bakes run on the GPU: MLX on macOS 15+ Apple Silicon,
+or CuPy/CUDA 12 on Windows x86_64 with an NVIDIA GPU. Setup installs the matching extra
+(MLX or `cupy-cuda12x`) from its own hashed lock; without a usable GPU the CPU path is
+used. The status line below the checkbox reports whether a backend (MLX or CUDA) is
+available. If it says the GPU backend is not installed, run **Repair film engine**.
+
+GPU rendering uses float32: grain and glare draw a different random pattern, and very
+bright highlights can differ slightly from the float64 CPU reference. The CUDA/CuPy path
+is experimental in the fork and less validated than MLX. Switch the
+checkbox off for exact CPU renders. To force only one render to the CPU, put
+`settings.compute_backend = cpu` in its Advanced field. Changing the checkbox applies
+to the next bridge call and needs no reinstall.
 
 ---
 
@@ -200,13 +218,26 @@ The installation source passed to the Python package installer. Possible forms:
 
 | Value | Meaning |
 |---|---|
-| empty | pinned GitHub archive; the stable default |
+| empty | bundled engine wheel; the stable default |
 | `-e C:/git/spektrafilm` | editable local checkout; code changes are picked up after installing |
 | a pip-compatible requirement, for example a Git tag | an advanced/reproducible custom build |
 
 For a local checkout, **Browse spektrafilm folder...** is safer because it validates
 the folder and writes the required `-e ` prefix. Editing this field directly does
 not automatically reinstall anything; close the manager and run Setup afterward.
+
+### Offline bundle folder
+
+Path to a bundle built by `tools/build_offline_bundle.py` (or downloaded from the CI
+artifacts). A bundle contains `manifest.json`, `wheels/`, `python/` and `uv/`. When this
+field is set, Setup installs the engine, Python dependencies and the optional GPU extra
+without network access, using the bundled Python and uv. The bundle for the loaded engine
+must match its commit; an outdated bundle is rejected with a message.
+
+Leave the field empty to auto-detect `<plugin>/offline/<platform>/` (for example
+`spektrafilm.lrplugin/offline/macos-arm64/` or `.../offline/windows-x64/`). The copy of
+Python is placed in the plugin's runtime folder, so removing the bundle later does not
+break the managed environment.
 
 ### Plugin Information
 

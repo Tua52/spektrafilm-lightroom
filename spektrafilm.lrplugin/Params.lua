@@ -60,7 +60,7 @@ Params.defs = {
     -- Grain
     { tab = 'grain', path = 'film_render.grain.active', kind = 'bool', default = true },
     { tab = 'grain', path = 'film_render.grain.sublayers_active', kind = 'bool', default = true },
-    { tab = 'grain', path = 'film_render.grain.particle_area_um2', kind = 'number',
+    { tab = 'grain', path = 'film_render.grain.agx_particle_area_um2', kind = 'number',
       min = 0.02, max = 2, default = 0.2, digits = 3 },
     { tab = 'grain', path = 'film_render.grain.blur', kind = 'number',
       min = 0, max = 3, default = 0.65, digits = 2 },

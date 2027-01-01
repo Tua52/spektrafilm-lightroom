@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build the pinned spektrafilm engine wheel with an embedded build stamp.
 
-The Lightroom plugin pins upstream spektrafilm to one commit in Runtime.lua. This
-tool turns that commit into a wheel that can be bundled with an offline installer.
+The Lightroom plugin pins the spektrafilm engine (currently a GPU-capable fork) to one
+commit in Runtime.lua and ships the resulting wheel in `spektrafilm.lrplugin/vendor`.
+This tool rebuilds that wheel from the pinned source.
 A small ``spektrafilm/data/engine_build.json`` file is added to the wheel so the
 bridge can still report the upstream commit after installing from a local wheel
 (where pip's ``direct_url.json`` has no GitHub archive commit).

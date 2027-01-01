@@ -3,9 +3,9 @@
 **Magyar** · [English](Settings_guide.md)
 
 Ez az útmutató a **File › Plug-in Manager › spektrafilm** ablak minden vezérlőjét
-elmagyarázza. A bővítmény vezérlői öt összecsukható szakaszra oszlanak: a tömör
+elmagyarázza. A bővítmény vezérlői hat összecsukható szakaszra oszlanak: a tömör
 **spektrafilm** fejléc, a **Profilcsomagok**, a **Spektrafilm-motor**, a
-**Speciális beállítások** és a **Plugin információi**. Az ezután következő szakaszok a
+**GPU-gyorsítás**, a **Speciális beállítások** és a **Plugin információi**. Az ezután következő szakaszok a
 Lightroom saját területei. A mindennapi használathoz lásd a
 [felhasználói útmutatót](Felhasznaloi_utmutato.md), a belső működéshez és a
 parancssoros munkafolyamatokhoz az [Expert útmutatót](Expert_utmutato.md).
@@ -38,6 +38,7 @@ Tartalom:
 | Lightroom-bővítmény diagnosztikai üzeneteinek mentése | **Save Diagnostic Log to File...** |
 | A csomagolt fekete-fehér filmek be- vagy kikapcsolása | **Fekete-fehér filmek – FLX Film Lab** a Profilcsomagok alatt (alapból bekapcsolva) |
 | Az üdvözlőablak automatikus megjelenítésének beállítása | **Üdvözlő ablak › Automatikus megjelenítés** a Plugin információi alatt (Be, Mindig be, Ki) |
+| A GPU-gyorsítás be- vagy kikapcsolása Apple Siliconon vagy Windows NVIDIA GPU-val | **GPU használata, ha elérhető (Apple MLX / NVIDIA CUDA)** a GPU-gyorsítás alatt (alapból bekapcsolva) |
 
 A **?** gomb a leggyorsabb út vissza erre az oldalra. A **Súgó** a felhasználói
 útmutatót nyitja meg; a HTML-útmutatók navigációs sávja a beállítások és az Expert
@@ -108,8 +109,9 @@ megnevezés szerepel. A következőket teszi:
 1. megkeresi az `uv`-t, és szükség esetén telepíti;
 2. telepít egy megfelelő Python-kiadást;
 3. törli és újralétrehozza a kezelt `venv`-et;
-4. telepíti a rögzített spektrafilm engine-t és a híd lockolt core függőségeit
-   (a helyi vagy egyéni forrás a saját függőségeivel települ);
+4. telepíti a pluginba csomagolt spektrafilm engine wheelt és a híd lockolt core függőségeit
+   (a helyi vagy egyéni forrás a saját függőségeivel települ); beállított offline bundle
+   esetén a Python, az uv és a kerekek onnan érkeznek, hálózat nélkül;
 5. törli az egyéni **Python program** felülírást;
 6. bemelegítést és teljes öntesztet futtat.
 
@@ -141,7 +143,7 @@ hogy „hová van telepítve a bővítmény?”.
 Az a forrás, amelyet a Telepítés legközelebb telepíteni fog. Az újratelepítésig
 független a ténylegesen betöltött verziótól:
 
-- **tesztelt verzió (commit ..., GitHubról letöltve)** — az alapértelmezett, rögzített
+- **tesztelt verzió (commit ..., a pluginba csomagolva)** — az alapértelmezett, beépített
   stabil motor. Magától nem változik.
 - **a saját mappád** — egy szerkeszthető helyi tároló, amelyet a Tallózás gombbal
   választottál.
@@ -164,10 +166,27 @@ nélkül is érvénybe lépnek. Egy `git pull` tehát elég, ha csak a kód vál
 
 ### Tesztelt verzió használata (Use tested version)
 
-Visszaállítja a rögzített GitHub-forrást. Ez a biztonságos visszaállási lehetőség, ha
+Visszaállítja a pluginba csomagolt motor-wheelt. Ez a biztonságos visszaállási lehetőség, ha
 egy helyi vagy egyéni verzió elront valamit. A Tallózáshoz hasonlóan menti a
 kiválasztást, és felajánlja az **Újratelepítés most** lehetőséget; a környezet csak
 azután változik meg ténylegesen.
+
+### GPU-gyorsítás
+
+Az **GPU használata, ha elérhető (Apple MLX / NVIDIA CUDA)** (alapértelmezésben be)
+hatására az előnézetek, renderelések, mintalapok és profilépítések a GPU-n futnak: Apple
+Siliconon MLX-szel, Windows x86_64 alatt NVIDIA GPU-val CuPy/CUDA 12-vel. A Setup a
+megfelelő kiegészítést (MLX vagy `cupy-cuda12x`) a saját, hashelt lockjából telepíti;
+használható GPU nélkül a CPU-út marad. A négyzet alatti állapotsor jelzi az elérhető
+backendet (MLX vagy CUDA). Ha azt írja, hogy a GPU-backend nincs telepítve, futtasd a
+**Film-motor javítása** parancsot.
+
+A GPU-renderelés float32-et használ: a szemcse és a glare más véletlen mintázatot ad, és a
+nagyon erős fények kissé eltérhetnek a float64-es CPU-referenciától. A CUDA/CuPy út a
+forkban kísérleti, kevésbé validált, mint az MLX. Pontos CPU-renderhez
+kapcsold ki a négyzetet. Egyetlen renderelés CPU-ra kényszerítéséhez írd az Advanced mezőbe:
+`settings.compute_backend = cpu`. A négyzet átállítása a következő bridge-híváson már
+érvényes, és nem igényel újratelepítést.
 
 ---
 
@@ -213,13 +232,27 @@ A Python-csomagtelepítőnek átadott telepítési forrás. Lehetséges formák:
 
 | Érték | Jelentés |
 |---|---|
-| üres | rögzített GitHub-archívum; a stabil alapértelmezés |
+| üres | beépített motor-wheel; a stabil alapértelmezés |
 | `-e C:/git/spektrafilm` | szerkeszthető helyi tároló; a kódváltozások telepítés után érvényesek |
 | pip-kompatibilis követelmény, például egy Git-tag | haladó, reprodukálható egyedi build |
 
 Helyi tárolóhoz a **spektrafilm mappa tallózása...** biztonságosabb, mert ellenőrzi a
 mappát, és előállítja a szükséges `-e ` előtagot. A mező közvetlen szerkesztése nem
 telepít újra semmit magától; zárd be a kezelőt, és utána futtasd a Telepítést.
+
+### Offline bundle mappája
+
+A `tools/build_offline_bundle.py` által készített (vagy a CI artifactok közül letöltött)
+bundle mappája. A bundle tartalmaz `manifest.json`, `wheels/`, `python/` és `uv/`
+tartalmat. Ha ez a mező ki van töltve, a Setup hálózat nélkül telepíti a motort, a Python
+függőségeket és az opcionális GPU kiegészítést, a bundle Pythonját és uv-jét használva.
+A bundle-nek a betöltött engine commitjához kell illeszkednie; az elavult bundle-t a
+Setup hibaüzenettel elutasítja.
+
+Hagyd üresen az automatikus felismeréshez: `<plugin>/offline/<platform>/` (például
+`spektrafilm.lrplugin/offline/macos-arm64/` vagy `.../offline/windows-x64/`). A Python
+egy példánya a plugin futtatókörnyezeti mappájába kerül, így a bundle későbbi törlése nem
+töri el a kezelt környezetet.
 
 ### Plugin információi
 

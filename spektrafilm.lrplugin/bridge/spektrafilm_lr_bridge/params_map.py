@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import profile_packs
+from . import compute, profile_packs
 
 DEFAULT_FILM = "kodak_portra_400"
 DEFAULT_PRINT = "kodak_portra_endura"
@@ -236,4 +236,7 @@ def build_params(spec: dict[str, Any], base: dict[str, Any] | None = None):
                  if not path.startswith(BRIDGE_PREFIX)}
     for path, value in overrides.items():
         set_param(params, path, value)
+    # The plug-in's GPU preference is only a default: an explicit
+    # ``settings.compute_backend`` override above keeps the user's choice.
+    compute.apply_defaults(params, set(overrides))
     return params

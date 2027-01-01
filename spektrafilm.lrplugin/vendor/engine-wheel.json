@@ -1,0 +1,13 @@
+{
+  "engine": {
+    "commit": "5d14af4e3b16b1fe282126943f03ac1d74d81c19",
+    "source": "https://github.com/21Z121Z1/spektrafilm/archive/5d14af4e3b16b1fe282126943f03ac1d74d81c19.zip",
+    "version": "0.3.4"
+  },
+  "format": "spektrafilm-lr-engine-wheel",
+  "wheel": {
+    "filename": "spektrafilm-0.3.4-py3-none-any.whl",
+    "sha256": "5fb19fc4f1ec2e2220b7fe62bde498b6b68951e357bc2fb471f9174a919bba9e",
+    "size": 24254971
+  }
+}

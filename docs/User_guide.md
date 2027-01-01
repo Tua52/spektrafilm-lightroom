@@ -232,7 +232,7 @@ Good to know:
 | "spektrafilm is not set up yet" | Run *Set up / repair film engine…*. |
 | Setup stops with an error | Check your internet connection. In the Plug-in Manager, **Open logs** shows the log files. |
 | I can't find the profile | Restart Lightroom and look for it on a **RAW** photo. |
-| Very slow | Use 25 % or 50 % size, or set **Render profile** to **Speed**. For a large-radius diffusion filter, Quality keeps full resolution and tiles slowly; Speed may render smaller. |
+| Very slow | Use 25 % or 50 % size, or set **Render profile** to **Speed**. On Apple Silicon or Windows with an NVIDIA GPU, keep **GPU Acceleration** on in the Plug-in Manager (see the settings guide); it is typically several times faster than the CPU. For a large-radius diffusion filter, Quality keeps full resolution and tiles slowly; Speed may render smaller. |
 | Too bright or too dark | Adjust *Print exposure*, or set *Auto exposure* to **On**. |
 | The image was not added to the catalog | The folder of the original photo must be writable. |
 | Only some photos were rendered | At the end of the run choose **Retry**; the finished photos are kept. |

@@ -1,0 +1,9 @@
+# Optional Apple Silicon GPU acceleration (MLX). Installed by Setup only when
+# the pinned engine exposes a compute backend and the platform is macOS arm64.
+# It is deliberately separate from requirements-core so Windows, Linux and
+# Intel Macs keep the same CPU-only dependency set and lock.
+#
+# Regenerate on macOS arm64 with uv:
+#   uv pip compile requirements-gpu.in --python-version 3.13 \
+#       --generate-hashes --no-header -o requirements-gpu.lock
+mlx~=0.33

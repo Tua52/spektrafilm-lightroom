@@ -225,6 +225,13 @@ S.en = {
     ['rt.install'] = 'Installing spektrafilm and its core dependencies (a few minutes on first run)...',
     ['rt.installFailed'] = 'Installing spektrafilm failed\n\n%s',
     ['rt.coreLockMissing'] = 'The plugin is missing requirements-core.lock. Reinstall the plugin.',
+    ['rt.engineWheelMissing'] = 'The plugin is missing its bundled engine wheel (vendor/spektrafilm-*.whl). Reinstall the plugin.',
+    ['rt.offline'] = 'Installing from the offline bundle (no network)...',
+    ['rt.offlineInvalid'] = 'The offline bundle folder is invalid or incomplete:\n%s',
+    ['rt.offlineMismatch'] = 'The offline bundle was built for engine commit %s, but this plugin needs %s. Rebuild or choose the matching offline bundle.',
+    ['rt.gpu'] = 'Installing the optional GPU acceleration (MLX / CUDA)...',
+    ['rt.gpuLockMissing'] = 'GPU acceleration was skipped: the required GPU lock file is missing. The CPU path stays active.',
+    ['rt.gpuInstallFailed'] = 'The optional GPU acceleration could not be installed; rendering stays on the CPU.\n\n%s',
     ['rt.warmup'] = 'Warming up (compiling numerical kernels, about a minute)...',
     ['rt.selftestFailed'] = 'Environment installed, but the self test failed:\n%s',
     ['rt.ready'] = 'Ready',
@@ -235,6 +242,21 @@ S.en = {
     ['pm.header.synopsis'] = 'Version %s',
     ['pm.section.packs'] = 'Profile Packs',
     ['pm.section.engine'] = 'Spektrafilm Engine',
+    ['pm.section.gpu'] = 'GPU Acceleration',
+    ['pm.gpu.synopsis'] = 'Apple MLX · NVIDIA CUDA',
+    ['pm.gpu.enable'] = 'Use the GPU when available (Apple MLX / NVIDIA CUDA)',
+    ['pm.gpu.enable.tip'] = 'Renders previews, photos and profiles on the GPU: MLX on Apple Silicon, '
+        .. 'CuPy/CUDA 12 on Windows with an NVIDIA GPU. '
+        .. 'The CPU path is used automatically when the backend is unavailable or this is off. '
+        .. 'GPU rendering uses float32 precision.',
+    ['pm.gpu.detail'] = 'GPU rendering is much faster but uses float32: grain and glare follow a different '
+        .. 'random pattern, and very bright noise can differ slightly from the CPU reference. The CUDA/CuPy '
+        .. 'path is less validated than MLX; if no usable GPU is found, the CPU path stays active. To force '
+        .. 'one render to the CPU, put settings.compute_backend = cpu in its Advanced field.',
+    ['pm.gpu.ready'] = 'Status: %s GPU available',
+    ['pm.gpu.missing'] = 'Status: the GPU backend is not installed. Run "Repair film engine" to install the package for this machine.',
+    ['pm.gpu.unsupported'] = 'Status: no GPU backend for this engine or platform; rendering uses the CPU.',
+    ['pm.gpu.off'] = 'Status: off; rendering uses the CPU.',
     ['pm.section.advanced'] = 'Advanced Configuration',
     ['pm.section.info'] = 'Plugin Information',
     ['pm.ready'] = 'Python runtime installed',
@@ -283,8 +305,11 @@ S.en = {
     ['pm.uv.ph'] = 'auto-detect / auto-install',
     ['pm.uv.tip'] = 'uv used by Setup to manage Python and packages. Leave empty to auto-detect/install.',
     ['pm.source'] = 'spektrafilm source:',
-    ['pm.source.ph'] = 'pinned GitHub archive; e.g. -e C:/git/spektrafilm',
-    ['pm.source.tip'] = 'Installation source used by Setup: empty = pinned tested version; use Browse for a local checkout.',
+    ['pm.source.ph'] = 'bundled engine wheel (empty); e.g. -e C:/git/spektrafilm',
+    ['pm.source.tip'] = 'Installation source used by Setup: empty = bundled, tested engine wheel; use Browse for a local checkout.',
+    ['pm.offline'] = 'Offline bundle folder:',
+    ['pm.offline.ph'] = 'auto-detect (optional); e.g. D:/spektrafilm-offline',
+    ['pm.offline.tip'] = 'A folder built by tools/build_offline_bundle.py (contains manifest.json, wheels/, python/, uv/). When set, Setup installs the engine, dependencies and GPU extra without network access. Empty = auto-detect <plugin>/offline/<platform>.',
     ['pm.source.heading'] = 'Source for next setup',
     ['pm.advanced.synopsis'] = 'Optional overrides',
     ['pm.info.synopsis'] = 'Version %s',
@@ -300,20 +325,20 @@ S.en = {
     ['src.checking'] = 'Checking the installed spektrafilm version...',
     ['src.unknown'] = 'In use: spektrafilm version not available (run Set up / repair film engine).',
     ['src.selected'] = 'Selected source: %s',
-    ['src.pinned'] = 'tested version (commit %s, downloaded from GitHub)',
+    ['src.pinned'] = 'tested version (commit %s, bundled in the plug-in)',
     ['src.local'] = 'your local folder\n%s',
     ['src.custom'] = 'custom source %s',
     ['src.loadedFrom'] = 'spektrafilm loaded from: %s',
     ['src.revealFinder'] = 'Show in Finder',
     ['src.revealExplorer'] = 'Show in Explorer',
     ['src.reveal.tip'] = 'Show the folder that the installed spektrafilm is actually loaded from.',
-    ['src.explain'] = 'Use a local checkout to test its current code immediately; reinstall only when '
+    ['src.explain'] = 'Empty uses the bundled engine wheel. Use a local checkout to test its current code immediately; reinstall only when '
         .. 'dependencies change. If something breaks, switch back to the tested version.',
     ['src.browse'] = 'Browse spektrafilm folder...',
     ['src.browse.tip'] = 'Choose the folder that contains pyproject.toml (the root of the spektrafilm repository).',
     ['src.browseTitle'] = 'Choose the spektrafilm folder (contains pyproject.toml)',
     ['src.usePinned'] = 'Use tested version',
-    ['src.usePinned.tip'] = 'Go back to the spektrafilm version this plugin was tested with.',
+    ['src.usePinned.tip'] = 'Go back to the tested engine wheel bundled with this plugin.',
     ['src.notFound'] = 'Folder not found:\n%s',
     ['src.invalid'] = 'This does not look like a spektrafilm folder:\n%s\n\n'
         .. 'Choose the repository root that contains pyproject.toml and src/spektrafilm.',
@@ -403,8 +428,8 @@ S.en = {
     ['p.film_render.grain.sublayers_active'] = 'Per-layer grain',
     ['p.film_render.grain.sublayers_active.tip'] = 'Simulates grain separately in the sub-layers of every colour '
         .. 'layer: more realistic, coloured grain structure.',
-    ['p.film_render.grain.particle_area_um2'] = 'Particle area (µm²)',
-    ['p.film_render.grain.particle_area_um2.tip'] = 'Size of the silver halide crystals, related to ISO: about '
+    ['p.film_render.grain.agx_particle_area_um2'] = 'Particle area (µm²)',
+    ['p.film_render.grain.agx_particle_area_um2.tip'] = 'Size of the silver halide crystals, related to ISO: about '
         .. '0.1 for ISO 100-200, 0.4 for ISO 400. Bigger = coarser, stronger grain.',
     ['p.film_render.grain.blur'] = 'Grain blur',
     ['p.film_render.grain.blur.tip'] = 'Softening of the grain in pixels: about 0.8-0.9 for high resolution, '
@@ -809,6 +834,13 @@ S.hu = {
     ['rt.install'] = 'A spektrafilm és core függőségeinek telepítése (első alkalommal néhány perc)...',
     ['rt.installFailed'] = 'A spektrafilm telepítése nem sikerült\n\n%s',
     ['rt.coreLockMissing'] = 'A pluginból hiányzik a requirements-core.lock fájl. Telepítsd újra a plugint.',
+    ['rt.engineWheelMissing'] = 'A pluginból hiányzik a beépített motor-wheel (vendor/spektrafilm-*.whl). Telepítsd újra a plugint.',
+    ['rt.offline'] = 'Telepítés az offline bundle-ból (hálózat nélkül)...',
+    ['rt.offlineInvalid'] = 'Az offline bundle mappája érvénytelen vagy hiányos:\n%s',
+    ['rt.offlineMismatch'] = 'Az offline bundle a(z) %s engine commitra készült, de ez a plugin a(z) %s commitot igényli. Építsd újra, vagy válassz megfelelő bundle-t.',
+    ['rt.gpu'] = 'Az opcionális GPU-gyorsítás (MLX / CUDA) telepítése...',
+    ['rt.gpuLockMissing'] = 'A GPU-gyorsítás kimaradt: hiányzik a szükséges GPU lock fájl. A CPU-út marad aktív.',
+    ['rt.gpuInstallFailed'] = 'Az opcionális GPU-gyorsítást nem sikerült telepíteni; a renderelés a CPU-n marad.\n\n%s',
     ['rt.warmup'] = 'Bemelegítés (numerikus kernelek fordítása, kb. egy perc)...',
     ['rt.selftestFailed'] = 'A környezet települt, de az önteszt nem sikerült:\n%s',
     ['rt.ready'] = 'Kész',
@@ -818,6 +850,21 @@ S.hu = {
     ['pm.header.synopsis'] = 'Verzió %s',
     ['pm.section.packs'] = 'Profilcsomagok',
     ['pm.section.engine'] = 'Spektrafilm-motor',
+    ['pm.section.gpu'] = 'GPU-gyorsítás',
+    ['pm.gpu.synopsis'] = 'Apple MLX · NVIDIA CUDA',
+    ['pm.gpu.enable'] = 'GPU használata, ha elérhető (Apple MLX / NVIDIA CUDA)',
+    ['pm.gpu.enable.tip'] = 'Az előnézeteket, fotókat és profilokat a GPU-n rendereli: Apple Siliconon MLX-szel, '
+        .. 'Windows alatt NVIDIA GPU-val CuPy/CUDA 12-vel. '
+        .. 'Ha a backend nem érhető el, vagy ez kikapcsolt, automatikusan a CPU-út fut. '
+        .. 'A GPU-renderelés float32 pontosságot használ.',
+    ['pm.gpu.detail'] = 'A GPU-renderelés sokkal gyorsabb, de float32 pontosságú: a szemcse és a fényörvény '
+        .. 'véletlen mintázata eltér, és nagyon zajos, erős fényű területek kissé eltérhetnek a CPU-referenciától. '
+        .. 'A CUDA/CuPy út kevésbé validált, mint az MLX; ha nincs használható GPU, a CPU-út marad aktív. '
+        .. 'Egyetlen renderelés CPU-ra kényszerítéséhez írd az Advanced mezőbe: settings.compute_backend = cpu.',
+    ['pm.gpu.ready'] = 'Állapot: %s GPU elérhető',
+    ['pm.gpu.missing'] = 'Állapot: a GPU-backend nincs telepítve. Futtasd a „Film-motor javítása” parancsot, hogy telepítse a géphez való csomagot.',
+    ['pm.gpu.unsupported'] = 'Állapot: ehhez a motorhoz vagy platformhoz nincs GPU-backend; a renderelés a CPU-n fut.',
+    ['pm.gpu.off'] = 'Állapot: kikapcsolva; a renderelés a CPU-n fut.',
     ['pm.section.advanced'] = 'Speciális beállítások',
     ['pm.section.info'] = 'Plugin információi',
     ['pm.ready'] = 'Python környezet telepítve',
@@ -868,8 +915,11 @@ S.hu = {
     ['pm.uv.ph'] = 'automatikus keresés / telepítés',
     ['pm.uv.tip'] = 'A Telepítés által a Python és a csomagok kezeléséhez használt uv. Hagyd üresen az automatikus kereséshez/telepítéshez.',
     ['pm.source'] = 'spektrafilm forrás:',
-    ['pm.source.ph'] = 'rögzített GitHub archívum; pl. -e C:/git/spektrafilm',
-    ['pm.source.tip'] = 'A Telepítés által használt telepítési forrás: üres = rögzített tesztelt verzió; helyi tárolóhoz használd a Tallózást.',
+    ['pm.source.ph'] = 'beépített motor-wheel (üres); pl. -e C:/git/spektrafilm',
+    ['pm.source.tip'] = 'A Telepítés által használt telepítési forrás: üres = beépített, tesztelt motor-wheel; helyi tárolóhoz használd a Tallózást.',
+    ['pm.offline'] = 'Offline bundle mappája:',
+    ['pm.offline.ph'] = 'automatikus felismerés (opcionális); pl. D:/spektrafilm-offline',
+    ['pm.offline.tip'] = 'A tools/build_offline_bundle.py által készített mappa (manifest.json, wheels/, python/, uv/). Ha meg van adva, a Setup hálózat nélkül telepíti a motort, a függőségeket és a GPU kiegészítést. Üres = automatikus keresés a <plugin>/offline/<platform> alatt.',
     ['pm.source.heading'] = 'Forrás a következő telepítéshez',
     ['pm.advanced.synopsis'] = 'Opcionális felülírások',
     ['pm.info.synopsis'] = 'Verzió %s',
@@ -885,20 +935,20 @@ S.hu = {
     ['src.checking'] = 'A telepített spektrafilm verzió ellenőrzése...',
     ['src.unknown'] = 'Használatban: a spektrafilm verzió nem állapítható meg (futtasd a Motor beállítása / javítása műveletet).',
     ['src.selected'] = 'Kiválasztott forrás: %s',
-    ['src.pinned'] = 'tesztelt verzió (commit %s, GitHubról letöltve)',
+    ['src.pinned'] = 'tesztelt verzió (commit %s, a pluginba csomagolva)',
     ['src.local'] = 'a saját mappád:\n%s',
     ['src.custom'] = 'egyedi forrás %s',
     ['src.loadedFrom'] = 'A spektrafilm innen töltődik be: %s',
     ['src.revealFinder'] = 'Megjelenítés a Finderben',
     ['src.revealExplorer'] = 'Megjelenítés az Intézőben',
     ['src.reveal.tip'] = 'Annak a mappának a megjelenítése, ahonnan a telepített spektrafilm ténylegesen betöltődik.',
-    ['src.explain'] = 'A helyi tároló aktuális kódját azonnal használja; újratelepíteni csak '
+    ['src.explain'] = 'Üres értéknél a beépített motor-wheel az alapértelmezés. A helyi tároló aktuális kódját azonnal használja; újratelepíteni csak '
         .. 'függőségváltozáskor kell. Ha valami elromlik, válts vissza a tesztelt verzióra.',
     ['src.browse'] = 'spektrafilm mappa tallózása...',
     ['src.browse.tip'] = 'Azt a mappát válaszd, amelyikben a pyproject.toml van (a spektrafilm repó gyökere).',
     ['src.browseTitle'] = 'Válaszd ki a spektrafilm mappát (benne a pyproject.toml)',
     ['src.usePinned'] = 'Tesztelt verzió használata',
-    ['src.usePinned.tip'] = 'Visszaállás arra a spektrafilm verzióra, amellyel a plugint teszteltük.',
+    ['src.usePinned.tip'] = 'Visszaállás a pluginba csomagolt, tesztelt motor-wheelra.',
     ['src.notFound'] = 'A mappa nem található:\n%s',
     ['src.invalid'] = 'Ez nem tűnik spektrafilm mappának:\n%s\n\n'
         .. 'A repó gyökerét válaszd, amelyben a pyproject.toml és az src/spektrafilm található.',
@@ -988,8 +1038,8 @@ S.hu = {
     ['p.film_render.grain.sublayers_active'] = 'Rétegenkénti szemcse',
     ['p.film_render.grain.sublayers_active.tip'] = 'A szemcsét minden színréteg alrétegeiben külön szimulálja: '
         .. 'valósághűbb, színes szemcseszerkezet.',
-    ['p.film_render.grain.particle_area_um2'] = 'Kristályméret (µm²)',
-    ['p.film_render.grain.particle_area_um2.tip'] = 'Az ezüst-halogenid kristályok mérete, az ISO-val függ össze: '
+    ['p.film_render.grain.agx_particle_area_um2'] = 'Kristályméret (µm²)',
+    ['p.film_render.grain.agx_particle_area_um2.tip'] = 'Az ezüst-halogenid kristályok mérete, az ISO-val függ össze: '
         .. 'kb. 0,1 ISO 100–200-nál, 0,4 ISO 400-nál. Nagyobb = durvább, erősebb szemcse.',
     ['p.film_render.grain.blur'] = 'Szemcse lágyítás',
     ['p.film_render.grain.blur.tip'] = 'A szemcse lágyítása pixelben: nagy felbontásnál kb. 0,8–0,9, kis képeknél '

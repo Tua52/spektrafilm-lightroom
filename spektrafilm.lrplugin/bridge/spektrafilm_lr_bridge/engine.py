@@ -117,4 +117,10 @@ def engine_info() -> dict[str, Any]:
         info["source_error"] = f"{type(exc).__name__}: {exc}"
     if info.get("path"):
         _apply_build_info(info, info["path"])
+    try:
+        from . import compute
+
+        info["compute"] = compute.info()
+    except Exception as exc:  # noqa: BLE001 - diagnostics must not break engine detection
+        info["compute_error"] = f"{type(exc).__name__}: {exc}"
     return info

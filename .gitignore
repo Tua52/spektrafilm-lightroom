@@ -16,3 +16,6 @@ Thumbs.db
 dist/
 build/
 *.log
+
+# Extracted offline bundles (large; built by tools/build_offline_bundle.py)
+spektrafilm.lrplugin/offline/

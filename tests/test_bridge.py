@@ -191,6 +191,115 @@ def test_render_uses_luts_but_user_can_override():
     assert not p.settings.use_enlarger_lut
 
 
+def test_gpu_backend_is_opt_in_and_explicit_override_wins(monkeypatch):
+    from spektrafilm_lr_bridge import compute
+
+    if not compute.engine_supported():
+        pytest.skip("the installed engine has no compute backend")
+    monkeypatch.delenv(compute.GPU_ENV, raising=False)
+    p = params_map.build_params({"film": "kodak_portra_400"})
+    assert p.settings.compute_backend == "cpu"
+
+    monkeypatch.setenv(compute.GPU_ENV, "1")
+    monkeypatch.setattr(compute, "available_backend", lambda: "mlx")
+    p = params_map.build_params({"film": "kodak_portra_400"})
+    assert p.settings.compute_backend == "mlx"
+    assert p.settings.gpu_precision == "float32"
+
+    p = params_map.build_params({"advanced": "settings.compute_backend = cpu"})
+    assert p.settings.compute_backend == "cpu"
+    p = params_map.build_params({"advanced": "settings.gpu_precision = float16"})
+    assert p.settings.compute_backend == "mlx"
+    assert p.settings.gpu_precision == "float16"
+
+
+def test_gpu_install_extra_selects_mlx_or_cuda(monkeypatch):
+    from spektrafilm_lr_bridge import compute
+
+    if not compute.engine_supported():
+        pytest.skip("the installed engine has no compute backend")
+    compute.clear_cache()
+    try:
+        monkeypatch.setattr(compute, "_macos_can_install", lambda: True)
+        monkeypatch.setattr(compute.platform, "system", lambda: "Darwin")
+        assert compute.install_extra() == "mlx"
+
+        compute.clear_cache()
+        monkeypatch.setattr(compute, "_macos_can_install", lambda: False)
+        monkeypatch.setattr(compute.platform, "system", lambda: "Windows")
+        monkeypatch.setattr(compute.platform, "machine", lambda: "AMD64")
+        monkeypatch.setattr(compute, "_windows_nvidia_available", lambda: True)
+        info = compute.info()
+        assert info["extra"] == "cuda12"
+        assert info["installable"] is True
+
+        compute.clear_cache()
+        monkeypatch.setattr(compute, "_windows_nvidia_available", lambda: False)
+        info = compute.info()
+        assert info["extra"] is None
+        assert info["installable"] is False
+    finally:
+        compute.clear_cache()
+
+
+def test_windows_nvidia_probe_reads_the_cuda_version(tmp_path, monkeypatch):
+    from spektrafilm_lr_bridge import compute
+
+    monkeypatch.setattr(compute.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(compute, "_driver_reports_cuda12", lambda: False)
+    fake = tmp_path / "nvidia-smi.exe"
+    fake.write_text("", encoding="utf-8")
+    monkeypatch.setattr(compute.shutil, "which", lambda name: str(fake))
+
+    def fake_run(*args, **kwargs):
+        class Result:
+            returncode = 0
+            stdout = fake_run.stdout
+            stderr = ""
+
+        return Result()
+
+    monkeypatch.setattr(compute.subprocess, "run", fake_run)
+    fake_run.stdout = "NVIDIA-SMI 570.00 Driver Version: 570.00 CUDA Version: 12.8\n"
+    assert compute._windows_nvidia_available() is True
+    fake_run.stdout = "NVIDIA-SMI 520.00 Driver Version: 520.00 CUDA Version: 11.8\n"
+    assert compute._windows_nvidia_available() is False
+
+
+def test_gpu_render_bypasses_bridge_tiling_and_batch_processes(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from spektrafilm.utils.io import save_image_oiio
+    from spektrafilm_lr_bridge import render
+
+    img = np.full((24, 32, 3), 0.18)
+    save_image_oiio(str(tmp_path / "in.tif"), img, 16, color_space="ProPhoto RGB")
+    job = {"input": str(tmp_path / "in.tif"), "input_transform": "linear",
+           "output": str(tmp_path / "out.tif"), "output_color_space": "sRGB", "params": {}}
+
+    class Pipeline:
+        def process(self, image):
+            return image
+
+    params = SimpleNamespace(settings=SimpleNamespace(compute_backend="mlx"),
+                             io=SimpleNamespace(upscale_factor=1.0))
+    monkeypatch.setattr(render, "_get_pipeline", lambda job, cs: (params, Pipeline()))
+    monkeypatch.setattr(render, "load_input", lambda job, curve=None: img.copy())
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the CPU tile path must not run for a GPU render")
+
+    monkeypatch.setattr(render.tiled, "simulate_tiled", forbidden)
+    res = render.render_job(job, budget_gb=0.01)
+    assert res["compute"] == "mlx"
+    assert "tiled" not in res and "downscaled" not in res
+
+    monkeypatch.delenv(render.BATCH_WORKERS_ENV, raising=False)
+    monkeypatch.setattr(render.tiled, "_cpu_count", lambda: 8)
+    monkeypatch.setattr(render, "_job_uses_gpu", lambda job: True)
+    assert render._batch_worker_count([{}, {}], 16.0) == 1
+
+
 def test_render_tiles_at_full_size_when_memory_is_short(tmp_path, monkeypatch):
     from spektrafilm.utils.io import load_image_oiio, save_image_oiio
     from spektrafilm_lr_bridge import memory, render, tiled
@@ -616,7 +725,12 @@ def test_threadsafe_grain_stream_matches_upstream_with_tile_offset():
 
         threadsafe.set_tile_seed(7919)
         shifted = grain.layer_particle_model(density.copy(), **kwargs)
-        shifted_reference = threadsafe._orig_layer_particle_model(density.copy(), **kwargs)
+        threadsafe.clear_tile_seed()
+        # Compare with the engine itself seeded by the offset: newer engines use
+        # a per-call RandomState instead of the global numpy seed, so the tile
+        # offset is applied by the shim, not by re-seeding the original call.
+        shifted_reference = threadsafe._orig_layer_particle_model(
+            density.copy(), **{**kwargs, "seed": (kwargs["seed"] + 7919) % (2 ** 32)})
         assert not np.allclose(reference, shifted)
         assert np.array_equal(shifted_reference, shifted)
     finally:

@@ -247,7 +247,7 @@ Tudnivalók:
 | „spektrafilm is not set up yet” | Futtasd a *Set up / repair film engine…* menüpontot. |
 | A telepítés hibával leáll | Ellenőrizd az internetkapcsolatot. A Plug-in Managerben az **Open logs** gomb megmutatja a naplókat. |
 | Nem látom a profilt | Indítsd újra a Lightroomot, és **RAW** fotón keresd. |
-| Nagyon lassú | Használd a 25 % vagy 50 % méretet, vagy állítsd a **Renderprofilt** **Sebesség**-re. Nagy sugarú diffúziós szűrőnél a Minőség teljes felbontáson, lassan csempézik; a Sebesség kisebb méretben renderelhet. |
+| Nagyon lassú | Használd a 25 % vagy 50 % méretet, vagy állítsd a **Renderprofilt** **Sebesség**-re. Apple Siliconon vagy NVIDIA GPU-s Windowson hagyd bekapcsolva a **GPU-gyorsítást** a Plug-in Managerben (lásd a beállítások útmutatóját); jellemzően többször gyorsabb a CPU-nál. Nagy sugarú diffúziós szűrőnél a Minőség teljes felbontáson, lassan csempézik; a Sebesség kisebb méretben renderelhet. |
 | Túl világos vagy túl sötét | Állítsd a *Nagyítási expozíció* értéket, vagy kapcsold az *Automatikus expozíció*-t **Be** állásba. |
 | Nem került be a kép a katalógusba | Az eredeti fotó mappájának írhatónak kell lennie. |
 | Csak néhány kép készült el | A futás végén válaszd az **Újrapróbálás** (*Retry*) gombot; az elkészült képek megmaradnak. |

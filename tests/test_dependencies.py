@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "spektrafilm.lrplugin"
 CORE_IN = PLUGIN / "requirements-core.in"
 CORE_LOCK = PLUGIN / "requirements-core.lock"
+GPU_IN = PLUGIN / "requirements-gpu.in"
+GPU_LOCK = PLUGIN / "requirements-gpu.lock"
+CUDA_IN = PLUGIN / "requirements-cuda12.in"
+CUDA_LOCK = PLUGIN / "requirements-cuda12.lock"
 
 # Upstream installs these by default, but only its GUI/LUT entry points use them.
 # Pillow is also used transitively by the core stack, so the lock pins it.
@@ -88,3 +92,36 @@ def test_lock_covers_the_full_core_dependency_closure():
             else:
                 stack.append(canonicalize_name(req.name))
     assert set(pins) == seen
+
+
+def test_gpu_extra_has_its_own_hashed_lock():
+    """MLX is optional and platform-specific, so it must not widen the CPU lock."""
+    declared = _requirements(GPU_IN)
+    assert set(declared) == {"mlx"}
+    text = GPU_LOCK.read_text(encoding="utf-8")
+    pins = _lock_pins_from(GPU_LOCK)
+    assert set(pins) == {"mlx", "mlx-metal"}
+    assert pins["mlx"] == pins["mlx-metal"]
+    assert declared["mlx"].specifier.contains(pins["mlx"], prereleases=True)
+    assert text.count("--hash=sha256:") >= 6
+
+
+def _lock_pins_from(path: Path) -> dict[str, str]:
+    pins = {}
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^([A-Za-z0-9_.-]+)==([^\s\\]+)", raw)
+        if match:
+            pins[canonicalize_name(match.group(1))] = match.group(2)
+    return pins
+
+
+def test_cuda_extra_has_its_own_windows_hashed_lock():
+    declared = _requirements(CUDA_IN)
+    assert set(declared) == {"cupy-cuda12x"}
+    pins = _lock_pins_from(CUDA_LOCK)
+    assert pins == {"cupy-cuda12x": "13.6.0", "fastrlock": "0.8.4"}
+    assert declared["cupy-cuda12x"].specifier.contains(pins["cupy-cuda12x"], prereleases=True)
+    text = CUDA_LOCK.read_text(encoding="utf-8")
+    assert text.count("--hash=sha256:") >= 2
+    # The CuPy wheel requires numpy < 2.6; the core lock's numpy must satisfy it.
+    assert _lock_pins()["numpy"].startswith("2.5.")

@@ -117,6 +117,7 @@ def _threadsafe_layer_particle_model(
     blur_particle=0.0,
     method="poisson_binomial",
     use_fast_stats=False,
+    backend=None,
 ):
     """Upstream ``layer_particle_model`` with a private RNG per call.
 
@@ -124,10 +125,15 @@ def _threadsafe_layer_particle_model(
     stream as ``numpy.random.seed(seed + tile_offset)`` followed by the scipy draws; the only
     difference is that the stream lives in a local ``RandomState`` instead of the global one.
     The experimental fast/gamma-beta paths fall back to the original implementation under the
-    process-wide lock, with the global seed hook supplying the tile offset.
+    process-wide lock, with the global seed hook supplying the tile offset. A call that
+    carries a GPU ``backend`` is delegated unchanged for the same reason: only the CPU tile
+    path uses this shim, and the delegate keeps GPU kernels and their own seeding intact.
     """
-    if use_fast_stats or method != "poisson_binomial":
+    if backend is not None or use_fast_stats or method != "poisson_binomial":
         with _LOCK:
+            kwargs = {}
+            if backend is not None:
+                kwargs["backend"] = backend
             return _orig_layer_particle_model(
                 density,
                 density_max=density_max,
@@ -137,6 +143,7 @@ def _threadsafe_layer_particle_model(
                 blur_particle=blur_particle,
                 method=method,
                 use_fast_stats=use_fast_stats,
+                **kwargs,
             )
 
     if seed is not None:

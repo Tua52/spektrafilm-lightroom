@@ -473,7 +473,8 @@ local function run(context, items, settings, opts)
             if not ok or not photo then ok, photo = LrTasks.pcall(catalog.addPhoto, catalog, it.finalOutput) end
             if ok and photo then
                 added[#added + 1] = photo
-                toTag[#toTag + 1] = { photo = photo, source = it.photo, item = it }
+                toTag[#toTag + 1] = { photo = photo, source = it.photo, item = it,
+                    compute = r.compute }
             else
                 failures[#failures + 1] = T('r.addFailed', LrPathUtils.leafName(it.finalOutput), tostring(photo))
                 addRetry(it)
@@ -482,7 +483,9 @@ local function run(context, items, settings, opts)
         -- Replaced renders keep their existing catalog photo; only the file changed.
         for _, it in ipairs(replacedItems) do
             if it.previous then
-                toTag[#toTag + 1] = { photo = it.previous, source = it.photo, item = it }
+                local rr = resById[it.jobId]
+                toTag[#toTag + 1] = { photo = it.previous, source = it.photo, item = it,
+                    compute = rr and rr.compute or nil }
             end
         end
     end
@@ -530,10 +533,25 @@ local function run(context, items, settings, opts)
     for _, t in ipairs(toTag) do
         local it = t.item
         local src = t.source
+        -- Record the compute path this photo actually used (a per-render
+        -- Advanced override can differ from the global GPU preference).
+        local engineInfo = result.engine
+        if type(engineInfo) == 'table' and t.compute then
+            local copy = {}
+            for k, v in pairs(engineInfo) do copy[k] = v end
+            local computeInfo = {}
+            if type(engineInfo.compute) == 'table' then
+                for k, v in pairs(engineInfo.compute) do computeInfo[k] = v end
+            end
+            computeInfo.backend = t.compute
+            computeInfo.available = t.compute ~= 'cpu'
+            copy.compute = computeInfo
+            engineInfo = copy
+        end
         local _, rerr = Recipe.write(it.finalOutput, settings, {
             sourceUuid = src:getRawMetadata('uuid'),
             sourcePath = src:getRawMetadata('path'),
-            engine = result.engine,
+            engine = engineInfo,
             bridge = result.bridge,
         })
         if rerr then failures[#failures + 1] = T('r.recipeFailed', tostring(LrPathUtils.leafName(it.finalOutput)), tostring(rerr)) end

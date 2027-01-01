@@ -1,0 +1,10 @@
+mlx==0.33.0 \
+    --hash=sha256:f4880c399eeec894697e3a5a38e66759bdf7296c3a33ac070fbb27eab85b7d63 \
+    --hash=sha256:d27ded162714cfd4af4a38b07814fc6924846cde823f60efe8dd9e92a17a1b57 \
+    --hash=sha256:f86f18d6266c8f4b3d6ec5efb7503ed1c411ef2de4c4fb8f7da5d4dc93050ad1
+    # via -r requirements-gpu.in
+mlx-metal==0.33.0 \
+    --hash=sha256:fa23fed91f314ab5582aafc3aef731d16b4f0ac311322363fa604817cdbaa193 \
+    --hash=sha256:a9d7fdb8586e99280ab25e3d9b978a00951f8147e8f23e2cec54c85bbd299fb7 \
+    --hash=sha256:badd3decd5bbd9ddd905a6f35e5ac6111a72a43294acd0679b5414ab9dafc6e0
+    # via mlx

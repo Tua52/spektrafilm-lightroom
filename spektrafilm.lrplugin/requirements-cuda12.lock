@@ -1,0 +1,6 @@
+cupy-cuda12x==13.6.0 \
+    --hash=sha256:297b4268f839de67ef7865c2202d3f5a0fb8d20bd43360bc51b6e60cb4406447
+    # via -r requirements-cuda12.in
+fastrlock==0.8.4 \
+    --hash=sha256:3b5c253f007d1d255c771c9a21f955d0c550bee217a74efee65bb33a8a22b3ec
+    # via cupy-cuda12x

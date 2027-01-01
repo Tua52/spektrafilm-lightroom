@@ -97,8 +97,8 @@ h1, h2, h3 { scroll-margin-top: 20px; }
 <h1 id="spektrafilm-for-lightroom-classic-settings-guide">spektrafilm for Lightroom Classic: Settings guide</h1>
 <p><strong>English</strong> · <a href="settings_hu.html">Magyar</a></p>
 <p>This guide explains every control under <strong>File › Plug-in Manager › spektrafilm</strong>.
-The plug-in's controls are arranged in five collapsible sections: the compact
-<strong>spektrafilm</strong> header, <strong>Profile Packs</strong>, <strong>Spektrafilm Engine</strong>,
+The plug-in's controls are arranged in six collapsible sections: the compact
+<strong>spektrafilm</strong> header, <strong>Profile Packs</strong>, <strong>Spektrafilm Engine</strong>, <strong>GPU Acceleration</strong>,
 <strong>Advanced Configuration</strong>, and <strong>Plugin Information</strong>. The sections after these
 belong to Lightroom. For day-to-day use, see the <a href="help_en.html">user guide</a>. For
 internal details and command-line workflows, see the
@@ -168,6 +168,10 @@ internal details and command-line workflows, see the
 <td>Choose when the welcome window opens automatically</td>
 <td><strong>Welcome window › Show automatically</strong> under Plugin Information (On, Always on, Off)</td>
 </tr>
+<tr>
+<td>Enable or disable GPU acceleration on Apple Silicon or Windows NVIDIA</td>
+<td><strong>Use the GPU when available (Apple MLX / NVIDIA CUDA)</strong> under GPU Acceleration (on by default)</td>
+</tr>
 </tbody>
 </table>
 <p>The <strong>?</strong> button is the quickest way back to this page. <strong>Help</strong> opens the user guide;
@@ -216,8 +220,9 @@ keeps the combined <strong>Set up / repair film engine…</strong> wording. It:<
 <li>finds <code>uv</code>, installing it if necessary;</li>
 <li>installs a suitable Python release;</li>
 <li>deletes and recreates the managed <code>venv</code>;</li>
-<li>installs the pinned spektrafilm engine and the bridge's locked core dependencies
-(a local or custom source is installed with its own dependencies);</li>
+<li>installs the bundled spektrafilm engine wheel and the bridge's locked core dependencies
+(a local or custom source is installed with its own dependencies); with an offline
+bundle configured, the Python, uv and wheels come from that bundle instead of the network;</li>
 <li>clears the custom <strong>Python executable</strong> override;</li>
 <li>runs a warm-up and a full self-test.</li>
 </ol>
@@ -242,7 +247,7 @@ answers &quot;where is this code running from?&quot;, not &quot;where is the plu
 <p>The source Setup will install next. It is independent of the currently loaded
 version until you reinstall:</p>
 <ul>
-<li><strong>tested version (commit ..., downloaded from GitHub)</strong> — the default, pinned
+<li><strong>tested version (commit ..., bundled in the plug-in)</strong> — the default, bundled
 stable engine. It does not change on its own.</li>
 <li><strong>your local folder</strong> — an editable checkout you chose with Browse.</li>
 <li><strong>custom source</strong> — any other pip-compatible source entered under Advanced Configuration.</li>
@@ -258,9 +263,22 @@ environment does not — run Setup when ready.</p>
 without another setup. A <code>git pull</code> is therefore enough when only code changed. If
 <code>pyproject.toml</code> or the dependency set changed, run Setup again.</p>
 <h3 id="use-tested-version">Use tested version</h3>
-<p>Restores the pinned GitHub source. This is the safe fallback when a local or custom
+<p>Restores the bundled engine wheel. This is the safe fallback when a local or custom
 version breaks. Like Browse, it saves the selection and offers <strong>Reinstall now</strong>;
 the environment really changes only after that reinstallation.</p>
+<h3 id="gpu-acceleration">GPU Acceleration</h3>
+<p><strong>Use the GPU when available (Apple MLX / NVIDIA CUDA)</strong> (on by default) lets previews,
+renders, sample sheets and profile bakes run on the GPU: MLX on macOS 15+ Apple Silicon,
+or CuPy/CUDA 12 on Windows x86_64 with an NVIDIA GPU. Setup installs the matching extra
+(MLX or <code>cupy-cuda12x</code>) from its own hashed lock; without a usable GPU the CPU path is
+used. The status line below the checkbox reports whether a backend (MLX or CUDA) is
+available. If it says the GPU backend is not installed, run <strong>Repair film engine</strong>.</p>
+<p>GPU rendering uses float32: grain and glare draw a different random pattern, and very
+bright highlights can differ slightly from the float64 CPU reference. The CUDA/CuPy path
+is experimental in the fork and less validated than MLX. Switch the
+checkbox off for exact CPU renders. To force only one render to the CPU, put
+<code>settings.compute_backend = cpu</code> in its Advanced field. Changing the checkbox applies
+to the next bridge call and needs no reinstall.</p>
 <hr />
 <h2 id="4-advanced-configuration-and-plugin-information">4. Advanced Configuration and Plugin Information</h2>
 <p>These fields are advanced overrides. Leave them empty for the normal managed
@@ -297,7 +315,7 @@ If you replace or move <code>uv</code>, update this path or clear it and run Set
 <tbody>
 <tr>
 <td>empty</td>
-<td>pinned GitHub archive; the stable default</td>
+<td>bundled engine wheel; the stable default</td>
 </tr>
 <tr>
 <td><code>-e C:/git/spektrafilm</code></td>
@@ -312,6 +330,16 @@ If you replace or move <code>uv</code>, update this path or clear it and run Set
 <p>For a local checkout, <strong>Browse spektrafilm folder...</strong> is safer because it validates
 the folder and writes the required <code>-e </code> prefix. Editing this field directly does
 not automatically reinstall anything; close the manager and run Setup afterward.</p>
+<h3 id="offline-bundle-folder">Offline bundle folder</h3>
+<p>Path to a bundle built by <code>tools/build_offline_bundle.py</code> (or downloaded from the CI
+artifacts). A bundle contains <code>manifest.json</code>, <code>wheels/</code>, <code>python/</code> and <code>uv/</code>. When this
+field is set, Setup installs the engine, Python dependencies and the optional GPU extra
+without network access, using the bundled Python and uv. The bundle for the loaded engine
+must match its commit; an outdated bundle is rejected with a message.</p>
+<p>Leave the field empty to auto-detect <code>&lt;plugin&gt;/offline/&lt;platform&gt;/</code> (for example
+<code>spektrafilm.lrplugin/offline/macos-arm64/</code> or <code>.../offline/windows-x64/</code>). The copy of
+Python is placed in the plugin's runtime folder, so removing the bundle later does not
+break the managed environment.</p>
 <h3 id="plugin-information">Plugin Information</h3>
 <p>This section collects the secondary details and utility actions. The attribution line
 names the upstream project, its author, and its licence; the version below it is the

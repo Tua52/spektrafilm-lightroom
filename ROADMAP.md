@@ -5,13 +5,8 @@ csak priorizált lista; a sorrend indikatív.
 
 ## Jövőbeli terv (magas prioritású, elhalasztva)
 
-- **Reprodukálható, offline telepítés (a korábbi 6. magas prioritású pont).** A core
-  függőségek hashelt lockba kerültek, az ACR3 tábla commitra pinelve a pluginba van
-  építve, a pinelt engine wheelje build-stampet kap. Hátravan: pinelt uv verzió +
-  ellenőrzött letöltés, platformonkénti offline wheelhouse (a lockból) és a Setup
-  offline ága, amely a CI-ben előállított engine wheelt használja. A jelenlegi hálózati
-  út továbbra is az uv telepítő scriptjét futtatja, ezért a teljes offline bundle a
-  következő mérföldkő.
+Jelenleg nincs nyitott magas prioritású elem. A korábbi „reprodukálható, offline
+telepítés” mérföldkő a 0.4.0-ban elkészült (lásd lent).
 
 ## Közepes prioritás
 
@@ -59,3 +54,26 @@ csak priorizált lista; a sorrend indikatív.
 - ACR3 tónusgörbe beépítve (DNG SDK commit `7039dd5`, licencértesítéssel).
 - Pinelt engine wheel build script + build-stamp és GitHub Actions workflow; a recipe
   és a support bundle helyi wheelből is felismeri az engine commitot.
+
+## Már elkészült (0.4.0)
+
+- Apple Silicon GPU-gyorsítás: a GPU-képes fork motor előre buildelt wheelként a
+  pluginba van csomagolva (`vendor/`), így a Setup nem tölti le a GitHubról. A Setup
+  külön, hashelt lockból telepíti az MLX-et, a bridge `settings.compute_backend = mlx` +
+  `gpu_precision = float32` beállítással renderel, CPU-fallbackkel és egy renderre
+  szóló `settings.compute_backend = cpu` felülírással.
+- Windows NVIDIA CUDA 12 (kísérleti): NVIDIA GPU/driver felismerése (`nvidia-smi` és a
+  CUDA driver API), a `cupy-cuda12x==13.6.0` + `fastrlock` telepítése külön, hashelt
+  lockból, a fork CuPy backendjének kiválasztása és CPU-fallback.
+- Reprodukálható, offline telepítés: a pinelt uv 0.14.0 archívum letöltése SHA256
+  ellenőrzéssel; platformonkénti offline bundle (`tools/build_offline_bundle.py`,
+  `offline-bundle.yml` CI workflow) a teljes core + GPU wheelhouse-szal, standalone
+  Python 3.13.18-cal, uv binárissal és manifesttel (macOS arm64 + MLX; Windows x64 +
+  CUDA). A Setup felismeri a bundle-t (`offline/<platform>` vagy **Offline bundle
+  mappa**), és `--offline --no-index --find-links` módban telepít hálózat nélkül.
+  A generált bundle-ök `dist/offline/` alatt vannak (git-ignored) vagy CI artifactként.
+
+Hátra van: a CUDA-út validálása valódi NVIDIA hardveren és Windowson, a Linux automatikus
+telepítése (kézzel telepített CuPy már most felismerhető), az offline bundle automatikus
+csatolása a GitHub release-hez (a CI artifact már készül), valamint az, hogy a GPU-s fork
+változásai fokozatosan visszakerüljenek az upstream repóba.

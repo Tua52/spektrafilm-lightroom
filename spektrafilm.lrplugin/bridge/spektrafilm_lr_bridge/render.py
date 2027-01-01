@@ -39,7 +39,7 @@ from typing import Any, Callable
 
 import numpy as np
 
-from . import __version__, color, memory, params_map, threadsafe, tiled
+from . import __version__, color, compute, memory, params_map, threadsafe, tiled
 from .engine import engine_info
 from .protocol import Progress, read_json, write_json_atomic
 
@@ -160,7 +160,8 @@ _PIPELINE_CACHE_MAX = 2
 
 
 def _pipeline_key(job: dict[str, Any], color_space: str) -> str:
-    return json.dumps({"params": job.get("params") or {}, "output_color_space": color_space},
+    return json.dumps({"params": job.get("params") or {}, "output_color_space": color_space,
+                       "compute": os.environ.get(compute.GPU_ENV, "")},
                       sort_keys=True, ensure_ascii=False, default=str)
 
 
@@ -251,6 +252,10 @@ def render_job(job: dict[str, Any], curve_source: str | None = None,
     t0 = time.time()
     color_space = job.get("output_color_space", "ProPhoto RGB")
     params, pipeline = _get_pipeline(job, color_space)
+    # GPU renders keep the whole image on the device and use the engine's own row
+    # tiling for large frames. The bridge's CPU tile path (float64, numba threads)
+    # must stay out of the way: MLX serialises around its device anyway.
+    gpu = compute.active(params)
     render_profile = _job_render_profile(job)
 
     img = load_input(job, curve_source)
@@ -260,14 +265,14 @@ def render_job(job: dict[str, Any], curve_source: str | None = None,
     factor = requested
     tiles_info = None
     fits = budget is not None and memory.estimate_gb(width, height, requested) <= budget
-    use_tiles = budget is not None and not fits
+    use_tiles = budget is not None and not fits and not gpu
     out_w, out_h = int(width * requested), int(height * requested)
     margins = None
-    if budget is not None and not os.environ.get(BATCH_SHARE_ENV):
+    if not gpu and budget is not None and not os.environ.get(BATCH_SHARE_ENV):
         pixel_size = float(params.camera.film_format_mm) * 1000.0 / (max(height, width) * requested)
         margins = tiled.node_margins(params, pixel_size, max(out_h, out_w))
     tile_friendly = margins is None or tiled.tile_margins_ok(margins)
-    if fits and margins is not None and tile_friendly:
+    if not gpu and fits and margins is not None and tile_friendly:
         if out_w * out_h >= TILE_PREFERENCE_PIXELS and tiled.thread_limit() > 1:
             if tiled.plan(out_w, out_h, budget)["workers"] > 1:
                 try:
@@ -281,7 +286,7 @@ def render_job(job: dict[str, Any], curve_source: str | None = None,
     # tiles can take tens of minutes, so when the whole image does not fit, prefer the
     # whole-image path at the largest size that does. The result reports the downscale.
     auto_downscaled = False
-    if (budget is not None and not fits and margins is not None and not tile_friendly
+    if (not gpu and budget is not None and not fits and margins is not None and not tile_friendly
             and render_profile != "quality"):
         try:
             fitted = memory.fit_factor(width, height, requested, budget)
@@ -326,7 +331,8 @@ def render_job(job: dict[str, Any], curve_source: str | None = None,
     out = np.clip(out, 0.0, 1.0, out=out)
     save_output(out, job, color_space)
     result = {"output": str(job["output"]), "seconds": round(time.time() - t0, 2),
-              "width": int(out.shape[1]), "height": int(out.shape[0])}
+              "width": int(out.shape[1]), "height": int(out.shape[0]),
+              "compute": compute.backend_name(params)}
     if factor < requested:
         result["downscaled"] = {"percent": int(round(factor * 100)),
                                 "requested_percent": int(round(requested * 100)),
@@ -411,9 +417,30 @@ def _job_estimate_gb(job: dict[str, Any], size: tuple[int, int] | None) -> float
     return memory.estimate_gb(size[0], size[1], _job_upscale_factor(job))
 
 
+def _job_uses_gpu(job: dict[str, Any]) -> bool:
+    """Would this job render on a GPU backend (preference or Advanced override)?"""
+    params = job.get("params") or {}
+    overrides = dict(params.get("overrides") or {})
+    try:
+        overrides.update(params_map.parse_override_text(params.get("advanced", "")))
+    except Exception:  # noqa: BLE001 - let render_job report invalid Advanced text
+        pass
+    explicit = overrides.get("settings.compute_backend")
+    if explicit is not None:
+        name = str(explicit).strip().lower()
+        if name in ("", "cpu", "numpy", "none", "off"):
+            return False
+        if name == "auto":
+            return compute.detected_backend() is not None
+        return True
+    return compute.available_backend() is not None
+
+
 def _job_uses_tile_threads(job: dict[str, Any], budget: float | None,
                            size: tuple[int, int] | None = None) -> bool:
     """Would this job be rendered through the threaded tiled path in a single process?"""
+    if _job_uses_gpu(job):
+        return False
     if budget is None or tiled.thread_limit() <= 1:
         return False
     if size is None:
@@ -447,6 +474,11 @@ def _batch_worker_count(jobs: list[dict[str, Any]], budget: float | None) -> int
         if requested > 0:
             # Explicit override: trust the caller even if a job has to tile in its share.
             return max(1, min(requested, cpu, len(jobs), max(1, int(budget / MIN_WORKER_GB))))
+    # A GPU render already uses the device and keeps its model/LUT caches there;
+    # several worker processes would only duplicate them. One process handles the
+    # whole batch and reuses its SimulationPipeline between photos.
+    if any(_job_uses_gpu(job) for job in jobs):
+        return 1
 
     sizes = [_probe_input_size(job) for job in jobs]
     estimates = [_job_estimate_gb(job, size) for job, size in zip(jobs, sizes)]

@@ -7,8 +7,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMIT = "3bb2c2d2801ff68b92019cf1dbcbb133d60832bc"
-URL = f"https://github.com/andreavolpato/spektrafilm/archive/{COMMIT}.zip"
+COMMIT = "5d14af4e3b16b1fe282126943f03ac1d74d81c19"
+URL = f"https://github.com/21Z121Z1/spektrafilm/archive/{COMMIT}.zip"
 
 
 def _load_tool():
@@ -47,6 +47,26 @@ def test_engine_pin_matches_runtime_lua():
     commit, url = tool.read_runtime_pin()
     assert commit == COMMIT
     assert url == URL
+
+
+def test_vendored_engine_wheel_matches_pin_and_manifest():
+    vendor = ROOT / "spektrafilm.lrplugin" / "vendor"
+    manifest = json.loads((vendor / "engine-wheel.json").read_text(encoding="utf-8"))
+    wheel = vendor / manifest["wheel"]["filename"]
+    assert wheel.is_file()
+    data = wheel.read_bytes()
+    assert len(data) == manifest["wheel"]["size"]
+    assert hashlib.sha256(data).hexdigest() == manifest["wheel"]["sha256"]
+    assert manifest["engine"] == {"version": "0.3.4", "commit": COMMIT, "source": URL}
+    with zipfile.ZipFile(wheel) as zf:
+        stamp = json.loads(zf.read("spektrafilm/data/engine_build.json"))
+        names = set(zf.namelist())
+    assert stamp["commit"] == COMMIT
+    assert "spektrafilm/gpu/backend.py" in names
+    assert "spektrafilm/gpu/mlx_backend.py" in names
+    notice = (vendor / "NOTICE.md").read_text(encoding="utf-8")
+    assert COMMIT in notice
+    assert manifest["wheel"]["sha256"] in notice
 
 
 def test_engine_wheel_contains_build_stamp_and_manifest(tmp_path):

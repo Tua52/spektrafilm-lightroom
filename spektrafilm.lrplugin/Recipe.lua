@@ -46,6 +46,9 @@ function Recipe.build(settings, info)
             version = engineVersion,
             commit = engineCommit,
             source = engineSource,
+            -- Which compute path rendered the photo (cpu / mlx / cupy), so a
+            -- recipe records when the GPU float32 path was used.
+            compute = type(engineDetails.compute) == 'table' and engineDetails.compute or nil,
         }),
         bridge = info.bridge or Version.number(),
         source = {

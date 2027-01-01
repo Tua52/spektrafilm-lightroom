@@ -17,7 +17,7 @@ local Welcome = require 'Welcome'
 local T = I18n.t
 local bind = LrView.bind
 
-local PREF_KEYS = { 'pythonPath', 'uvPath', 'spektrafilmSource' }
+local PREF_KEYS = { 'pythonPath', 'uvPath', 'spektrafilmSource', 'offlineBundle' }
 local ZERO_WIDTH_SPACE = '\226\128\139'
 local PROGRESS_BAR_WIDTH = 24
 local setupInProgress = false
@@ -80,6 +80,24 @@ local function refreshInstalled(props)
             props.spektrafilmInstalledText = T('src.unknown')
             props.spektrafilmLoadedPath = ''
         end
+        local gpu = nil
+        if type(data) == 'table' then
+            gpu = type(data.compute) == 'table' and data.compute
+                or (type(data.gpu) == 'table' and data.gpu or nil)
+        end
+        if not gpu then
+            props.gpuStatusText = ''
+        elseif gpu.available and gpu.backend then
+            local backend = tostring(gpu.backend):lower()
+            local label = backend == 'cupy' and 'CUDA' or backend:upper()
+            props.gpuStatusText = T('pm.gpu.ready', label)
+        elseif not data.gpu_supported then
+            props.gpuStatusText = T('pm.gpu.unsupported')
+        elseif gpu.requested then
+            props.gpuStatusText = T('pm.gpu.missing')
+        else
+            props.gpuStatusText = T('pm.gpu.off')
+        end
     end)
 end
 
@@ -88,6 +106,8 @@ local function startDialog(props)
     for _, k in ipairs(PREF_KEYS) do props[k] = prefs[k] or '' end
     -- The black & white profile pack is on by default; only a stored false turns it off.
     props.bwProfilePack = prefs.bwProfilePack ~= false
+    props.gpuAcceleration = prefs.gpuAcceleration ~= false
+    props.gpuStatusText = ''
     props.welcomeMode = Welcome.mode()
     -- Default to English and normalize a missing/invalid stored language.
     prefs.uiLanguage = I18n.lang()
@@ -107,6 +127,7 @@ local function endDialog(props)
         Runtime.clearProfileCache()
     end
     prefs.bwProfilePack = bwProfilePack
+    prefs.gpuAcceleration = props.gpuAcceleration ~= false
     Welcome.setMode(props.welcomeMode)
     for _, k in ipairs(PREF_KEYS) do
         local v = props[k]
@@ -425,6 +446,34 @@ local function sectionsForTopOfDialog(f, props)
             },
         },
         {
+            title = T('pm.section.gpu'),
+            synopsis = T('pm.gpu.synopsis'),
+            f:column {
+                bind_to_object = props,
+                fill_horizontal = 1,
+                spacing = f:control_spacing() + 2,
+                f:checkbox {
+                    title = T('pm.gpu.enable'),
+                    value = bind { key = 'gpuAcceleration', bind_to_object = props },
+                    tooltip = T('pm.gpu.enable.tip'),
+                },
+                f:static_text {
+                    title = bind { key = 'gpuStatusText', bind_to_object = props },
+                    font = '<system/small>',
+                    fill_horizontal = 1,
+                    width_in_chars = 44,
+                    height_in_lines = -1,
+                },
+                f:static_text {
+                    title = T('pm.gpu.detail'),
+                    font = '<system/small>',
+                    fill_horizontal = 1,
+                    width_in_chars = 44,
+                    height_in_lines = -1,
+                },
+            },
+        },
+        {
             title = T('pm.section.advanced'),
             synopsis = T('pm.advanced.synopsis'),
             f:column {
@@ -441,6 +490,7 @@ local function sectionsForTopOfDialog(f, props)
                 settingField(f, props, 'pm.python', 'pythonPath'),
                 settingField(f, props, 'pm.uv', 'uvPath'),
                 settingField(f, props, 'pm.source', 'spektrafilmSource'),
+                settingField(f, props, 'pm.offline', 'offlineBundle'),
             },
         },
         {

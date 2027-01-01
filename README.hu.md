@@ -7,7 +7,7 @@ Adobe Lightroom Classic plugin, amely Andrea Volpato
 Lightroomba. A spektrafilm az analóg film és a fotónagyítás spektrális, fizikai alapú
 szimulációja.
 
-> Státusz: **0.3.0, kísérleti.** A Python oldal, a Lua kód és a csomagolt dokumentáció
+> Státusz: **0.4.0, kísérleti.** A Python oldal, a Lua kód és a csomagolt dokumentáció
 > automatikusan tesztelt, a Lightroom Classic-on belüli működést viszont még kézzel kell
 > kipróbálni (lásd [Kézi teszt-ellenőrzőlista](#kézi-teszt-ellenőrzőlista-lrc-ben)).
 
@@ -154,7 +154,8 @@ kikapcsolható – további 18 film- és 3 nyomóanyag-profillal bővíti a list
 - **Megszakítás:** a progress bar „X” gombja leállítja a Python oldalt is.
 - **Automatikus telepítés:** első használatkor a plugin letölti az
   [uv](https://github.com/astral-sh/uv)-t, létrehoz egy Python 3.13-as virtuális
-  környezetet, és telepíti bele a spektrafilmet egy rögzített, tesztelt commitból.
+  környezetet, és telepíti bele a pluginba csomagolt, tesztelt spektrafilm-motort
+  (az engine nem töltődik le a GitHubról).
 - **Saját spektrafilm verzió:** a Plug-in Managerben betallózhatsz egy helyi
   spektrafilm mappát (pl. egy frissebb klónt). Lásd:
   [spektrafilm frissítése](#spektrafilm-frissítése-és-verziók).
@@ -358,7 +359,7 @@ elválasztva). Az érték JSON (`true`, szám, `[a, b, c]`, `"szöveg"`) vagy si
 
 ```ini
 # durvább szemcse, lágyabb csomók
-film_render.grain.particle_area_um2 = 0.5
+film_render.grain.agx_particle_area_um2 = 0.5
 film_render.grain.blur = 1.0
 
 # saját halation erősség csatornánként (R, G, B)
@@ -405,7 +406,7 @@ from spektrafilm.utils.io import load_image_oiio, save_image_oiio
 image = load_image_oiio("photo_linear_prophoto.tif")       # jelenet-lineáris ProPhoto RGB
 params = init_params(film_profile="kodak_portra_400", print_profile="kodak_portra_endura")
 params.camera.film_format_mm = 35
-params.film_render.grain.particle_area_um2 = 0.2
+params.film_render.grain.agx_particle_area_um2 = 0.2
 params.enlarger.y_filter_shift = -5
 result = simulate(image, params)                            # sRGB, megjelenítésre kész
 save_image_oiio("photo_portra400.jpg", result)
@@ -445,7 +446,7 @@ Lightroom Classic (Lua SDK)
   │                          └─ cli.py, protocol.py
   ▼                              │
   catalog:addPhoto + stack       ▼
-                           spektrafilm (upstream, változatlan)
+                           spektrafilm (pinelt, GPU-képes fork)
 ```
 
 **Miért külső folyamat?** A Lightroom Lua SDK nem tud natív kódot betölteni, és
@@ -506,8 +507,9 @@ A spektrafilmen belül a LUT-hoz kikapcsoljuk a térbeli és sztochasztikus lép
 Követelmények:
 
 - Lightroom Classic (SDK 6+; fejlesztve SDK 10-hez). Windows 10/11 vagy macOS.
-- Internet az első setuphoz (~200 MB letöltés: core Python-függőségek, a rögzített
-  spektrafilm engine, Python és uv).
+- Internet az első setuphoz, kivéve ha offline bundle-t használsz (~200–300 MB letöltés:
+  core Python-függőségek, Python, uv és az opcionális GPU kiegészítés; az engine wheel
+  a pluginba van csomagolva).
 - ~700 MB szabad hely.
 
 Lépések:
@@ -517,8 +519,9 @@ Lépések:
 2. LrC: **File › Plug-in Manager… › Add**, majd válaszd ki a `spektrafilm.lrplugin`
    mappát.
 3. **Library › Plug-in Extras › spektrafilm: Set up / repair film engine…** (az
-   üdvözlőablak is felajánlja). Ez letölti az uv-t, létrehozza a venvet, telepíti a
-   spektrafilmet, és lefuttat egy próba-szimulációt. Ez több percig tart.
+   üdvözlőablak is felajánlja). Ez letölti a pinelt, SHA256-tal ellenőrzött uv-t,
+   létrehozza a venvet, telepíti a beépített spektrafilm engine-t és a lockolt
+   függőségeket, majd lefuttat egy próba-szimulációt. Ez több percig tart.
 4. Az első valódi rendernél a numba lefordítja a kerneleket (~1 perc, egyszeri).
 
 A futtatókörnyezet helye:
@@ -528,10 +531,38 @@ A futtatókörnyezet helye:
 | venv, uv, logok | `%APPDATA%\spektrafilm-lr\` | `~/Library/Application Support/spektrafilm-lr/` |
 | Ideiglenes munkamappák | `%TEMP%\spektrafilm-lr\` | `$TMPDIR/spektrafilm-lr/` |
 
-A Setup csak a híd core függőségeit telepíti a `requirements-core.lock` alapján. Az
+A Setup csak a híd core függőségeit telepíti a `requirements-core.lock` alapján (plusz az
+opcionális MLX vagy CUDA kiegészítést, ha van ilyen). Az
 upstream GUI- és LUT-készítő stackje (PySide6, napari, Pillow stb.) nem kerül fel.
 Az ACR3 tónusgörbe-tábla a híddal együtt érkezik, így a rendernél a setup után nincs
 szükség hálózati kapcsolatra.
+
+### Offline telepítés
+
+Az engine wheel már a pluginba van csomagolva, és a Setup hálózat nélkül is lefuthat.
+Készítsd el (vagy töltsd le a CI artifactok közül) a platformodhoz tartozó bundle-t:
+
+```powershell
+python tools/build_offline_bundle.py --platform macos-arm64 --output-dir dist/offline --archive
+# vagy: --platform windows-x64
+```
+
+A bundle tartalmazza a teljes wheelhouse-t a core lockhoz és a platform GPU
+kiegészítéséhez (`wheels/`), egy önálló Python 3.13-at (`python/`), a pinelt uv
+binárist (`uv/`) és a `manifest.json` fájlt. Támogatott platformok: **macOS arm64**
+(core + MLX) és **Windows x64** (core + CUDA/CuPy). Csomagold ki úgy, hogy a mappája
+`spektrafilm.lrplugin/offline/<platform>/` legyen (például
+`spektrafilm.lrplugin/offline/macos-arm64/`), vagy add meg azt a mappát a
+Plug-in Manager **Speciális beállítások › Offline bundle mappája** mezőjében. Utána
+futtasd a szokásos **Film-motor beállítása / javítása** műveletet. A Setup ellenőrzi a
+manifestet és az engine commitot, átmásolja a bundle Pythonját a futtatókörnyezet
+mappájába, `uv --offline` paranccsal létrehozza a venvet, és `--offline --no-index
+--find-links` módban telepíti az engine-t, a core és a GPU kerekeket. A bundle mappa
+későbbi megváltoztatása nem töri el a környezetet.
+
+A generált bundle-ök nagyok (~200–300 MB platformonként), ezért a `dist/` alatt
+(git-ignored) vagy CI artifactként élnek, nem a repóban. Az NVIDIA GPU opcionális; nélküle
+a Windows bundle csak a core kerekeket telepíti, és a CPU-út marad aktív.
 
 **Eltávolítás:** Plug-in Manager › Remove, majd töröld a fenti `spektrafilm-lr`
 mappát és a CameraRaw Settings alatti profilcsoportot.
@@ -540,9 +571,11 @@ mappát és a CameraRaw Settings alatti profilcsoportot.
 
 ## spektrafilm frissítése és verziók
 
-A plugin alapból egy **rögzített, tesztelt** spektrafilm commitot telepít
-(`3bb2c2d`, 0.3.4-es verzió). Ha a spektrafilm frissül a GitHubon, az nem hat rá, így
-a plugin tovább működik.
+A plugin alapból a **beépített, tesztelt** spektrafilm engine wheelt telepíti
+(0.3.4-es verzió, a GPU-képes fork `5d14af4` commitjából; lásd Köszönet és
+`spektrafilm.lrplugin/vendor/NOTICE.md`). A Setup ezt a helyi wheelt telepíti, a motort
+nem tölti le a GitHubról. Ha a spektrafilm frissül a GitHubon, az nem hat rá, így a plugin
+tovább működik.
 
 Másik verzió (pl. frissebb klón) használata:
 
@@ -585,12 +618,33 @@ jelölt teljes képes értékek a korábbi Windows CPU-s mérésből származnak
 | Render, 12 MP | ~60 s, csúcs ~8,2 GB (korábbi teljes képes mérés) |
 | Render, 24 MP | ~2 perc, csúcs ~16 GB (korábbi teljes képes mérés) |
 | Profil sütése (32³) | ~14 s / film; mind a 20 beépített film ~5 perc |
+| Render, 3,8 MP, teljes bridge CLI (szemcse + haláció + glare, LUT-ok) | ~8,7 s CPU → ~3,3 s GPU (M4, 16 GB); a render lépés ~7,6 → ~2,2 s |
 
 A renderelés kötegelt: egy Python-folyamat dolgozza fel az összes kijelölt képet, így
 az indulási költség csak egyszer jelentkezik. Az azonos beállítású feladatok újrahasználják
 az előfeldolgozott paramétereket és a SimulationPipeline-t, így a film/nagyító/szkenner
 LUT-cache-ek képek között is melegen maradnak. Gyors próbához használd az 50% vagy 25%
 méretet.
+
+**GPU-gyorsítás.** macOS 15 vagy újabb, Apple Silicon gépen a Setup a saját, hashelt
+lockjából telepíti az opcionális MLX csomagot. Windows x86_64 alatt NVIDIA GPU-val és
+CUDA 12-t támogató driverrel a Setup külön, hashelt lockból `cupy-cuda12x`-et telepít, és
+a bridge a fork CuPy/CUDA backendjét használja; NVIDIA eszköz nélkül a Windows is a CPU-n
+marad. A CUDA-út a forkban kísérleti, és ezen a gépen nem mértük. A Plug-in Manager **GPU-gyorsítás** szakaszában
+található kapcsoló (alapértelmezésben be) hatására a bridge az előnézeteket, fotókat,
+mintalapokat és profilokat `settings.compute_backend = mlx` és
+`settings.gpu_precision = float32` beállítással rendereli, a köztes adatokat Metalon, a
+GPU-n tartva. A pinelt motor a spektrafilm GPU-képes forkja; a CPU-út továbbra is a
+referencia. GPU-rendernél a bridge kikapcsolja a saját CPU-s csempeszálait, és a motor
+soros csempézésére bízza a nagy képek memóriában tartását; a köteg egy folyamatban marad,
+hogy a GPU-s LUT-cache-ek újrahasznosuljanak. Ha a motornak nincs compute backendje, vagy
+a kiválasztott GPU-backend (MLX/Metal vagy CuPy/CUDA) hiányzik vagy nem használható, a
+bridge csendben a CPU-t használja. Egyetlen
+renderelés CPU-ra kényszerítéséhez írd az Advanced mezőbe: `settings.compute_backend = cpu`.
+A GPU-renderelés float32-et használ (a Metalon nincs float64; a CUDA-út is float32-re van állítva): a szemcse/glare véletlen
+mintázata eltér, a float64-es CPU-referenciától való átlagos eltérés jellemzően néhány
+1e-4 a 0..1 skálán, nagyon erős fényeknél és a haláció szórásánál helyi eltérésekkel.
+Kapcsold ki a beállítást, ha pontos, float64-es CPU-renderre van szükség.
 
 **Memória.** A spektrafilm float64-ben, a teljes képen dolgozik. A plugin a spektrafilm
 nagyító/szkenner LUT-jaival renderel (`settings.use_enlarger_lut`,
@@ -652,8 +706,10 @@ worker a memóriakeret egy részét kapja, az eredmények pedig a bemeneti sorre
 A `SPEKTRAFILM_LR_MAX_MEMORY_GB` a memóriakeretet írja felül. E védelem nélkül a macOS
 kilövi a folyamatot (exit code 137), Windowson pedig `MemoryError` jön.
 
-Az engine továbbra is float64-ben számol. A float32-es változat mérve és elvetve: a
-kernerek többsége úgyis float64-re konvertál, és az eredmény (főleg a grain) megváltozott.
+A CPU-úton az engine továbbra is float64-ben számol. Az általános, CPU-s float32 változat
+mérve és elvetve: a kernerek többsége úgyis float64-re konvertál, és az eredmény (főleg a
+grain) megváltozott. A GPU-út szándékos kivétel: az MLX az Apple GPU-ján float32-ben
+számol, innen származik a nagy sebességnövekedés.
 
 ---
 
@@ -695,7 +751,10 @@ kernerek többsége úgyis float64-re konvertál, és az eredmény (főleg a gra
 
 - Python környezet: ~0,5 GB (csak core függőségek), az első futás lassú.
 - Python 3.13 kell (ezt az uv letölti magától).
-- Csak CPU: a spektrafilm GPU-gyorsítását nem használjuk.
+- A GPU-gyorsítás Apple Siliconon az opcionális MLX backendet, Windows x86_64 alatt NVIDIA
+  GPU-val a kísérleti CuPy/CUDA 12 backendet használja. float32-ben fut, ezért a
+  szemcse/glare mintázata és néhány nagyon erős, nagy kontrasztú él eltér a float64-es
+  CPU-referenciától. Más platformokon (vagy használható GPU nélkül) a renderelés a CPU-n fut.
 - Felületi nyelvek: csak angol és magyar.
 
 **Nem tesztelt / kockázatos részek** (kézi teszt kell)
@@ -706,6 +765,9 @@ kernerek többsége úgyis float64-re konvertál, és az eredmény (főleg a gra
 - Maga a Lightroom Classic UI és futásidő. Fejlesztés közben nem volt elérhető LrC, a
   Lua kód mock SDK-val, Lua 5.1 alatt van tesztelve.
 - macOS: shell wrapper, PATH, exit code kezelés.
+- Windows NVIDIA CUDA-gyorsítás: a GPU/driver felismerés, a hashelt CuPy lock és a
+  backend kiválasztása mockolt tesztekkel ellenőrzött, de a CuPy utat valódi NVIDIA
+  hardveren/Windowson a fejlesztés során nem futtattuk.
 - Nem ASCII karaktert tartalmazó felhasználói mappanév Lua `io.open`-nel (Windows).
 - Több soros `edit_field` viselkedése az Advanced fülön; tartalékként `;` elválasztó
   is működik.
@@ -754,7 +816,7 @@ kernerek többsége úgyis float64-re konvertál, és az eredmény (főleg a gra
    `<név>_samples.jpg` rács keletkezik a fotó mellé, felirattal a csempék alatt.
    Generálás közben megszakítás → nem íródik mintakép.
 10. Megszakítás render közben → leáll, és nem marad félkész import.
-11. Advanced mezőbe `film_render.grain.particle_area_um2 = 0.5` → láthatóan durvább
+11. Advanced mezőbe `film_render.grain.agx_particle_area_um2 = 0.5` → láthatóan durvább
     szemcse.
 12. *Browse spektrafilm folder…* egy helyi klónnal → újratelepítés → a doctor az új
     útvonalat mutatja; a *Use tested version* visszaállít.
@@ -776,12 +838,16 @@ spektrafilm-lrplugin/
 │  ├─ JSON.lua                    saját JSON kódoló/dekódoló
 │  ├─ MetadataProvider.lua, PluginInfoProvider.lua
 │  ├─ requirements-core.in/.lock  core Python-függőségek (hash-elt lock)
+│  ├─ requirements-gpu.in/.lock   opcionális Apple Silicon MLX kiegészítés (hash-elt lock)
+│  ├─ requirements-cuda12.in/.lock opcionális Windows NVIDIA CUDA kiegészítés (hash-elt lock)
+│  ├─ vendor/                    beépített spektrafilm engine wheel + manifest/notice
 │  ├─ help/                       generált HTML útmutatók, nyelvenként három
 │  └─ bridge/                     Python híd (sfbridge.py + spektrafilm_lr_bridge/)
 ├─ tests/                         pytest: bridge + Lua (lupa, mock LR SDK)
 ├─ tools/
 │  ├─ build_help.py               docs/*útmutató*.md → help/*.html
-│  ├─ build_engine_wheel.py       rögzített engine wheel built-info-val
+│  ├─ build_engine_wheel.py       a beépített engine wheel + manifest újraépítése
+│  ├─ build_offline_bundle.py     offline wheelhouse + Python + uv bundle platformonként
 │  └─ make_samples.py             README mintarenderek
 └─ docs/                          útmutatók, mintaképek
 ```
@@ -791,7 +857,8 @@ uv venv --python 3.13
 uv pip install -r requirements-dev.txt   # -e ../spektrafilm a helyi klónhoz
 .venv\Scripts\python.exe -m pytest tests -q
 .venv\Scripts\python.exe tools\build_help.py   # bármelyik csomagolt útmutató szerkesztése után
-.venv\Scripts\python.exe tools\build_engine_wheel.py   # rögzített engine wheel + manifest
+.venv\Scripts\python.exe tools\build_engine_wheel.py   # a beépített engine wheel + manifest újraépítése
+.venv\Scripts\python.exe tools\build_offline_bundle.py --platform all --output-dir dist/offline --archive
 ```
 
 A dokumentációs tesztek mind a hat útmutatóoldalt egy ideiglenes mappában generálják, és
@@ -815,7 +882,11 @@ A Lua teszteket a [lupa](https://github.com/scoder/lupa) Lua 5.1 futtatja, az
 
 - **[spektrafilm](https://github.com/andreavolpato/spektrafilm)**: Andrea Volpato,
   GPLv3. A szimuláció teljes egészében ebből jön. A plugin alapból a
-  `3bb2c2d2801ff68b92019cf1dbcbb133d60832bc` commitot telepíti, változtatás nélkül.
+  `5d14af4e3b16b1fe282126943f03ac1d74d81c19` commitját telepíti
+  ([21Z121Z1/spektrafilm](https://github.com/21Z121Z1/spektrafilm) fork), amely megtartja
+  a referenciaként szolgáló CPU-utat, és hozzáadja az opcionális MLX/Metal compute
+  backendet (valamint kísérleti CuPy/Halide backendeket). Előre buildelt wheelként a
+  `spektrafilm.lrplugin/vendor` mappában van, és onnan települ.
   A film/papír adatok CC BY-SA 4.0 licencűek; a sütött profilokban szerepel a
   „film modeling powered by spektrafilm” hivatkozás. A mintákhoz használt tesztkép a
   spektrafilm repóból származik. Ha tetszik a spektrafilm, érdemes
@@ -834,6 +905,10 @@ A Lua teszteket a [lupa](https://github.com/scoder/lupa) Lua 5.1 futtatja, az
   csomagolva; a DNG SDK licencértesítése itt található:
   `spektrafilm.lrplugin/bridge/spektrafilm_lr_bridge/DNG_SDK_LICENSE.txt`.
 - **[uv](https://github.com/astral-sh/uv)** (Astral): Python és venv kezelés.
+- **[MLX](https://github.com/ml-explore/mlx)** (Apple, MIT): az opcionális Apple Silicon
+  GPU-backend, amelyet a GPU-gyorsítás bekapcsolásakor használ.
+- **[CuPy](https://cupy.dev/)** (MIT): az opcionális NVIDIA CUDA 12 array-backend, amelyet
+  Windowson, NVIDIA GPU-val, a GPU-gyorsítás bekapcsolásakor használ.
 
 A plugin licence **GPLv3** (lásd [LICENSE](LICENSE)), összhangban a spektrafilmmel.
 Az Adobe, a Lightroom, a Kodak és a Fujifilm a jogtulajdonosaik védjegyei. A plugin

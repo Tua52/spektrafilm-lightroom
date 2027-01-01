@@ -1222,7 +1222,7 @@ def test_runtime_stamp_tracks_engine_python_source_rev_and_legacy_rev(tmp_path):
             legacySame = legacySame, legacyAdopted = legacyAdopted, legacyOld = legacyOld })
     """)
     data = json.loads(out)
-    assert "3bb2c2d2801ff68b92019cf1dbcbb133d60832bc|3.13|3|" in data["stamp"]
+    assert "5d14af4e3b16b1fe282126943f03ac1d74d81c19|3.13|5|" in data["stamp"]
     assert data["same"] is False
     assert data["changedCommit"] is True
     assert data["changedPython"] is True
@@ -1277,6 +1277,159 @@ def test_profile_cache_is_cleared_after_setup(tmp_path):
             refreshed = refreshed.films[1].id })
     """))
     assert data == {"calls": 2, "first": "film_1", "again": "film_1", "refreshed": "film_2"}
+
+
+def test_pinned_source_is_the_bundled_engine_wheel(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        local F = import 'LrFileUtils'
+        return J.encode({ source = R.spektrafilmSource(), wheel = R.bundledEngineWheel(),
+            commit = R.SPEKTRAFILM_COMMIT, exists = F.exists(R.bundledEngineWheel()) })
+    """))
+    assert data["source"] == data["wheel"]
+    wheel = Path(data["wheel"])
+    assert wheel.is_file() and wheel.suffix == ".whl"
+    assert wheel.parent.name == "vendor" and wheel.parent.parent.name == "spektrafilm.lrplugin"
+    assert data["exists"] == "file"
+    assert data["commit"] == "5d14af4e3b16b1fe282126943f03ac1d74d81c19"
+
+
+def test_setup_fails_cleanly_when_the_bundled_engine_wheel_is_missing(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        R.bundledEngineWheel = function() return '/definitely/not/spektrafilm.whl' end
+        local ok, err = R.setup(nil)
+        return J.encode({ ok = ok, err = err })
+    """))
+    assert data["ok"] is False
+    assert "bundled engine wheel" in data["err"]
+
+
+def test_setup_uses_the_offline_bundle_without_network(tmp_path):
+    bundle = tmp_path / "offline-bundle"
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        local P = import('LrPrefs').prefsForPlugin()
+        local FU = import 'LrFileUtils'
+        local PU = import 'LrPathUtils'
+        local bundle = __BUNDLE__
+        local function touch(path)
+            local f = io.open(path, 'wb'); if f then f:write('x'); f:close() end
+        end
+        for _, dir in ipairs({ 'uv', 'wheels', 'python/bin' }) do
+            FU.createAllDirectories(R.join(bundle, dir))
+        end
+        touch(R.join(R.join(bundle, 'uv'), 'uv'))
+        touch(R.join(R.join(R.join(bundle, 'python'), 'bin'), 'python3'))
+        local mf = io.open(R.join(bundle, 'manifest.json'), 'wb')
+        mf:write(J.encode({ format = 'spektrafilm-lr-offline-bundle', format_version = 1,
+            engine = { commit = R.SPEKTRAFILM_COMMIT }, platform = 'macos-arm64',
+            python = { version = '3.13.18', executable = 'python/bin/python3' } }))
+        mf:close()
+        P.offlineBundle = bundle
+        local python = R.join(R.join(R.join(bundle, 'python'), 'bin'), 'python3')
+        R.installOfflinePython = function() return python end
+        local networkUv = false
+        R.findUv = function() networkUv = true; return nil end
+        R.installUv = function() networkUv = true; return nil, 'network uv used' end
+        R.callBridge = function()
+            return { spektrafilm = '0.3.4', python = '3.13.18',
+                gpu_supported = true, gpu_extra = 'mlx' }
+        end
+        local cmds = {}
+        R.runArgv = function(argv)
+            local copy = {}
+            for i, a in ipairs(argv) do copy[i] = a end
+            cmds[#cmds + 1] = copy
+            local isVenv = false
+            for _, a in ipairs(argv) do if a == 'venv' then isVenv = true end end
+            if isVenv then
+                local stage = argv[#argv]
+                local py = R.venvPython(stage)
+                FU.createAllDirectories(PU.parent(py))
+                local nf = io.open(py, 'wb'); nf:write('new'); nf:close()
+            end
+            return 0
+        end
+        local ok = R.setup(nil)
+        return J.encode({ ok = ok, cmds = cmds, networkUv = networkUv,
+            wheels = R.join(bundle, 'wheels'), lock = R.coreLockPath(),
+            gpuLock = R.gpuLockPath() })
+    """.replace("__BUNDLE__", json.dumps(str(bundle)))))
+    assert data["ok"] is True
+    assert data["networkUv"] is False
+    cmds = data["cmds"]
+    venv = next(cmd for cmd in cmds if "venv" in cmd[1:4])
+    assert "--offline" in venv and "--managed-python" not in venv
+    assert venv[venv.index("--python") + 1].endswith("python3")
+    pip_cmds = [cmd for cmd in cmds if "pip" in cmd and "install" in cmd]
+    assert len(pip_cmds) == 3
+    engine_cmd = pip_cmds[0]
+    assert "--offline" in engine_cmd and "--no-deps" in engine_cmd
+    assert "--find-links" not in engine_cmd
+    for cmd, lock in ((pip_cmds[1], data["lock"]), (pip_cmds[2], data["gpuLock"])):
+        assert "--offline" in cmd and "--no-index" in cmd
+        assert cmd[cmd.index("--find-links") + 1] == data["wheels"]
+        assert cmd[cmd.index("-r") + 1] == lock
+    assert not any(len(cmd) > 2 and cmd[1] == "python" and cmd[2] == "install" for cmd in cmds)
+
+
+def test_setup_rejects_an_outdated_offline_bundle(tmp_path):
+    bundle = tmp_path / "offline-bundle"
+    bundle.mkdir()
+    (bundle / "manifest.json").write_text(json.dumps({
+        "format": "spektrafilm-lr-offline-bundle", "format_version": 1,
+        "engine": {"commit": "0000000000000000000000000000000000000000"},
+    }), encoding="utf-8")
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        local P = import('LrPrefs').prefsForPlugin()
+        P.offlineBundle = __BUNDLE__
+        local ok, err = R.setup(nil)
+        return J.encode({ ok = ok, err = err })
+    """.replace("__BUNDLE__", json.dumps(str(bundle)))))
+    assert data["ok"] is False
+    assert "engine commit" in data["err"]
+
+
+def test_install_uv_downloads_the_pinned_verifiable_release(tmp_path):
+    if os.name == "nt":
+        pytest.skip("the generated shell script is inspected directly")
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        R.arch = function() return 'arm64' end
+        local script
+        R.runArgv = function(argv)
+            if argv[1] == '/bin/sh' then
+                script = R.readFile(argv[2])
+                local rel = R.uvRelease()
+                local f = io.open(rel.exe, 'wb'); f:write('uv'); f:close()
+            end
+            return 0
+        end
+        local uv = R.installUv(R.join(R.dataDir(), 'uv.log'))
+        return J.encode({ uv = uv or J.null, script = script or J.null,
+            version = R.UV_VERSION, sha = R.UV_SHA256['aarch64-apple-darwin'],
+            expected = R.uvRelease().exe })
+    """))
+    assert data["uv"] == data["expected"]
+    assert data["version"] == "0.14.0"
+    assert data["sha"] == "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1"
+    script = data["script"]
+    assert f"/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz" in script
+    assert data["sha"] in script
+    assert "shasum -a 256 -c" in script
+    assert "tar -xzf" in script
 
 
 def test_setup_installs_engine_without_deps_then_the_locked_core(tmp_path):
@@ -1383,6 +1536,159 @@ def test_setup_keeps_upstream_dependencies_for_a_custom_source(tmp_path):
     install = pip_cmds[0]
     assert "--no-deps" not in install and "--require-hashes" not in install
     assert "-e" in install and str(source) in install
+
+
+def test_runtime_passes_gpu_preference_to_bridge_scripts(tmp_path):
+    if os.name == "nt":
+        pytest.skip("the generated shell script is inspected directly")
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        local LrTasks = import 'LrTasks'
+        local P = import('LrPrefs').prefsForPlugin()
+        local seen = {}
+        local original = LrTasks.execute
+        LrTasks.execute = function(cmd)
+            local path = cmd:match("/bin/sh '(.*)'")
+            if path then seen[#seen + 1] = R.readFile(path) end
+            return 0
+        end
+        local defaultOn = R.gpuAccelerationEnabled()
+        P.gpuAcceleration = true
+        R.runArgv({ R.pythonPath(), R.bridgeScript(), 'doctor' }, R.join(R.dataDir(), 'on.log'))
+        P.gpuAcceleration = false
+        R.runArgv({ R.pythonPath(), R.bridgeScript(), 'doctor' }, R.join(R.dataDir(), 'off.log'))
+        LrTasks.execute = original
+        return J.encode({ defaultOn = defaultOn, seen = seen })
+    """))
+    assert data["defaultOn"] is True
+    assert len(data["seen"]) == 2
+    assert "export SPEKTRAFILM_LR_GPU=1" in data["seen"][0]
+    assert "export SPEKTRAFILM_LR_GPU=0" in data["seen"][1]
+
+
+def test_setup_installs_the_locked_gpu_extra_when_supported(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        local FU = import 'LrFileUtils'
+        local PU = import 'LrPathUtils'
+        local target = R.venvDir()
+        FU.createAllDirectories(PU.parent(R.venvPython()))
+        local f = io.open(R.venvPython(), 'wb'); f:write('old'); f:close()
+        R.findUv = function() return 'uv' end
+        local probes = 0
+        R.callBridge = function(args)
+            if args[1] == 'doctor' and args[2] ~= '--full' then probes = probes + 1 end
+            return { spektrafilm = '0.3.4', python = '3.13.18', gpu_supported = true }
+        end
+        local cmds = {}
+        R.runArgv = function(argv)
+            local isVenv = false
+            for _, a in ipairs(argv) do if a == 'venv' then isVenv = true end end
+            if isVenv then
+                local stage = argv[#argv]
+                local py = R.venvPython(stage)
+                FU.createAllDirectories(PU.parent(py))
+                local nf = io.open(py, 'wb'); nf:write('new'); nf:close()
+                return 0
+            end
+            local copy = {}
+            for i, a in ipairs(argv) do copy[i] = a end
+            cmds[#cmds + 1] = copy
+            return 0
+        end
+        local ok = R.setup(nil)
+        return J.encode({ ok = ok, cmds = cmds, gpuLock = R.gpuLockPath(), probes = probes })
+    """))
+    assert data["ok"] is True
+    pip_cmds = [cmd for cmd in data["cmds"] if "pip" in cmd and "install" in cmd]
+    assert len(pip_cmds) == 3
+    gpu = pip_cmds[2]
+    assert data["gpuLock"] in gpu
+    assert "--require-hashes" in gpu and "--no-deps" in gpu
+    assert data["probes"] == 1
+
+
+def test_setup_installs_the_locked_cuda_extra_for_nvidia_windows(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        local FU = import 'LrFileUtils'
+        local PU = import 'LrPathUtils'
+        local target = R.venvDir()
+        FU.createAllDirectories(PU.parent(R.venvPython()))
+        local f = io.open(R.venvPython(), 'wb'); f:write('old'); f:close()
+        R.findUv = function() return 'uv' end
+        R.callBridge = function()
+            return { spektrafilm = '0.3.4', python = '3.13.18',
+                gpu_supported = true, gpu_extra = 'cuda12' }
+        end
+        local cmds = {}
+        R.runArgv = function(argv)
+            local isVenv = false
+            for _, a in ipairs(argv) do if a == 'venv' then isVenv = true end end
+            if isVenv then
+                local stage = argv[#argv]
+                local py = R.venvPython(stage)
+                FU.createAllDirectories(PU.parent(py))
+                local nf = io.open(py, 'wb'); nf:write('new'); nf:close()
+                return 0
+            end
+            local copy = {}
+            for i, a in ipairs(argv) do copy[i] = a end
+            cmds[#cmds + 1] = copy
+            return 0
+        end
+        local ok = R.setup(nil)
+        return J.encode({ ok = ok, cmds = cmds, cudaLock = R.cudaLockPath(),
+            mlxLock = R.gpuLockPath() })
+    """))
+    assert data["ok"] is True
+    pip_cmds = [cmd for cmd in data["cmds"] if "pip" in cmd and "install" in cmd]
+    assert len(pip_cmds) == 3
+    gpu = pip_cmds[2]
+    assert data["cudaLock"] in gpu and data["mlxLock"] not in gpu
+    assert "--require-hashes" in gpu and "--no-deps" in gpu
+
+
+def test_setup_keeps_the_cpu_runtime_when_the_optional_gpu_extra_fails(tmp_path):
+    lua, _ = make_runtime(tmp_path)
+    data = json.loads(lua.execute("""
+        local J = require 'JSON'
+        local R = require 'Runtime'
+        local FU = import 'LrFileUtils'
+        local PU = import 'LrPathUtils'
+        local target = R.venvDir()
+        FU.createAllDirectories(PU.parent(R.venvPython()))
+        local f = io.open(R.venvPython(), 'wb'); f:write('old'); f:close()
+        R.findUv = function() return 'uv' end
+        R.callBridge = function()
+            return { spektrafilm = '0.3.4', python = '3.13.18', gpu_supported = true }
+        end
+        R.runArgv = function(argv)
+            local isVenv = false
+            for _, a in ipairs(argv) do if a == 'venv' then isVenv = true end end
+            if isVenv then
+                local stage = argv[#argv]
+                local py = R.venvPython(stage)
+                FU.createAllDirectories(PU.parent(py))
+                local nf = io.open(py, 'wb'); nf:write('new'); nf:close()
+                return 0
+            end
+            for _, a in ipairs(argv) do
+                if a == 'pip' and argv[#argv] == R.gpuLockPath() then return 1 end
+            end
+            return 0
+        end
+        local ok, msg = R.setup(nil)
+        return J.encode({ ok = ok, msg = msg })
+    """))
+    assert data["ok"] is True
+    assert "GPU acceleration could not be installed" in data["msg"]
 
 
 def test_setup_builds_in_staging_and_keeps_the_working_environment_on_failure(tmp_path):
@@ -1500,7 +1806,8 @@ def test_recipe_records_actual_engine_and_replaces_existing_sidecar(tmp_path):
         local read1 = Recipe.read(output)
         local second, err2 = Recipe.write(output, settings, {
             sourceUuid = 'u', sourcePath = '/p/IMG.CR3',
-            engine = { version = '0.4.0', commit = '9999999999999', source = 'file:///local' },
+            engine = { version = '0.4.0', commit = '9999999999999', source = 'file:///local',
+                       compute = { backend = 'mlx', requested = true, available = true } },
             bridge = '0.2.1',
         })
         local read2 = Recipe.read(output)
@@ -1521,13 +1828,16 @@ def test_recipe_records_actual_engine_and_replaces_existing_sidecar(tmp_path):
     assert data["s1"] == "https://example/archive/abcdef1234567.zip" and data["b1"] == "0.2.0"
     assert data["e2"] == "9999999999999" and data["v2"] == "0.4.0"
     assert data["s2"] == "file:///local" and data["b2"] == "0.2.1"
-    assert data["fallbackEngine"] == "3bb2c2d2801ff68b92019cf1dbcbb133d60832bc"
+    assert data["fallbackEngine"] == "5d14af4e3b16b1fe282126943f03ac1d74d81c19"
     assert data["fallbackInfo"] in ({}, [])
     raw = json.loads((tmp_path / "IMG_0001_sf_kodak_gold_200.sfrecipe.json").read_text(encoding="utf-8"))
     assert raw["engine"] == "9999999999999"
-    assert raw["engine_info"] == {"version": "0.4.0", "commit": "9999999999999", "source": "file:///local"}
+    assert raw["engine_info"] == {
+        "version": "0.4.0", "commit": "9999999999999", "source": "file:///local",
+        "compute": {"backend": "mlx", "requested": True, "available": True},
+    }
     assert raw["bridge"] == "0.2.1"
-    assert raw["plugin"] == "0.3.0"
+    assert raw["plugin"] == "0.4.0"
     assert sorted(p.name for p in tmp_path.glob("IMG_0001_sf_kodak_gold_200.sfrecipe.json*")) == [
         "IMG_0001_sf_kodak_gold_200.sfrecipe.json"]
 
@@ -1988,6 +2298,7 @@ def _plugin_info_ui(tmp_path, *, ready=True):
                     title = node.args.title,
                     bound = type(value) == 'table' and value.key == 'bwProfilePack' or false,
                     bindToProps = type(value) == 'table' and value.bind_to_object == props or false,
+                    boundKey = type(value) == 'table' and (value.key or J.null) or J.null,
                 }
             elseif kind == 'edit_field' then
                 out.fields[#out.fields + 1] = {
@@ -2052,11 +2363,12 @@ def _plugin_info_ui(tmp_path, *, ready=True):
 def test_plugin_info_uses_native_sections_with_a_compact_header(tmp_path):
     data = _plugin_info_ui(tmp_path)
     assert data["sections"] == [
-        {"title": "spektrafilm", "synopsis": "Version 0.3.0"},
+        {"title": "spektrafilm", "synopsis": "Version 0.4.0"},
         {"title": "Profile Packs", "synopsis": "18 profiles"},
         {"title": "Spektrafilm Engine", "synopsis": "Ready"},
+        {"title": "GPU Acceleration", "synopsis": "Apple MLX · NVIDIA CUDA"},
         {"title": "Advanced Configuration", "synopsis": "Optional overrides"},
-        {"title": "Plugin Information", "synopsis": "Version 0.3.0"},
+        {"title": "Plugin Information", "synopsis": "Version 0.4.0"},
     ]
     assert data["groupBoxes"] == 0
     assert data["pictures"] == [{"width": 120, "height": 49}]
@@ -2065,19 +2377,22 @@ def test_plugin_info_uses_native_sections_with_a_compact_header(tmp_path):
         "Browse spektrafilm folder...", "Use tested version",
         "Show in Finder", "Show in Finder", "Show welcome window", "Open logs",
     ])
-    assert data["checkboxes"] == [{
-        "title": "Enable this profile pack", "bound": True, "bindToProps": True,
-    }]
+    assert data["checkboxes"] == [
+        {"title": "Enable this profile pack", "bound": True, "bindToProps": True,
+         "boundKey": "bwProfilePack"},
+        {"title": "Use the GPU when available (Apple MLX / NVIDIA CUDA)", "bound": False, "bindToProps": True,
+         "boundKey": "gpuAcceleration"},
+    ]
     welcome = next(p for p in data["popups"] if p["boundKey"] == "welcomeMode")
     assert welcome["bindToProps"]
     assert [item["value"] for item in welcome["items"]] == ["on", "always", "off"]
     assert [item["title"] for item in welcome["items"]] == [
         "On (first run and after updates)", "Always on", "Off",
     ]
-    assert len(data["fields"]) == 3
+    assert len(data["fields"]) == 4
 
     statics = data["statics"]
-    assert any(s["text"] == "spektrafilm for Lightroom v0.3.0"
+    assert any(s["text"] == "spektrafilm for Lightroom v0.4.0"
                and s["font"] == "<system/bold>" for s in statics)
     assert any(s["text"] == "Film simulation for Adobe Lightroom Classic" for s in statics)
     assert any(s["boundKey"] == "bwProfilePack" and s["boundTransform"] for s in statics)
@@ -2434,7 +2749,7 @@ def test_welcome_window_has_language_render_profile_and_setup_controls(tmp_path)
     data = _welcome_ui(tmp_path, ready=False, mode="on")
     ui = data["ui"]
     assert ui["result"] == "setup"
-    assert ui["title"] == "spektrafilm for Lightroom v0.3.0"
+    assert ui["title"] == "spektrafilm for Lightroom v0.4.0"
     assert ui["actionVerb"] == "Get started with setup"
     assert ui["cancelVerb"] == "Close"
     assert ui["checkboxes"] == 0

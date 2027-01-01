@@ -6,6 +6,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
+### Added
+
+- **Apple Silicon GPU acceleration (MLX/Metal):** the engine is now bundled as a
+  prebuilt wheel built from the GPU-capable fork of spektrafilm. Setup installs that
+  local wheel (no engine download from GitHub) and installs the optional `mlx` package from a
+  separate hashed lock on macOS 15+ Apple Silicon. A new **GPU Acceleration** section in the
+  Plug-in Manager (on by default) lets the bridge render previews, photos, sample sheets
+  and profiles with `settings.compute_backend = mlx` and `gpu_precision = float32`.
+  On a 3.8 MP real sample on the 10-core M4 / 16 GB test machine the full bridge CLI
+  render with grain, halation, glare and the enlarger/scanner LUTs took about 8.7 s on
+  the CPU (threaded tiles) and about 3.3 s on the MLX GPU; the render step itself was
+  7.6 s vs 2.2 s. GPU renders skip the bridge's CPU tile threads and rely on the
+  engine's row tiling; batches stay in one process so the GPU LUT caches are reused.
+  The bridge falls back to the CPU when MLX/Metal or the engine backend is unavailable;
+  `settings.compute_backend = cpu` in the Advanced field forces the CPU for one render.
+- **Windows NVIDIA CUDA acceleration (experimental):** on Windows x86_64, the bridge
+  probes `nvidia-smi` and the CUDA driver API; if an NVIDIA GPU/driver capable of
+  CUDA 12 is found, Setup installs `cupy-cuda12x==13.6.0` and `fastrlock==0.8.4` from
+  the separate hashed `requirements-cuda12.lock` (Windows cp313 wheel hashes). The
+  bridge then selects the fork's CuPy/CUDA backend (`settings.compute_backend = cupy`)
+  and falls back to the CPU when the driver/backend is unusable. Without an NVIDIA
+  device Windows stays on the CPU. The fork's own documentation calls the CuPy path
+  experimental/less validated than MLX, and it was not benchmarked on NVIDIA hardware
+  during this change.
+- The recipe now records which compute path was used (`engine_info.compute`).
+- **Full offline installation:** `tools/build_offline_bundle.py` builds a self-contained
+  bundle per platform (macOS arm64 with MLX, Windows x64 with CUDA) containing the
+  complete hashed wheelhouse for the core and GPU locks, a standalone CPython 3.13.18,
+  the pinned uv 0.14.0 binary and a manifest with SHA256 digests. Setup detects a bundle
+  in `spektrafilm.lrplugin/offline/<platform>/` or in the new **Offline bundle folder**
+  setting, copies the bundled Python into its runtime folder, creates the venv with
+  `uv --offline`, and installs the engine and all wheels with
+  `--offline --no-index --find-links` — no network access. The generated bundles are
+  large build artifacts under `dist/` or the new `Offline bundle` GitHub Actions workflow.
+- The normal network setup now downloads the pinned uv 0.14.0 release archive and verifies
+  its SHA256 before extracting it, instead of running the unpinned uv install script.
+  `Runtime.RUNTIME_REV` is 5, so existing managed environments are rebuilt.
+
+### Changed
+
+- Engine source moved to `21Z121Z1/spektrafilm` commit
+  `5d14af4e3b16b1fe282126943f03ac1d74d81c19` (the same 0.3.4 code base plus the
+  optional MLX/CuPy/Halide compute backends and the upstream fixes it carries). The
+  resulting `spektrafilm-0.3.4-py3-none-any.whl` is committed under
+  `spektrafilm.lrplugin/vendor` with its manifest, SHA256 and NOTICE; Setup installs it
+  from there, so the default runtime no longer downloads the engine from GitHub.
+  The grain UI parameter follows the fork's name,
+  `film_render.grain.agx_particle_area_um2`.
+- The thread-safe grain shim forwards calls that carry a GPU backend unchanged.
+- The bridge reports the compute backend in `doctor`, and Setup reports a warning when
+  the optional GPU extra cannot be installed (the CPU runtime keeps working).
+
+### Notes
+
+- GPU rendering uses float32 because Metal has no float64. The random grain/glare
+  pattern differs from the CPU reference; with grain off, normal photos agree to a mean
+  of a few 1e-4 on a 0..1 scale, with local differences at very strong highlights and
+  halation scatter. Turn the preference off for exact float64 CPU renders.
+
 ## [0.3.0] - 2027-01-01
 
 ### Added

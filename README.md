@@ -7,7 +7,7 @@ An Adobe Lightroom Classic plugin that brings Andrea Volpato's
 spektrafilm is a spectral, physically based simulation of analog film and photographic
 printing.
 
-> Status: **0.3.0, experimental.** The Python side, the Lua code, and the bundled
+> Status: **0.4.0, experimental.** The Python side, the Lua code, and the bundled
 > documentation are covered by automated tests. Behaviour inside Lightroom Classic
 > itself still has to be checked by hand (see the
 > [manual test checklist](#manual-test-checklist-in-lrc)).
@@ -150,7 +150,8 @@ media.
 - **Cancel:** the "X" on the progress bar also stops the Python side.
 - **Automatic installation:** on first use the plugin downloads
   [uv](https://github.com/astral-sh/uv), creates a Python 3.13 virtual environment and
-  installs spektrafilm into it from a pinned, tested commit.
+  installs the bundled, tested spektrafilm engine wheel into it (no engine download from
+  GitHub).
 - **Your own spektrafilm version:** you can browse to a local spektrafilm folder (for
   example a newer clone) in the Plug-in Manager. See
   [Updating spektrafilm](#updating-spektrafilm-and-versions).
@@ -351,7 +352,7 @@ JSON (`true`, numbers, `[a, b, c]`, `"text"`) or plain text.
 
 ```ini
 # coarser grain, softer clumps
-film_render.grain.particle_area_um2 = 0.5
+film_render.grain.agx_particle_area_um2 = 0.5
 film_render.grain.blur = 1.0
 
 # custom halation strength per channel (R, G, B)
@@ -398,7 +399,7 @@ from spektrafilm.utils.io import load_image_oiio, save_image_oiio
 image = load_image_oiio("photo_linear_prophoto.tif")       # scene-linear ProPhoto RGB
 params = init_params(film_profile="kodak_portra_400", print_profile="kodak_portra_endura")
 params.camera.film_format_mm = 35
-params.film_render.grain.particle_area_um2 = 0.2
+params.film_render.grain.agx_particle_area_um2 = 0.2
 params.enlarger.y_filter_shift = -5
 result = simulate(image, params)                            # sRGB, display-ready
 save_image_oiio("photo_portra400.jpg", result)
@@ -439,7 +440,7 @@ Lightroom Classic (Lua SDK)
   │                          └─ cli.py, protocol.py
   ▼                              │
   catalog:addPhoto + stack       ▼
-                           spektrafilm (upstream, unmodified)
+                           spektrafilm (pinned GPU-capable fork)
 ```
 
 **Why an external process?** The Lightroom Lua SDK cannot load native code and gets
@@ -499,8 +500,9 @@ auto exposure and the scanner corrections are disabled for the LUT.
 Requirements:
 
 - Lightroom Classic (SDK 6+; developed against SDK 10). Windows 10/11 or macOS.
-- Internet for the first setup (~200 MB download: core Python dependencies, the
-  pinned spektrafilm engine, Python and uv).
+- Internet for the first setup unless you use an offline bundle (~200–300 MB download:
+  core Python dependencies, Python, uv, and the optional GPU extra; the engine wheel is
+  bundled with the plug-in).
 - ~700 MB free disk space.
 
 Steps:
@@ -510,8 +512,9 @@ Steps:
 2. In LrC: **File › Plug-in Manager… › Add**, then select the `spektrafilm.lrplugin`
    folder.
 3. **Library › Plug-in Extras › spektrafilm: Set up / repair film engine…** (the welcome
-   window also offers it). This downloads uv, creates the venv, installs spektrafilm and
-   runs a test simulation. It takes several minutes.
+   window also offers it). This downloads the pinned, SHA256-verified uv, creates the
+   venv, installs the bundled spektrafilm engine and the locked dependencies, and runs a
+   test simulation. It takes several minutes.
 4. On the first real render numba compiles its kernels (~1 minute, once).
 
 Runtime locations:
@@ -521,10 +524,39 @@ Runtime locations:
 | venv, uv, logs | `%APPDATA%\spektrafilm-lr\` | `~/Library/Application Support/spektrafilm-lr/` |
 | Temporary work folders | `%TEMP%\spektrafilm-lr\` | `$TMPDIR/spektrafilm-lr/` |
 
-Setup installs only the bridge's core dependencies from `requirements-core.lock`.
+Setup installs only the bridge's core dependencies from `requirements-core.lock` (plus
+the optional MLX or CUDA extra when applicable).
 The upstream GUI and LUT-creator stack (PySide6, napari, Pillow, ...) is not installed.
 The ACR3 tone-curve table is bundled with the bridge, so rendering needs no network
 access after the setup.
+
+### Offline installation
+
+The engine wheel is already bundled, and Setup can also run without any network access.
+Build (or download from the CI artifacts of) the bundle for your platform:
+
+```powershell
+python tools/build_offline_bundle.py --platform macos-arm64 --output-dir dist/offline --archive
+# or: --platform windows-x64
+```
+
+A bundle contains the complete wheelhouse for the core lock plus the platform's GPU
+extra (`wheels/`), a standalone Python 3.13 (`python/`), the pinned uv binary (`uv/`)
+and `manifest.json`. Supported platforms are **macOS arm64** (core + MLX) and
+**Windows x64** (core + CUDA/CuPy). Extract the bundle so that its folder is
+`spektrafilm.lrplugin/offline/<platform>/` (for example
+`spektrafilm.lrplugin/offline/macos-arm64/`), or set that folder in the
+Plug-in Manager under **Advanced Configuration › Offline bundle folder**. Then run
+**Set up / repair film engine** as usual. Setup validates the manifest and engine
+commit, copies the bundled Python into its runtime folder, creates the venv with
+`uv --offline`, and installs the engine, core and GPU wheels with
+`--offline --no-index --find-links`. Changing the bundle folder later does not break
+the environment.
+
+The generated bundles are large (~200–300 MB per platform), so they are build artifacts
+under `dist/` (git-ignored) or CI uploads, not committed to the repository. An NVIDIA
+GPU is optional; without it the Windows bundle simply installs the core wheels and the
+CPU path stays active.
 
 **Uninstall:** Plug-in Manager › Remove, then delete the `spektrafilm-lr` folder above
 and the profile group under CameraRaw Settings.
@@ -533,9 +565,11 @@ and the profile group under CameraRaw Settings.
 
 ## Updating spektrafilm and versions
 
-By default the plugin installs a **pinned, tested** spektrafilm commit
-(`3bb2c2d`, version 0.3.4). Updating spektrafilm on GitHub does not affect it, so the
-plugin keeps working.
+By default the plugin installs its **bundled, tested** spektrafilm engine wheel
+(version 0.3.4, built from the GPU-capable fork at commit `5d14af4`; see Credits and
+`spektrafilm.lrplugin/vendor/NOTICE.md`). Setup installs this local wheel, so it does not
+download the engine from GitHub. Updating spektrafilm on GitHub does not affect it, so
+the plugin keeps working.
 
 To use another version (e.g. a newer clone):
 
@@ -578,11 +612,32 @@ marked *older* are from the earlier Windows CPU measurement; the tile figures ar
 | Render, 12 MP | ~60 s, peak ~8.2 GB (older whole-image measurement) |
 | Render, 24 MP | ~2 min, peak ~16 GB (older whole-image measurement) |
 | Profile bake (32³) | ~14 s / film; all 20 built-in films ~5 min |
+| Render, 3.8 MP, full bridge CLI (grain + halation + glare, LUTs) | ~8.7 s CPU → ~3.3 s GPU (M4, 16 GB); render step ~7.6 → ~2.2 s |
 
 Rendering is batched: one Python process handles all selected images, so the start-up
 cost is paid once. Jobs with the same look reuse the digested parameters and the
 SimulationPipeline, so the film/enlarger/scanner LUT caches stay warm between images. Use
 50% or 25% size for quick tests.
+
+**GPU acceleration.** On macOS 15 or newer (Apple Silicon), Setup installs the optional
+MLX package from its own hashed lock. On Windows x86_64 with an NVIDIA GPU and a
+CUDA 12-capable driver, Setup installs `cupy-cuda12x` from a separate hashed lock and the
+bridge uses the fork's CuPy/CUDA backend; without an NVIDIA device Windows stays on the
+CPU. The CUDA path is experimental in the fork and was not benchmarked on this machine.
+The **GPU Acceleration** section in the Plug-in Manager
+(on by default) makes the bridge render previews, photos, sample sheets and profiles with
+`settings.compute_backend = mlx` and `settings.gpu_precision = float32`, keeping
+intermediates on the GPU through Metal. The pinned engine is a GPU-capable fork of
+spektrafilm; its CPU path is still the reference. The bridge turns its own CPU tile threads
+off for a GPU render and lets the engine's row tiling keep large frames inside memory; a
+batch then stays in one process so the GPU LUT caches are reused. If the engine has no
+compute backend or the selected GPU backend (MLX/Metal or CuPy/CUDA) is missing or
+unusable, the bridge silently uses the CPU.
+To force one render to the CPU, put `settings.compute_backend = cpu` in its Advanced field.
+GPU rendering uses float32 (Metal has no float64; the CUDA path is also set to float32): the random grain/glare pattern differs,
+and the mean difference from the float64 CPU reference is typically a few 1e-4 on a 0..1
+scale, with local differences at very strong highlights and halation scatter. Switch the
+preference off when an exact float64 CPU render is needed.
 
 **Memory.** spektrafilm works in float64 on the whole image. The plugin renders with
 spektrafilm's enlarger/scanner LUTs (`settings.use_enlarger_lut`,
@@ -643,8 +698,10 @@ the memory budget, and results stay in the input order. `SPEKTRAFILM_LR_MAX_MEMO
 overrides the memory budget. Without this guard macOS kills the process (exit code 137)
 and Windows reports `MemoryError`.
 
-The engine keeps using float64 arithmetic. A float32 variant was measured and rejected:
-most kernels upcast to float64 anyway, and the result (especially grain) changed.
+On the CPU path the engine keeps using float64 arithmetic. A general float32 CPU variant
+was measured and rejected: most kernels upcast to float64 anyway, and the result
+(especially grain) changed. The GPU path is the deliberate exception: MLX computes in
+float32 on the Apple GPU, which is where the large speed-up comes from.
 
 ---
 
@@ -685,7 +742,10 @@ most kernels upcast to float64 anyway, and the result (especially grain) changed
 
 - Python environment: ~0.5 GB (core dependencies only), slow first run.
 - Python 3.13 is required (uv downloads it automatically).
-- CPU only: spektrafilm's GPU acceleration is not used.
+- GPU acceleration uses the optional MLX backend on Apple Silicon and the experimental
+  CuPy/CUDA 12 backend on Windows x86_64 with an NVIDIA GPU. It runs in float32, so the
+  grain/glare pattern and some very bright, high-contrast edges differ from the float64
+  CPU reference. Other platforms (or no usable GPU) render on the CPU.
 - UI languages: English and Hungarian only.
 
 **Untested / risky parts** (need manual testing)
@@ -696,6 +756,9 @@ most kernels upcast to float64 anyway, and the result (especially grain) changed
 - The Lightroom Classic UI and runtime itself. LrC was not available during
   development; the Lua code is tested with a mock SDK under Lua 5.1.
 - macOS: shell wrapper, PATH, exit code handling.
+- Windows NVIDIA CUDA acceleration: GPU/driver detection, the hashed CuPy lock and the
+  backend selection are tested with mocks, but the CuPy path has not been run on real
+  NVIDIA hardware/Windows during this development.
 - User folder names with non-ASCII characters with Lua `io.open` (Windows).
 - Multi-line `edit_field` behaviour on the Advanced tab; `;` also works as a separator
   as a fallback.
@@ -743,7 +806,7 @@ most kernels upcast to float64 anyway, and the result (especially grain) changed
    `<name>_samples.jpg` grid appears next to the photo, with labels under the tiles.
    Cancel during generation → no sheet is written.
 10. Cancel during a render → it stops, and no half-finished import remains.
-11. Advanced field `film_render.grain.particle_area_um2 = 0.5` → visibly coarser grain.
+11. Advanced field `film_render.grain.agx_particle_area_um2 = 0.5` → visibly coarser grain.
 12. *Browse spektrafilm folder…* with a local clone → Reinstall → doctor shows the new
     path; *Use tested version* switches back.
 
@@ -764,12 +827,16 @@ spektrafilm-lrplugin/
 │  ├─ JSON.lua                    own JSON encoder/decoder
 │  ├─ MetadataProvider.lua, PluginInfoProvider.lua
 │  ├─ requirements-core.in/.lock  core Python dependency set (hashed lock)
+│  ├─ requirements-gpu.in/.lock   optional Apple Silicon MLX extra (hashed lock)
+│  ├─ requirements-cuda12.in/.lock optional Windows NVIDIA CUDA extra (hashed lock)
+│  ├─ vendor/                    bundled spektrafilm engine wheel + manifest/notice
 │  ├─ help/                       generated HTML guides, three per language
 │  └─ bridge/                     Python bridge (sfbridge.py + spektrafilm_lr_bridge/)
 ├─ tests/                         pytest: bridge + Lua (lupa, mock LR SDK)
 ├─ tools/
 │  ├─ build_help.py               docs/*guide*.md → help/*.html
-│  ├─ build_engine_wheel.py       pinned engine wheel with build stamp
+│  ├─ build_engine_wheel.py       rebuild the bundled engine wheel + manifest
+│  ├─ build_offline_bundle.py     offline wheelhouse + Python + uv bundle per platform
 │  └─ make_samples.py             README sample renders
 └─ docs/                          guides, sample images
 ```
@@ -779,7 +846,8 @@ uv venv --python 3.13
 uv pip install -r requirements-dev.txt   # -e ../spektrafilm for a local clone
 .venv\Scripts\python.exe -m pytest tests -q
 .venv\Scripts\python.exe tools\build_help.py   # after editing any bundled guide
-.venv\Scripts\python.exe tools\build_engine_wheel.py   # pinned engine wheel + manifest
+.venv\Scripts\python.exe tools\build_engine_wheel.py   # rebuild the bundled engine wheel + manifest
+.venv\Scripts\python.exe tools\build_offline_bundle.py --platform all --output-dir dist/offline --archive
 ```
 
 The documentation tests build all six guide pages in a temporary directory and check
@@ -802,11 +870,19 @@ modules mocked. They cover:
 ## Credits and licences
 
 - **[spektrafilm](https://github.com/andreavolpato/spektrafilm)** by Andrea Volpato,
-  GPLv3. The entire simulation comes from it. By default the plugin installs commit
-  `3bb2c2d2801ff68b92019cf1dbcbb133d60832bc` unmodified. The film/paper data are
+  GPLv3. The entire simulation comes from it. By default the plugin installs the
+  Apple-Silicon-capable fork [21Z121Z1/spektrafilm](https://github.com/21Z121Z1/spektrafilm)
+  at commit `5d14af4e3b16b1fe282126943f03ac1d74d81c19`; it keeps the reference CPU path
+  and adds the optional MLX/Metal compute backend (plus experimental CuPy/Halide
+  backends). It is shipped as a prebuilt wheel in `spektrafilm.lrplugin/vendor` and
+  installed from there. The film/paper data are
   CC BY-SA 4.0; baked profiles carry a "film modeling powered by spektrafilm" note. The
   sample test image comes from the spektrafilm repository. If you like spektrafilm,
   consider [supporting its author](https://buymeacoffee.com/andreavolpato).
+- **[MLX](https://github.com/ml-explore/mlx)** (Apple, MIT): the optional Apple Silicon
+  GPU backend used when GPU acceleration is enabled.
+- **[CuPy](https://cupy.dev/)** (MIT): the optional NVIDIA CUDA 12 array backend used on
+  Windows when GPU acceleration is enabled and an NVIDIA GPU is present.
 - **[SpektraLR](https://github.com/ThomasHMD/SpektraLR)** (ThomasHMD, GPLv3): the
   recipe for baking Adobe profiles (ACR3 inverse, gamma 1.8 ProPhoto table, white
   normalisation). The encoder/decoder is bit-exact against their LR-validated profile;

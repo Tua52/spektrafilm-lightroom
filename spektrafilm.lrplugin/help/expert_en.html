@@ -231,7 +231,7 @@ between images (during rendering) or between profiles (during baking).</li>
 <tr>
 <td><code>spektrafilmSource</code></td>
 <td>Source of the spektrafilm package to install (see section 3)</td>
-<td>pinned commit</td>
+<td>bundled engine wheel</td>
 </tr>
 <tr>
 <td><code>bwProfilePack</code></td>
@@ -292,9 +292,9 @@ source keeps the previous behaviour and installs that source with its own depend
 </thead>
 <tbody>
 <tr>
-<td><strong>Pinned (default)</strong></td>
-<td>empty → <code>spektrafilm @ https://github.com/andreavolpato/spektrafilm/archive/&lt;commit&gt;.zip</code></td>
-<td>Stable, tested behaviour</td>
+<td><strong>Bundled (default)</strong></td>
+<td>empty → engine wheel in <code>spektrafilm.lrplugin/vendor</code></td>
+<td>Stable, tested behaviour; no engine download</td>
 </tr>
 <tr>
 <td><strong>Local folder</strong></td>
@@ -319,6 +319,17 @@ button. Validation expects a <code>pyproject.toml</code> file and an
 message, and the <code>doctor</code> output (<code>spektrafilm_path</code>) show where the package is
 actually loaded from.</li>
 </ul>
+<h3 id="offline-bundle">Offline bundle</h3>
+<p><code>tools/build_offline_bundle.py</code> builds a self-contained bundle for <code>macos-arm64</code>
+(core wheels + MLX) or <code>windows-x64</code> (core wheels + CUDA/CuPy): the complete wheelhouse,
+a standalone CPython 3.13.18, the pinned uv 0.14.0 binary and a manifest with SHA256
+digests. Put it at <code>spektrafilm.lrplugin/offline/&lt;platform&gt;/</code>, or point the
+<code>offlineBundle</code> preference (Advanced Configuration › <strong>Offline bundle folder</strong>) at it.
+Setup then copies the bundle Python into the plug-in runtime folder and runs uv with
+<code>--offline</code>, <code>--no-index</code> and <code>--find-links &lt;bundle&gt;/wheels</code>; it never contacts the
+network. A bundle whose engine commit differs from <code>Runtime.SPEKTRAFILM_COMMIT</code> is
+rejected. Without a bundle, Setup downloads the pinned uv 0.14.0 release archive,
+verifies its SHA256 and then uses the normal PyPI path.</p>
 <p><strong>Compatibility:</strong> the plugin uses the following spektrafilm APIs:</p>
 <ul>
 <li><code>spektrafilm.init_params(film_profile=…, print_profile=…)</code></li>
@@ -367,7 +378,7 @@ in <code>Params.lua</code> needs to be fixed;</li>
 </tr>
 <tr>
 <td>Grain</td>
-<td><code>film_render.grain.{active, sublayers_active, particle_area_um2, blur, blur_dye_clouds_um, n_sub_layers}</code></td>
+<td><code>film_render.grain.{active, sublayers_active, agx_particle_area_um2, blur, blur_dye_clouds_um, n_sub_layers}</code></td>
 <td>no</td>
 </tr>
 <tr>
@@ -390,10 +401,12 @@ spektrafilm's own, profile-dependent defaults remain in effect.</li>
 <h3 id="advanced-field">Advanced field</h3>
 <p>Any <code>RuntimePhotoParams</code> leaf field can be specified, one per line or separated by <code>;</code>:</p>
 <pre><code># comment
-film_render.grain.particle_area_um2 = 0.5
+film_render.grain.agx_particle_area_um2 = 0.5
 film_render.halation.halation_strength = [0.08, 0.02, 0.0]
 io.scan_film = true; enlarger.lens_blur = 0.8
 settings.rgb_to_raw_method = &quot;hanatos2025&quot;
+settings.compute_backend = &quot;cpu&quot;     # or &quot;mlx&quot; / &quot;auto&quot; on the GPU-capable engine
+settings.gpu_precision = &quot;float32&quot;
 </code></pre>
 <p>Bridge-only options use the <code>bridge.</code> prefix. They are accepted in the same field but are
 not engine parameters, so they do not appear in <code>list-params</code>:</p>
@@ -407,6 +420,28 @@ largest whole-image size that fits (down to 10%) and reports the downscale. The 
 value overrides the popup and
 the <code>SPEKTRAFILM_LR_LARGE_EFFECT_POLICY</code> environment variable. The older
 <code>bridge.large_effect_policy</code> value <code>auto</code> is an alias for <code>speed</code>, and <code>tile</code> for <code>quality</code>.</p>
+<h3 id="gpu-compute-backend">GPU compute backend</h3>
+<p>The bundled engine exposes <code>settings.compute_backend</code> (<code>cpu</code> by default, <code>mlx</code> on Apple
+Silicon, <code>cupy</code> on Windows with an NVIDIA GPU, <code>auto</code>, and <code>cuda</code> as an alias). In
+Lightroom, the <strong>GPU
+Acceleration</strong> preference sets <code>SPEKTRAFILM_LR_GPU=1</code> or <code>0</code> for every bridge call; the
+bridge then fills in the detected backend (<code>mlx</code> or <code>cupy</code>) and
+<code>settings.gpu_precision = float32</code> unless the job explicitly sets those paths. An explicit
+<code>settings.compute_backend = cpu</code> therefore forces one render (or its Advanced field) to
+the CPU. When running <code>sfbridge.py</code> directly, set <code>SPEKTRAFILM_LR_GPU=1</code> in the
+environment to opt in; without it the bridge keeps the CPU path.</p>
+<p>GPU renders skip the bridge's CPU tile threads, memory-based downscaling and batch
+worker processes; the engine keeps large frames in row tiles on the device and the
+batch reuses one GPU pipeline. If the engine has no compute backend or no GPU backend can
+be initialized, <code>compute.available_backend()</code> returns none and the render stays on the
+CPU. <code>doctor</code> reports <code>compute</code> and <code>gpu_supported</code> (whether Setup should install the MLX
+or CUDA extra, named by <code>gpu_extra</code> / <code>compute.extra</code>: <code>mlx</code> on Apple Silicon, <code>cuda12</code> on
+Windows x86_64 with an NVIDIA GPU). Setup installs MLX from <code>requirements-gpu.lock</code> or
+<code>cupy-cuda12x</code>/<code>fastrlock</code> from <code>requirements-cuda12.lock</code>; the Windows NVIDIA probe uses
+<code>nvidia-smi</code> and the CUDA driver API. A manually installed CuPy is still picked up by the
+engine's <code>select_backend</code>. The fork's CuPy/CUDA path is experimental and less validated
+than MLX. GPU arithmetic is float32: the grain/glare random pattern differs and bright
+halation edges can differ slightly from the float64 CPU reference.</p>
 <ul>
 <li>Values are parsed as JSON: a number, <code>true</code>/<code>false</code>, a list, <code>&quot;text&quot;</code>. Anything that
 cannot be parsed as JSON is passed through as raw text.</li>
@@ -518,7 +553,7 @@ $br = &quot;&lt;plugin&gt;\bridge\sfbridge.py&quot;
     &quot;raw&quot;: {&quot;white_balance&quot;: &quot;daylight&quot;, &quot;lens_correction&quot;: true},
     &quot;output_color_space&quot;: &quot;Display P3&quot;,
     &quot;params&quot;: {&quot;film&quot;: &quot;kodak_portra_400&quot;, &quot;print&quot;: &quot;kodak_endura_premier&quot;,
-               &quot;overrides&quot;: {&quot;film_render.grain.particle_area_um2&quot;: 0.4},
+               &quot;overrides&quot;: {&quot;film_render.grain.agx_particle_area_um2&quot;: 0.4},
                &quot;advanced&quot;: &quot;enlarger.y_filter_shift = 3&quot;}
   },
   &quot;jobs&quot;: [
@@ -715,10 +750,19 @@ or the output folder changes, a new file is created instead.</p>
 <li>On the first run, numba JIT compilation takes ~70 s; this happens only once. The cache
 stays in the venv.</li>
 <li>25% size has about 16× fewer pixels. Ideal for a try-out.</li>
+<li>On Apple Silicon or Windows with an NVIDIA GPU, keep <strong>GPU Acceleration</strong> on in the
+Plug-in Manager. MLX (Apple) or CuPy/CUDA 12 (Windows NVIDIA; experimental) moves the
+pipeline to the GPU and is typically several times faster than the CPU; the
+bridge uses it for previews, renders, sample sheets and profile bakes. The GPU path is
+float32 and has its own row tiling, so the CPU tile/thread knobs below do not apply to
+it. Switch the preference off (or set <code>settings.compute_backend = cpu</code>) for the float64
+CPU reference.</li>
 <li>Grain (especially <code>n_sub_layers</code> &gt; 1 and <code>sublayers_active</code>) and halation are the most
 expensive steps. Turn them off for try-outs.</li>
-<li>Memory usage is high because spektrafilm computes in float64. Very large images (above
-50 MP) may need several GB of RAM; in that case, use a smaller output size.</li>
+<li>Memory usage is high because the CPU path computes in float64. Very large images (above
+50 MP) may need several GB of RAM; in that case, use a smaller output size. The GPU path
+keeps float32 buffers on the device and tiles long frames by rows, but a very large
+image still needs GPU memory.</li>
 </ul>
 <hr />
 <h2 id="11-troubleshooting">11. Troubleshooting</h2>
@@ -788,14 +832,17 @@ switching, and navigation between guides:</p>
 <code>docs/Expert_utmutato.md</code> → <code>help/expert_hu.html</code>.</li>
 </ul>
 <h3 id="engine-wheel">Engine wheel</h3>
-<p>The release workflow (<code>.github/workflows/engine-wheel.yml</code>) builds the pinned engine
-wheel on version tags. Locally:</p>
+<p>The plug-in ships the tested engine wheel in <code>spektrafilm.lrplugin/vendor</code>
+(<code>spektrafilm-0.3.4-py3-none-any.whl</code>, with <code>engine-wheel.json</code> and <code>NOTICE.md</code>), and
+Setup installs that local wheel. The release workflow
+(<code>.github/workflows/engine-wheel.yml</code>) rebuilds it on version tags. Locally:</p>
 <pre><code class="language-powershell">.venv\Scripts\python.exe tools\build_engine_wheel.py --output-dir dist
 </code></pre>
 <p>The script reads the commit from <code>Runtime.lua</code>, downloads the GitHub archive (or uses
 <code>--archive</code> / <code>--source-dir</code>), embeds <code>data/engine_build.json</code> in the wheel and writes
-<code>dist/engine-wheel.json</code> with its SHA256. The bridge reads that stamp when it is
-installed from a local wheel, so recipes still record the upstream commit.</p>
+<code>dist/engine-wheel.json</code> with its SHA256. Copy the new wheel and manifest into
+<code>spektrafilm.lrplugin/vendor</code> and update <code>Runtime.ENGINE_WHEEL</code> when changing the
+bundled engine. The bridge reads that stamp, so recipes still record the engine commit.</p>
 <h3 id="tests">Tests</h3>
 <pre><code class="language-powershell">uv venv --python 3.13
 uv pip install -r requirements-dev.txt      # -e ../spektrafilm
@@ -804,7 +851,10 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
 <ul>
 <li><code>tests/test_bridge.py</code>: colour maths (gamma, ACR3 inverse), parameter mapping, render,
 profile encoding (round-trip encoding, identity table, small bake).</li>
-<li><code>tests/test_engine_wheel.py</code>: the pinned engine wheel, its build stamp and manifest.</li>
+<li><code>tests/test_engine_wheel.py</code>: the bundled engine wheel, its build stamp, manifest and
+SHA256, plus the GPU backend files inside it.</li>
+<li><code>tests/test_offline_bundle.py</code>: platform/lock configuration, pinned uv hashes against
+<code>Runtime.lua</code>, lock parsing, and verification of locally built bundles under <code>dist/</code>.</li>
 <li><code>tests/test_bw_pack.py</code>: the bundled FLX B&amp;W pack (manifest, checksums, enabled and
 disabled listing, paper selection, and a finite/neutral render of all 18 films).</li>
 <li><code>tests/test_help_docs.py</code>: builds all six HTML guides and checks their language,

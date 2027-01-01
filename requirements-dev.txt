@@ -1,3 +1,5 @@
+# The pinned engine is the GPU-capable fork
+# (21Z121Z1/spektrafilm, commit 5d14af4e3b16b1fe282126943f03ac1d74d81c19).
 -e ../spektrafilm
 pytest
 lupa

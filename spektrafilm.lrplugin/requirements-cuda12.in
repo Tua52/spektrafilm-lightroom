@@ -1,0 +1,11 @@
+# Optional NVIDIA CUDA 12 GPU acceleration on Windows x86_64 (CuPy backend of
+# the pinned engine). Installed by Setup only when an NVIDIA GPU/driver that can
+# run CUDA 12 is detected. Kept separate from the CPU/MLX locks.
+#
+# CuPy 13.6.0 is pinned because it supports Python 3.13 and numpy 2.5.x from
+# requirements-core.lock; newer CuPy 14.3 adds a larger CUDA package chain.
+# The Windows wheel bundles the CUDA 12 runtime; only fastrlock is needed on
+# top of the core numpy. Regenerate on Windows x64 with:
+#   uv pip compile requirements-cuda12.in --python-version 3.13 \
+#       --generate-hashes --no-header -o requirements-cuda12.lock
+cupy-cuda12x==13.6.0

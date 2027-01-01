@@ -71,7 +71,7 @@ LrC Lua plugin ──(jobs.json / spec.json)──► .cmd/.sh wrapper ──►
 | `uiLanguage` | `en` or `hu` | `en` |
 | `pythonPath` | Custom Python executable; if set, it is used instead of the managed venv | empty (managed venv) |
 | `uvPath` | uv executable | auto-detected, installed if needed |
-| `spektrafilmSource` | Source of the spektrafilm package to install (see section 3) | pinned commit |
+| `spektrafilmSource` | Source of the spektrafilm package to install (see section 3) | bundled engine wheel |
 | `bwProfilePack` | Enable the bundled FLX Film Lab black-and-white profile pack | on |
 | `welcomeMode` | Welcome window automatic display: `on`, `always` or `off` | `on` |
 | `welcomeShown` | Version of the welcome window the user has already seen | – |
@@ -114,7 +114,7 @@ The plugin can install spektrafilm from three sources (`Runtime.spektrafilmSourc
 
 | Mode | `spektrafilmSource` value | When to use |
 |---|---|---|
-| **Pinned (default)** | empty → `spektrafilm @ https://github.com/andreavolpato/spektrafilm/archive/<commit>.zip` | Stable, tested behaviour |
+| **Bundled (default)** | empty → engine wheel in `spektrafilm.lrplugin/vendor` | Stable, tested behaviour; no engine download |
 | **Local folder** | `-e C:\git\spektrafilm` | Always runs the current code from your own clone (immediately after `git pull`) |
 | **Custom pip source** | e.g. `spektrafilm @ git+https://github.com/andreavolpato/spektrafilm@v0.3.5` | A specific tag or commit |
 
@@ -127,6 +127,19 @@ The plugin can install spektrafilm from three sources (`Runtime.spektrafilmSourc
 - The **spektrafilm version** section of the Plug-in Manager, the *Set up / repair film engine*
   message, and the `doctor` output (`spektrafilm_path`) show where the package is
   actually loaded from.
+
+### Offline bundle
+
+`tools/build_offline_bundle.py` builds a self-contained bundle for `macos-arm64`
+(core wheels + MLX) or `windows-x64` (core wheels + CUDA/CuPy): the complete wheelhouse,
+a standalone CPython 3.13.18, the pinned uv 0.14.0 binary and a manifest with SHA256
+digests. Put it at `spektrafilm.lrplugin/offline/<platform>/`, or point the
+`offlineBundle` preference (Advanced Configuration › **Offline bundle folder**) at it.
+Setup then copies the bundle Python into the plug-in runtime folder and runs uv with
+`--offline`, `--no-index` and `--find-links <bundle>/wheels`; it never contacts the
+network. A bundle whose engine commit differs from `Runtime.SPEKTRAFILM_COMMIT` is
+rejected. Without a bundle, Setup downloads the pinned uv 0.14.0 release archive,
+verifies its SHA256 and then uses the normal PyPI path.
 
 **Compatibility:** the plugin uses the following spektrafilm APIs:
 
@@ -171,7 +184,7 @@ The `test_param_defs_match_spektrafilm_defaults` test reports if a default chang
 | Tab | Paths (abbreviated) | Included in profile? |
 |---|---|---|
 | Exposure & Print | `camera.exposure_compensation_ev`, `camera.auto_exposure_method`, `camera.film_format_mm`, `film_render.density_curve_gamma`, `enlarger.print_exposure`, `enlarger.print_exposure_compensation`, `enlarger.y_filter_shift`, `enlarger.m_filter_shift`, `enlarger.preflash_exposure`, `print_render.density_curves_morph.{active,gamma_factor}` | yes (except film format and metering method) |
-| Grain | `film_render.grain.{active, sublayers_active, particle_area_um2, blur, blur_dye_clouds_um, n_sub_layers}` | no |
+| Grain | `film_render.grain.{active, sublayers_active, agx_particle_area_um2, blur, blur_dye_clouds_um, n_sub_layers}` | no |
 | Halation & Glare | `film_render.halation.{active, halation_amount, halation_spatial_scale, scatter_amount, scatter_spatial_scale, boost_ev, protect_ev, boost_range}`, `film_render.glare.{active,percent}`, `print_render.glare.{active,percent}` | no |
 | Optics & Chemistry | `film_render.dir_couplers.{active,amount}`, `camera.diffusion_filter.*`, `enlarger.diffusion_filter.*`, `camera.lens_blur_um`, `enlarger.lens_blur`, `scanner.lens_blur`, `scanner.{white,black}_correction` | only the DIR couplers |
 
@@ -185,10 +198,12 @@ Any `RuntimePhotoParams` leaf field can be specified, one per line or separated 
 
 ```
 # comment
-film_render.grain.particle_area_um2 = 0.5
+film_render.grain.agx_particle_area_um2 = 0.5
 film_render.halation.halation_strength = [0.08, 0.02, 0.0]
 io.scan_film = true; enlarger.lens_blur = 0.8
 settings.rgb_to_raw_method = "hanatos2025"
+settings.compute_backend = "cpu"     # or "mlx" / "auto" on the GPU-capable engine
+settings.gpu_precision = "float32"
 ```
 
 Bridge-only options use the `bridge.` prefix. They are accepted in the same field but are
@@ -206,6 +221,31 @@ largest whole-image size that fits (down to 10%) and reports the downscale. The 
 value overrides the popup and
 the `SPEKTRAFILM_LR_LARGE_EFFECT_POLICY` environment variable. The older
 `bridge.large_effect_policy` value `auto` is an alias for `speed`, and `tile` for `quality`.
+
+### GPU compute backend
+
+The bundled engine exposes `settings.compute_backend` (`cpu` by default, `mlx` on Apple
+Silicon, `cupy` on Windows with an NVIDIA GPU, `auto`, and `cuda` as an alias). In
+Lightroom, the **GPU
+Acceleration** preference sets `SPEKTRAFILM_LR_GPU=1` or `0` for every bridge call; the
+bridge then fills in the detected backend (`mlx` or `cupy`) and
+`settings.gpu_precision = float32` unless the job explicitly sets those paths. An explicit
+`settings.compute_backend = cpu` therefore forces one render (or its Advanced field) to
+the CPU. When running `sfbridge.py` directly, set `SPEKTRAFILM_LR_GPU=1` in the
+environment to opt in; without it the bridge keeps the CPU path.
+
+GPU renders skip the bridge's CPU tile threads, memory-based downscaling and batch
+worker processes; the engine keeps large frames in row tiles on the device and the
+batch reuses one GPU pipeline. If the engine has no compute backend or no GPU backend can
+be initialized, `compute.available_backend()` returns none and the render stays on the
+CPU. `doctor` reports `compute` and `gpu_supported` (whether Setup should install the MLX
+or CUDA extra, named by `gpu_extra` / `compute.extra`: `mlx` on Apple Silicon, `cuda12` on
+Windows x86_64 with an NVIDIA GPU). Setup installs MLX from `requirements-gpu.lock` or
+`cupy-cuda12x`/`fastrlock` from `requirements-cuda12.lock`; the Windows NVIDIA probe uses
+`nvidia-smi` and the CUDA driver API. A manually installed CuPy is still picked up by the
+engine's `select_backend`. The fork's CuPy/CUDA path is experimental and less validated
+than MLX. GPU arithmetic is float32: the grain/glare random pattern differs and bright
+halation edges can differ slightly from the float64 CPU reference.
 
 - Values are parsed as JSON: a number, `true`/`false`, a list, `"text"`. Anything that
   cannot be parsed as JSON is passed through as raw text.
@@ -322,7 +362,7 @@ Every command writes JSON to stdout, and also to a file if `--out` is specified.
     "raw": {"white_balance": "daylight", "lens_correction": true},
     "output_color_space": "Display P3",
     "params": {"film": "kodak_portra_400", "print": "kodak_endura_premier",
-               "overrides": {"film_render.grain.particle_area_um2": 0.4},
+               "overrides": {"film_render.grain.agx_particle_area_um2": 0.4},
                "advanced": "enlarger.y_filter_shift = 3"}
   },
   "jobs": [
@@ -429,10 +469,19 @@ or the output folder changes, a new file is created instead.
 - On the first run, numba JIT compilation takes ~70 s; this happens only once. The cache
   stays in the venv.
 - 25% size has about 16× fewer pixels. Ideal for a try-out.
+- On Apple Silicon or Windows with an NVIDIA GPU, keep **GPU Acceleration** on in the
+  Plug-in Manager. MLX (Apple) or CuPy/CUDA 12 (Windows NVIDIA; experimental) moves the
+  pipeline to the GPU and is typically several times faster than the CPU; the
+  bridge uses it for previews, renders, sample sheets and profile bakes. The GPU path is
+  float32 and has its own row tiling, so the CPU tile/thread knobs below do not apply to
+  it. Switch the preference off (or set `settings.compute_backend = cpu`) for the float64
+  CPU reference.
 - Grain (especially `n_sub_layers` > 1 and `sublayers_active`) and halation are the most
   expensive steps. Turn them off for try-outs.
-- Memory usage is high because spektrafilm computes in float64. Very large images (above
-  50 MP) may need several GB of RAM; in that case, use a smaller output size.
+- Memory usage is high because the CPU path computes in float64. Very large images (above
+  50 MP) may need several GB of RAM; in that case, use a smaller output size. The GPU path
+  keeps float32 buffers on the device and tiles long frames by rows, but a very large
+  image still needs GPU memory.
 
 ---
 
@@ -490,8 +539,10 @@ switching, and navigation between guides:
 
 ### Engine wheel
 
-The release workflow (`.github/workflows/engine-wheel.yml`) builds the pinned engine
-wheel on version tags. Locally:
+The plug-in ships the tested engine wheel in `spektrafilm.lrplugin/vendor`
+(`spektrafilm-0.3.4-py3-none-any.whl`, with `engine-wheel.json` and `NOTICE.md`), and
+Setup installs that local wheel. The release workflow
+(`.github/workflows/engine-wheel.yml`) rebuilds it on version tags. Locally:
 
 ```powershell
 .venv\Scripts\python.exe tools\build_engine_wheel.py --output-dir dist
@@ -499,8 +550,9 @@ wheel on version tags. Locally:
 
 The script reads the commit from `Runtime.lua`, downloads the GitHub archive (or uses
 `--archive` / `--source-dir`), embeds `data/engine_build.json` in the wheel and writes
-`dist/engine-wheel.json` with its SHA256. The bridge reads that stamp when it is
-installed from a local wheel, so recipes still record the upstream commit.
+`dist/engine-wheel.json` with its SHA256. Copy the new wheel and manifest into
+`spektrafilm.lrplugin/vendor` and update `Runtime.ENGINE_WHEEL` when changing the
+bundled engine. The bridge reads that stamp, so recipes still record the engine commit.
 
 ### Tests
 
@@ -512,7 +564,10 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
 
 - `tests/test_bridge.py`: colour maths (gamma, ACR3 inverse), parameter mapping, render,
   profile encoding (round-trip encoding, identity table, small bake).
-- `tests/test_engine_wheel.py`: the pinned engine wheel, its build stamp and manifest.
+- `tests/test_engine_wheel.py`: the bundled engine wheel, its build stamp, manifest and
+  SHA256, plus the GPU backend files inside it.
+- `tests/test_offline_bundle.py`: platform/lock configuration, pinned uv hashes against
+  `Runtime.lua`, lock parsing, and verification of locally built bundles under `dist/`.
 - `tests/test_bw_pack.py`: the bundled FLX B&W pack (manifest, checksums, enabled and
   disabled listing, paper selection, and a finite/neutral render of all 18 films).
 - `tests/test_help_docs.py`: builds all six HTML guides and checks their language,

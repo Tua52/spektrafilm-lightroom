@@ -22,7 +22,7 @@ import time
 import traceback
 from typing import Any
 
-from . import __version__, params_map
+from . import __version__, compute, params_map
 from .engine import engine_info
 from .protocol import Progress, read_json, write_json_atomic
 
@@ -40,6 +40,11 @@ def cmd_doctor(args) -> int:
     engine = engine_info()
     info.update(engine)
     ok = engine.get("version") is not None and not engine.get("error")
+    gpu = engine.get("compute") if isinstance(engine.get("compute"), dict) else {}
+    # Setup uses this to decide whether to install the optional GPU extra.
+    info["gpu_supported"] = bool(gpu.get("installable"))
+    # "mlx" (macOS 15+ Apple Silicon) or "cuda12" (Windows x86_64 + NVIDIA).
+    info["gpu_extra"] = gpu.get("extra")
     if engine.get("version"):
         # Legacy doctor keys used by older plugin builds.
         info["spektrafilm"] = engine["version"]
@@ -62,6 +67,16 @@ def cmd_doctor(args) -> int:
 
             simulate(np.full((16, 16, 3), 0.18), init_params())
             info["simulate_seconds"] = round(time.time() - t0, 2)
+            if compute.requested() and gpu.get("available") and gpu.get("backend"):
+                t_gpu = time.time()
+                try:
+                    params = init_params()
+                    params.settings.compute_backend = gpu["backend"]
+                    params.settings.gpu_precision = "float32"
+                    simulate(np.full((16, 16, 3), 0.18), params)
+                    info["gpu_simulate_seconds"] = round(time.time() - t_gpu, 2)
+                except Exception as exc:  # noqa: BLE001 - reported, GPU stays optional
+                    info["gpu_error"] = f"{type(exc).__name__}: {exc}"
         except Exception as exc:  # noqa: BLE001
             ok = False
             info["error"] = f"{type(exc).__name__}: {exc}"

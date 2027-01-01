@@ -229,7 +229,7 @@ A Python ezt képek között (rendernél) vagy profilok között (sütésnél) f
 <tr>
 <td><code>spektrafilmSource</code></td>
 <td>A telepítendő spektrafilm forrása (lásd 3. pont)</td>
-<td>rögzített commit</td>
+<td>beépített engine wheel</td>
 </tr>
 <tr>
 <td><code>bwProfilePack</code></td>
@@ -292,9 +292,9 @@ függőségeit telepíti.</p>
 </thead>
 <tbody>
 <tr>
-<td><strong>Rögzített (alap)</strong></td>
-<td>üres → <code>spektrafilm @ https://github.com/andreavolpato/spektrafilm/archive/&lt;commit&gt;.zip</code></td>
-<td>Stabil, tesztelt működés</td>
+<td><strong>Beépített (alap)</strong></td>
+<td>üres → engine wheel a <code>spektrafilm.lrplugin/vendor</code> mappában</td>
+<td>Stabil, tesztelt működés; nincs engine-letöltés</td>
 </tr>
 <tr>
 <td><strong>Saját mappa</strong></td>
@@ -319,6 +319,18 @@ kiválasztani. Az ellenőrzés <code>pyproject.toml</code> fájlt és egy <code>
 <code>doctor</code> kimenete (<code>spektrafilm_path</code>) mutatja, honnan töltődik be ténylegesen a
 csomag.</li>
 </ul>
+<h3 id="offline-bundle">Offline bundle</h3>
+<p>A <code>tools/build_offline_bundle.py</code> önálló bundle-t készít <code>macos-arm64</code> (core kerekek +
+MLX) vagy <code>windows-x64</code> (core kerekek + CUDA/CuPy) platformra: a teljes wheelhouse-t,
+egy önálló CPython 3.13.18-at, a pinelt uv 0.14.0 binárist és SHA256-okkal ellátott
+manifestet. Tedd a <code>spektrafilm.lrplugin/offline/&lt;platform&gt;/</code> mappába, vagy állítsd az
+<code>offlineBundle</code> preferenciát (Speciális beállítások › <strong>Offline bundle mappája</strong>) rá.
+A Setup ezután a bundle Pythonját a plugin futtatókörnyezeti mappájába másolja, és az
+uv-t <code>--offline</code>, <code>--no-index</code> és <code>--find-links &lt;bundle&gt;/wheels</code> módban futtatja; nem
+ér hálózatot. Az a bundle, amelynek engine commitja eltér a
+<code>Runtime.SPEKTRAFILM_COMMIT</code> értékétől, elutasításra kerül. Bundle nélkül a Setup a
+pinelt uv 0.14.0 kiadási archívumát tölti le, ellenőrzi a SHA256-át, majd a szokásos
+PyPI utat használja.</p>
 <p><strong>Kompatibilitás:</strong> a plugin a spektrafilm következő felületeit használja:</p>
 <ul>
 <li><code>spektrafilm.init_params(film_profile=…, print_profile=…)</code></li>
@@ -365,7 +377,7 @@ a paraméterek feldolgozásakor; ezek nem külön filmenkénti felhasználói aj
 </tr>
 <tr>
 <td>Grain</td>
-<td><code>film_render.grain.{active, sublayers_active, particle_area_um2, blur, blur_dye_clouds_um, n_sub_layers}</code></td>
+<td><code>film_render.grain.{active, sublayers_active, agx_particle_area_um2, blur, blur_dye_clouds_um, n_sub_layers}</code></td>
 <td>nem</td>
 </tr>
 <tr>
@@ -388,10 +400,12 @@ spektrafilm saját, profilfüggő alapértékei érvényesek maradnak.</li>
 <h3 id="advanced-mező">Advanced mező</h3>
 <p>Bármely <code>RuntimePhotoParams</code> levélmező megadható, soronként vagy <code>;</code>-vel elválasztva:</p>
 <pre><code># megjegyzés
-film_render.grain.particle_area_um2 = 0.5
+film_render.grain.agx_particle_area_um2 = 0.5
 film_render.halation.halation_strength = [0.08, 0.02, 0.0]
 io.scan_film = true; enlarger.lens_blur = 0.8
 settings.rgb_to_raw_method = &quot;hanatos2025&quot;
+settings.compute_backend = &quot;cpu&quot;     # vagy &quot;mlx&quot; / &quot;auto&quot; a GPU-képes motoron
+settings.gpu_precision = &quot;float32&quot;
 </code></pre>
 <p>A bridge saját opciói a <code>bridge.</code> előtagot használják. Ugyanebben a mezőben fogadhatók el,
 de nem engine-paraméterek, ezért nem szerepelnek a <code>list-params</code> listájában:</p>
@@ -405,6 +419,31 @@ csökkenti a felbontást, és a nagy margós feladatokat teljes felbontáson cse
 csökkentést. Az Advanced értéke felülírja a menüt és a
 <code>SPEKTRAFILM_LR_LARGE_EFFECT_POLICY</code> környezeti változót. A régebbi
 <code>bridge.large_effect_policy</code> <code>auto</code> értéke a <code>speed</code>, a <code>tile</code> a <code>quality</code> aliasa.</p>
+<h3 id="gpu-compute-backend">GPU compute backend</h3>
+<p>A beépített motor elérhetővé teszi a <code>settings.compute_backend</code> beállítást (<code>cpu</code> az
+alapértelmezés, Apple Siliconon <code>mlx</code>, NVIDIA GPU-s Windows alatt <code>cupy</code>, valamint <code>auto</code>,
+és a <code>cuda</code> alias). Lightroomban a <strong>GPU-gyorsítás</strong> preferencia minden bridge-híváshoz
+beállítja a <code>SPEKTRAFILM_LR_GPU=1</code> vagy <code>0</code> értéket; a bridge ezután kitölti a
+felismert backendet (<code>mlx</code> vagy <code>cupy</code>) és a <code>settings.gpu_precision = float32</code> mezőket, kivéve,
+ha a feladat kifejezetten megadta ezeket az útvonalakat. Egy explicit
+<code>settings.compute_backend = cpu</code> ezért egyetlen renderelést (vagy annak Advanced mezőjét)
+a CPU-ra kényszerít. Az <code>sfbridge.py</code> közvetlen futtatásakor állítsd be a
+<code>SPEKTRAFILM_LR_GPU=1</code> környezeti változót az opts-inhez; enélkül a bridge a CPU-utat
+használja.</p>
+<p>GPU-rendernél a bridge kihagyja a saját CPU-s csempeszálait, a memóriaalapú
+kicsinyítést és a batch worker-folyamatait; a motor a nagy képkockákat soronkénti
+csempékben, az eszközön tartja, a köteg pedig egy GPU-pipeline-t használ újra. Ha a
+motornak nincs compute backendje, vagy egy GPU-backend nem inicializálható, a
+<code>compute.available_backend()</code> semmit sem ad vissza, és a render a CPU-n marad. A <code>doctor</code>
+jelenti a <code>compute</code> és a <code>gpu_supported</code> mezőt, valamint a <code>gpu_extra</code> / <code>compute.extra</code>
+értékét (utóbbi mondja meg, mit telepítsen a Setup: <code>mlx</code> Apple Siliconon, <code>cuda12</code>
+NVIDIA GPU-s Windows x86_64 alatt). A Setup az MLX-et a <code>requirements-gpu.lock</code>ból, a
+<code>cupy-cuda12x</code>/<code>fastrlock</code> párost a <code>requirements-cuda12.lock</code>ból telepíti; a Windows-os
+NVIDIA-detektálás az <code>nvidia-smi</code>-t és a CUDA driver API-t használja. A kézzel telepített
+CuPy-t a motor <code>select_backend</code> függvénye akkor is felismeri. A fork CuPy/CUDA útja
+kísérleti és kevésbé validált, mint az MLX. A GPU-számítás float32: a szemcse/glare
+véletlen mintázata eltér, és
+az erős haláció élén kissé eltérhet a float64-es CPU-referenciától.</p>
 <ul>
 <li>Az értékek JSON-ként értelmeződnek: szám, <code>true</code>/<code>false</code>, lista, <code>&quot;szöveg&quot;</code>. Ami nem
 értelmezhető JSON-ként, az nyers szövegként megy tovább.</li>
@@ -514,7 +553,7 @@ $br = &quot;&lt;plugin&gt;\bridge\sfbridge.py&quot;
     &quot;raw&quot;: {&quot;white_balance&quot;: &quot;daylight&quot;, &quot;lens_correction&quot;: true},
     &quot;output_color_space&quot;: &quot;Display P3&quot;,
     &quot;params&quot;: {&quot;film&quot;: &quot;kodak_portra_400&quot;, &quot;print&quot;: &quot;kodak_endura_premier&quot;,
-               &quot;overrides&quot;: {&quot;film_render.grain.particle_area_um2&quot;: 0.4},
+               &quot;overrides&quot;: {&quot;film_render.grain.agx_particle_area_um2&quot;: 0.4},
                &quot;advanced&quot;: &quot;enlarger.y_filter_shift = 3&quot;}
   },
   &quot;jobs&quot;: [
@@ -711,9 +750,16 @@ vagy a kimeneti mappa változik, új fájl készül.</p>
 <strong>Több képet egyszerre</strong> renderelj: egy hívás dolgozza fel az összeset.</li>
 <li>Az első futás numba JIT fordítása ~70 s, egyszeri. A cache a venvben marad.</li>
 <li>A 25%-os méret kb. 16× kevesebb pixel. Próbához ideális.</li>
+<li>Apple Siliconon vagy NVIDIA GPU-s Windowson hagyd bekapcsolva a <strong>GPU-gyorsítást</strong> a
+Plug-in Managerben. Az MLX (Apple) vagy a CuPy/CUDA 12 (Windows NVIDIA; kísérleti) a
+GPU-ra teszi a pipeline-t, és jellemzően többször gyorsabb a CPU-nál; a bridge
+előnézethez, rendereléshez, mintalapokhoz és profilépítéshez is használja. A GPU-út
+float32-es és saját soros csempézése van, ezért a lenti CPU-s csempe-/szálbeállítások
+rá nem vonatkoznak. A float64-es CPU-referenciához kapcsold ki a preferenciát (vagy írd
+be: <code>settings.compute_backend = cpu</code>).</li>
 <li>A szemcse (különösen <code>n_sub_layers</code> &gt; 1 és <code>sublayers_active</code>) és a halation a
 legdrágább lépések. Próbánál kapcsold ki őket.</li>
-<li>A memóriaigény nagy, mert a spektrafilm float64-ben számol. Nagyon nagy (50 MP feletti) képeknél több GB RAM is kellhet; ilyenkor használj kisebb kimeneti méretet.</li>
+<li>A memóriaigény nagy, mert a CPU-út float64-ben számol. Nagyon nagy (50 MP feletti) képeknél több GB RAM is kellhet; ilyenkor használj kisebb kimeneti méretet. A GPU-út float32 pufferokat tart az eszközön, és soronként csempézi a hosszú képkockákat, de a nagyon nagy képhez így is sok GPU-memória kell.</li>
 </ul>
 <hr />
 <h2 id="11-hibakeresés">11. Hibakeresés</h2>
@@ -782,15 +828,19 @@ nyelvváltóval és az útmutatók közötti navigációval:</p>
 <code>docs/Expert_utmutato.md</code> → <code>help/expert_hu.html</code>.</li>
 </ul>
 <h3 id="engine-wheel">Engine wheel</h3>
-<p>A kiadási munkafolyamat (<code>.github/workflows/engine-wheel.yml</code>) verziócímkéknél
-legyártja a rögzített engine wheeljét. Helyben:</p>
+<p>A plugin a tesztelt engine wheelt a <code>spektrafilm.lrplugin/vendor</code> mappában szállítja
+(<code>spektrafilm-0.3.4-py3-none-any.whl</code>, <code>engine-wheel.json</code> és <code>NOTICE.md</code>), a Setup
+pedig ezt a helyi wheelt telepíti. A kiadási munkafolyamat
+(<code>.github/workflows/engine-wheel.yml</code>) verziócímkéknél újraépíti. Helyben:</p>
 <pre><code class="language-powershell">.venv\Scripts\python.exe tools\build_engine_wheel.py --output-dir dist
 </code></pre>
 <p>A szkript a commitot a <code>Runtime.lua</code> fájlból olvassa, letölti a GitHub-archívumot
 (vagy a <code>--archive</code> / <code>--source-dir</code> kapcsolót használja), belemásolja a
 <code>data/engine_build.json</code> build-stampet, és kiírja a <code>dist/engine-wheel.json</code>
-manifestet a SHA256-tal. A híd helyi wheelből való telepítésnél ebből olvassa ki a
-commitot, így a receptek továbbra is rögzítik az upstream commitot.</p>
+manifestet a SHA256-tal. Motorváltáskor az új wheelt és manifestet a
+<code>spektrafilm.lrplugin/vendor</code> mappába kell másolni, és a <code>Runtime.ENGINE_WHEEL</code> értékét
+frissíteni. A híd a stampből olvassa ki a commitot, így a receptek továbbra is rögzítik
+az engine commitját.</p>
 <h3 id="tesztek">Tesztek</h3>
 <pre><code class="language-powershell">uv venv --python 3.13
 uv pip install -r requirements-dev.txt      # -e ../spektrafilm
@@ -799,7 +849,11 @@ uv pip install -r requirements-dev.txt      # -e ../spektrafilm
 <ul>
 <li><code>tests/test_bridge.py</code>: színmatek (gamma, ACR3 inverz), paraméterleképezés, render,
 profil-kódolás (oda-vissza kódolás, identitás-tábla, kis sütés).</li>
-<li><code>tests/test_engine_wheel.py</code>: a rögzített engine wheel, build-stampje és manifestje.</li>
+<li><code>tests/test_engine_wheel.py</code>: a beépített engine wheel, build-stampje, manifestje és
+SHA256-ja, valamint a benne lévő GPU-backend fájlok.</li>
+<li><code>tests/test_offline_bundle.py</code>: platform-/lock-konfiguráció, a pinelt uv hash-ek
+egyezése a <code>Runtime.lua</code> fájllal, lock-parszolás, valamint a <code>dist/</code> alatt helyben
+buildelt bundle-ök ellenőrzése.</li>
 <li><code>tests/test_bw_pack.py</code>: a csomagolt FLX B&amp;W profilcsomag (manifest, ellenőrzőösszegek,
 engedélyezett és kikapcsolt listázás, papírválasztás, valamint mind a 18 film véges,
 semleges renderje).</li>
